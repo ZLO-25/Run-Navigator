@@ -22,7 +22,7 @@ import org.json.JSONObject;
 /** 畫面外殼：WebView 載入 assets/index.html（先出現賽事清單），透過 Android 橋接取得服務狀態。 */
 public class MainActivity extends Activity {
     private WebView web;
-    private SharedPreferences sp;
+    private SharedPreferences sp, customSp;
     private static final int REQ_LOC = 1, REQ_NOTIF = 2;
     private boolean pendingStart = false;
     private String pendingRace = "";
@@ -30,14 +30,15 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         sp = getSharedPreferences("pref", MODE_PRIVATE);   // 個人偏好（全 App 共用）
+        customSp = getSharedPreferences("custom_routes", MODE_PRIVATE);
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true);
-        s.setTextZoom(100); s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        s.setTextZoom(100); s.setCacheMode(WebSettings.LOAD_DEFAULT);
         web.setBackgroundColor(0xFF0B0F11);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                if (url.startsWith("file:")) return false;
+                if (url.startsWith("file:") || url.startsWith("about:")) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
                 return true;
             }
@@ -123,6 +124,7 @@ public class MainActivity extends Activity {
                 if (r.contains("target")) o.put("target", r.getInt("target", 0));
                 if (r.contains("target2")) o.put("target2", r.getInt("target2", 0));
                 if (r.contains("delay")) o.put("delay", r.getInt("delay", 0));
+                if (r.contains("entryS")) o.put("entryS", r.getFloat("entryS", -1));
                 String f = r.getString("finished", ""); if (!f.isEmpty()) o.put("finished", new JSONObject(f));
                 String cy = r.getString("cycle", ""); if (!cy.isEmpty()) o.put("cycle", new JSONObject(cy));
                 String pb = sp.getString("pbs", ""); if (!pb.isEmpty()) try { o.put("pbs", new JSONArray(pb)); } catch (Exception ignored) { }
@@ -162,7 +164,44 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void adjustStart(String id, long ms) { if (ms <= 0) race(id).edit().remove("start").apply(); else race(id).edit().putLong("start", ms).apply(); }
         @JavascriptInterface public void clearSplits(String id) { race(id).edit().remove("splits").apply(); }
-        @JavascriptInterface public void setStart(String id, long ms) { if (ms <= 0) race(id).edit().remove("start").remove("splits").remove("finished").apply(); else race(id).edit().putLong("start", ms).remove("splits").remove("finished").apply(); }
+        @JavascriptInterface public void setStart(String id, long ms) {
+            SharedPreferences.Editor ed = race(id).edit().remove("splits").remove("finished").remove("pos").remove("posT").remove("entryS");
+            if (ms <= 0) ed.remove("start"); else ed.putLong("start", ms);
+            ed.commit();
+        }
+        @JavascriptInterface public String getCustomRoutes() {
+            try {
+                java.util.List<JSONObject> list = new java.util.ArrayList<>();
+                for (Object v : customSp.getAll().values()) {
+                    if (v instanceof String) {
+                        try { list.add(new JSONObject((String) v)); } catch (Exception ignored) { }
+                    }
+                }
+                java.util.Collections.sort(list, (a, b) -> Long.compare(
+                    b.optLong("updatedAt", b.optLong("createdAt", 0)),
+                    a.optLong("updatedAt", a.optLong("createdAt", 0))));
+                JSONArray arr = new JSONArray();
+                for (JSONObject o : list) arr.put(o);
+                return arr.toString();
+            } catch (Exception e) { return "[]"; }
+        }
+        @JavascriptInterface public String getCustomRoute(String id) {
+            return id == null ? "" : customSp.getString(id, "");
+        }
+        @JavascriptInterface public String saveCustomRoute(String id, String json) {
+            if (id == null || !id.matches("custom_[a-zA-Z0-9_-]{1,60}") || json == null) return "";
+            try {
+                new JSONObject(json);
+                customSp.edit().putString(id, json).commit();
+                return "ok";
+            } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public void deleteCustomRoute(String id) {
+            if (id == null || id.isEmpty()) return;
+            if (id.equals(activeRace())) GpsService.stop(MainActivity.this);
+            customSp.edit().remove(id).commit();
+            race(id).edit().clear().commit();
+        }
         /** 「我完賽了」：正在定位這一場就交給背景服務記成績並停止；沒在定位就只記下 */
         @JavascriptInterface public void finish(String id, String json) {
             if (id.equals(activeRace())) GpsService.finishNow(MainActivity.this);

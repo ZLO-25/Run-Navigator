@@ -78,6 +78,11 @@ public class GpsService extends Service implements LocationListener {
     };
     String lastAlert = ""; long lastAlertAt = 0;
     double lastSplitS = 0; int lastKm = -1, lastSec = -1; boolean stopped = false;
+    private double lastLat = Double.NaN, lastLon = Double.NaN;
+    private boolean offWarnActive = false, wasOnCourse = false, splitInit = false;
+    private int offWarnStreak = 0;
+    private long lastOffWarnAt = 0;
+    private double entryS = -1; // -1 = 未決定；>= 0 = 實際切入里程 (m)
 
     static SharedPreferences racePrefs(Context c, String id) { return c.getSharedPreferences("race_" + id, MODE_PRIVATE); }
 
@@ -117,6 +122,10 @@ public class GpsService extends Service implements LocationListener {
         C = Course.parse(rs.getString("course", "")); courseDirty = false;
         T = new Tracker(C, s);
         lastSplitS = s; lastKm = -1; lastSec = -1; stopped = false; lastAlert = "";
+        lastLat = Double.NaN; lastLon = Double.NaN;
+        offWarnActive = false; wasOnCourse = false; splitInit = false;
+        offWarnStreak = 0; lastOffWarnAt = 0;
+        entryS = rs.contains("entryS") ? rs.getFloat("entryS", -1) : -1;
         finished = !rs.getString("finished", "").isEmpty();
     }
     void loadCourse() { C = Course.parse(rs.getString("course", "")); courseDirty = false; if (T != null) T.C = C; }
@@ -127,15 +136,16 @@ public class GpsService extends Service implements LocationListener {
         if (ACT_TIMER.equals(a) || ACT_FINISH.equals(a)) {
             if (!running || rs == null) { stopSelf(); return START_NOT_STICKY; }
             if (ACT_TIMER.equals(a)) {          // 通知列「我過線了」：以現在為起跑
-                rs.edit().putLong("start", System.currentTimeMillis()).remove("splits").remove("finished").apply();
-                finished = false; buzz(new long[]{0, 300, 100, 300}); speak("開始計時，加油", true);
+                rs.edit().putLong("start", System.currentTimeMillis()).remove("splits").remove("finished").remove("pos").remove("posT").remove("entryS").apply();
+                finished = false; splitInit = false; entryS = -1; offWarnActive = false; offWarnStreak = 0; wasOnCourse = false;
+                buzz(new long[]{0, 300, 100, 300}); speak("開始計時，加油", true);
             } else finish("manual");           // 畫面「我完賽了」
             updateNotif(); pushState(); return START_STICKY;
         }
         String rid = in == null ? null : in.getStringExtra(EXTRA_RACE);
         if (rid == null || rid.isEmpty()) rid = pref.getString("active", "");
         if (rid.isEmpty()) { stopSelf(); return START_NOT_STICKY; }
-        if (!rid.equals(raceId)) openRace(rid);
+        if (!running || !rid.equals(raceId)) openRace(rid);
         else { finished = !rs.getString("finished", "").isEmpty(); if (courseDirty) loadCourse(); }
         if (finished) { rs.edit().remove("finished").apply(); finished = false; }   // 取消完賽、繼續定位
         Notification n = buildNotif("正在搜尋 GPS…", "請到空曠處", null, null);
@@ -209,10 +219,48 @@ public class GpsService extends Service implements LocationListener {
         lastAnyFix = now;
         if (p.getAccuracy() > 80) { if (acc < 0 || now - lastFix > 10000) acc = p.getAccuracy(); return; }
         acc = p.getAccuracy(); lastFix = now;
+        lastLat = p.getLatitude(); lastLon = p.getLongitude();
         int r = T.fix(now, p.getLongitude(), p.getLatitude(), p.getAccuracy(), elapsedMin());
         if (r == Tracker.SKIP) return;
+        if (r == Tracker.OK) {
+            wasOnCourse = true;
+            if (entryS < 0) {
+                double el = elapsedMin();
+                entryS = (C.custom && T.curS > 200 && el >= 0 && el < 2.0) ? T.curS : 0;
+                rs.edit().putFloat("entryS", (float) entryS).apply();
+            }
+        }
+        if (C.custom && !(elapsedMin() >= 0 && r == Tracker.OK && T.atFinish())) {
+            double warnM = C.offWarnM > 0 ? C.offWarnM : 50;
+            if (T.dev > warnM && (wasOnCourse || r == Tracker.OK)) {
+                offWarnStreak++;
+                if (offWarnStreak >= 2) {
+                    boolean first = !offWarnActive;
+                    offWarnActive = true;
+                    if (first || now - lastOffWarnAt >= 60_000L) {
+                        buzz(new long[]{0, 400, 200, 400});
+                        speak("偏離路線" + Math.round(T.dev) + "公尺", true);
+                        lastOffWarnAt = now;
+                        updateNotif(); lastNotif = now;
+                    }
+                }
+            } else if (T.dev >= 0 && T.dev <= 30) {
+                if (offWarnActive) {
+                    offWarnActive = false;
+                    if (now - lastOffWarnAt >= 5000L) speak("已回到路線", false);
+                    updateNotif(); lastNotif = now;
+                }
+                offWarnStreak = 0;
+            } else if (T.dev >= 0 && T.dev <= warnM) {
+                offWarnStreak = 0;
+            }
+        }
         if (r == Tracker.OFF) {
-            if (!lastAlert.equals("away")) { speak("你目前不在賽道上", true); lastAlert = "away"; lastAlertAt = now; updateNotif(); lastNotif = now; }
+            if (!C.custom) {
+                if (!lastAlert.equals("away")) { speak("你目前不在賽道上", true); lastAlert = "away"; lastAlertAt = now; updateNotif(); lastNotif = now; }
+            } else if (!wasOnCourse) {
+                if (!lastAlert.equals("away")) { speak("你目前不在路線上", true); lastAlert = "away"; lastAlertAt = now; updateNotif(); lastNotif = now; }
+            }
             pushState(); return;
         }
         if (now - lastSave > 20_000) { rs.edit().putFloat("pos", (float) T.curS).putLong("posT", now).apply(); lastSave = now; }
@@ -235,6 +283,7 @@ public class GpsService extends Service implements LocationListener {
             rs.edit().putString("finished", f.toString()).putFloat("pos", (float) T.curS).putLong("posT", now).apply();
         } catch (JSONException ignored) { }
         finished = true;
+        offWarnActive = false; offWarnStreak = 0;
         MetroService.stop(this);
         setFused(false);
         buzz(new long[]{0, 500, 150, 500});
@@ -256,17 +305,19 @@ public class GpsService extends Service implements LocationListener {
     double gunMin() { long now = System.currentTimeMillis(); if (C.raceWindow(now)) return (now - C.gun) / 60000.0; double el = elapsedMin(); return el < 0 ? -1 : el + C.delay; }
     long baseStart() { long s = startMs(); return s != 0 ? s : C.gun + C.delay * 60_000L; }
     double curS() { return T == null ? 0 : T.curS; }
+    double entryPlanMin() { return (C.custom && entryS > 200) ? C.planMin(entryS / 1000.0) : 0; }
 
     // ---------- 分段紀錄（通過地標） ----------
     void checkSplits(long now) {
         double emin = elapsedMin(), curS = curS(); if (emin < 0 || !C.ok) { lastSplitS = curS; return; }
+        if (!splitInit) { lastSplitS = curS; splitInit = true; return; }
         try {
             JSONObject sj = new JSONObject(rs.getString("splits", "{}"));
             boolean changed = false;
             for (int i = 1; i < C.lmKm.length; i++) {
                 double m = C.lmKm[i] * 1000;
                 if (m > lastSplitS && m <= curS + 1 && !sj.has(C.lmN[i])) {
-                    int t = (int) Math.round(emin * 60), plan = (int) Math.round(C.planMin(C.lmKm[i]) * 60);
+                    int t = (int) Math.round(emin * 60), plan = (int) Math.round(Math.max(0, C.planMin(C.lmKm[i]) - entryPlanMin()) * 60);
                     sj.put(C.lmN[i], new JSONObject().put("t", t).put("c", now).put("plan", plan));
                     changed = true;
                     buzz(new long[]{0, 120}); speak(C.lmName[i] + "，" + vsPlan(plan - t) + "。", false);
@@ -293,15 +344,15 @@ public class GpsService extends Service implements LocationListener {
     }
     String vsPlan(double diffSec) { return Math.abs(diffSec) < 5 ? "跟計畫一樣" : (diffSec >= 0 ? "比計畫快" : "比計畫慢") + sayMS(diffSec); }
     String kmSay(int k, double el) {
-        double km = curS() / 1000;
+        double km = curS() / 1000, planEl = el + entryPlanMin();
         String t;
         if (C.hasRange()) {
-            Course.Zone z = C.zone(km, el);
+            Course.Zone z = C.zone(km, planEl);
             if ("in".equals(z.z)) t = k + "公里，在目標區間內。";
             else if ("ahead".equals(z.z)) t = k + "公里，" + vsPlan(z.sec) + (km < 3 && z.sec > 60 ? "，開頭偏快，放慢一點" : "") + "。";
             else t = k + "公里，比保底慢" + sayMS(z.sec) + "。";
         } else {
-            t = k + "公里，" + vsPlan(C.planMin(km) * 60 - el * 60) + "。";
+            t = k + "公里，" + vsPlan(C.planMin(km) * 60 - planEl * 60) + "。";
         }
         int nc = C.nextCut(k); double gm = gunMin();
         if (nc >= 0 && gm >= 0) {
@@ -323,26 +374,27 @@ public class GpsService extends Service implements LocationListener {
         } else if (moved > 30) stopped = false;
     }
     String stopSay() {
-        double km = curS() / 1000, el = elapsedMin(); int si = C.secIndex(km);
+        double km = curS() / 1000, el = elapsedMin(), planEl = el + entryPlanMin(); int si = C.secIndex(km);
         String to = Course.shortName(C.secTo[si]);
-        long planB = baseStart() + (long) (C.planMin(C.secB[si]) * 60000), dl = C.gun + (long) (C.deadlineMin(C.secB[si]) * 60000);
+        long planB = baseStart() + (long) (Math.max(0, C.planMin(C.secB[si]) - entryPlanMin()) * 60000), dl = C.gun + (long) (C.deadlineMin(C.secB[si]) * 60000);
         String diffTxt;
         if (C.hasRange()) {
-            Course.Zone z = C.zone(km, el);
+            Course.Zone z = C.zone(km, planEl);
             if ("in".equals(z.z)) diffTxt = "在目標區間內";
             else if ("ahead".equals(z.z)) diffTxt = vsPlan(z.sec);
             else diffTxt = "比保底慢" + sayMS(z.sec);
         } else {
-            diffTxt = vsPlan(C.planMin(km) * 60 - el * 60);
+            diffTxt = vsPlan(C.planMin(km) * 60 - planEl * 60);
         }
-        return "你在" + String.format(Locale.ROOT, "%.1f", km) + "公里，往" + to + "。" + diffTxt + "。到" + to + "計畫" + C.sayClock(planB) + "，底線" + C.sayClock(dl) + "。" + C.secAct[si];
+        String cutPart = (C.custom || C.cutKm.length == 0) ? "" : "，底線" + C.sayClock(dl);
+        return "你在" + String.format(Locale.ROOT, "%.1f", km) + "公里，往" + to + "。" + diffTxt + "。到" + to + "計畫" + C.sayClock(planB) + cutPart + "。" + C.secAct[si];
     }
 
     // ---------- 提醒（同一事件只提醒一次） ----------
     void checkAlerts(long now) {
         if (!C.ok) return;
         String key = "", say = ""; long[] pat = null; double curS = curS(), km = curS / 1000, gm = gunMin(), dev = T.dev;
-        if (dev > 80 && now - lastFix < 20000) { key = "off" + (int) (curS / 500); say = "你離路線" + (int) dev + "公尺，確認有沒有跑錯"; pat = new long[]{0, 400, 200, 400}; }
+        if (!C.custom && dev > 80 && now - lastFix < 20000) { key = "off" + (int) (curS / 500); say = "你離路線" + (int) dev + "公尺，確認有沒有跑錯"; pat = new long[]{0, 400, 200, 400}; }
         else {
             int nc = C.nextCut(km);
             if (nc >= 0 && nc < C.cutKm.length - 1 && gm >= 0 && elapsedMin() >= 0) {
@@ -380,7 +432,10 @@ public class GpsService extends Service implements LocationListener {
              .put("pace", T.paceSec(now, lastFix)).put("start", st > 0 && Math.abs(now - st) < 20 * 3600_000L ? st : 0).put("splits", new JSONObject(rs.getString("splits", "{}")))
              .put("running", running).put("fix", T.hasHist).put("off", T.off).put("sats", satsUsed).put("satsSeen", satsSeen)
              .put("anyFixAge", lastAnyFix == 0 ? -1 : (now - lastAnyFix) / 1000)
-             .put("gpsOn", lm.isProviderEnabled(LocationManager.GPS_PROVIDER));
+             .put("gpsOn", lm.isProviderEnabled(LocationManager.GPS_PROVIDER))
+             .put("offWarn", offWarnActive)
+             .put("entryS", entryS > 0 ? entryS : 0);
+            if (!Double.isNaN(lastLat) && !Double.isNaN(lastLon)) o.put("lat", lastLat).put("lon", lastLon);
             if (!fin.isEmpty()) o.put("finished", new JSONObject(fin));
             return o.toString();
         } catch (JSONException e) { return "{}"; }
@@ -416,20 +471,24 @@ public class GpsService extends Service implements LocationListener {
             try { JSONObject o = new JSONObject(f); if (o.has("t")) txt = "淨時間 " + hms(o.getLong("t")) + "｜" + txt; } catch (Exception ignored) { }
             nm.notify(1, buildNotif(tag + "完賽！", txt, null, null)); return;
         }
-        if (T == null || T.off) { nm.notify(1, buildNotif(tag + "不在賽道上", "距賽道 " + dist(T == null ? 0 : T.dev) + "｜GPS ±" + (int) acc + " m", null, null)); return; }
+        if (C.custom && offWarnActive) {
+            nm.notify(1, buildNotif(tag + "⚠ 偏離路線 " + Math.round(T.dev) + " m", "目前 " + String.format(Locale.ROOT, "%.1fK", T.curS / 1000) + "｜回到路線 30 m 內解除", null, null)); return;
+        }
+        if (T == null || T.off) { nm.notify(1, buildNotif(tag + (C.custom ? "不在路線上" : "不在賽道上"), (C.custom ? "距路線 " : "距賽道 ") + dist(T == null ? 0 : T.dev) + "｜GPS ±" + (int) acc + " m", null, null)); return; }
         if (!T.hasHist || !C.ok) { nm.notify(1, buildNotif(tag + "搜尋 GPS… 衛星 " + satsUsed + "/" + satsSeen, "到空曠處，通常 30–60 秒", null, null)); return; }
-        double curS = T.curS, km = curS / 1000, emin = elapsedMin(), gm = gunMin(); int si = C.secIndex(km);
+        double curS = T.curS, km = curS / 1000, emin = elapsedMin(), gm = gunMin(), planEl = emin >= 0 ? emin + entryPlanMin() : -1; int si = C.secIndex(km);
         String title, text, big;
         String sec = "區段 " + (si + 1) + "｜" + Course.shortName(C.secFrom[si]) + " → " + Course.shortName(C.secTo[si]);
-        long planB = baseStart() + (long) (C.planMin(C.secB[si]) * 60000), dlB = C.gun + (long) (C.deadlineMin(C.secB[si]) * 60000);
+        long planB = baseStart() + (long) (Math.max(0, C.planMin(C.secB[si]) - entryPlanMin()) * 60000), dlB = C.gun + (long) (C.deadlineMin(C.secB[si]) * 60000);
+        boolean noCut = C.custom || C.cutKm.length == 0;
         long nowMs = System.currentTimeMillis();
         if (emin >= 0) {
             String zStr;
             if (C.hasRange()) {
-                Course.Zone z = C.zone(km, emin);
+                Course.Zone z = C.zone(km, planEl);
                 zStr = "in".equals(z.z) ? "區間內" : ("ahead".equals(z.z) ? "快 " : "慢於保底 ") + mmss(z.sec);
             } else {
-                double d = C.planMin(km) - emin;
+                double d = C.planMin(km) - planEl;
                 zStr = (d >= 0 ? "快 " : "慢 ") + mmss((int) Math.round(Math.abs(d) * 60));
             }
             title = String.format(Locale.ROOT, "%.1fK", km) + "｜" + zStr;
@@ -441,14 +500,14 @@ public class GpsService extends Service implements LocationListener {
             }
             double ps = T.paceSec(nowMs, lastFix), pace = ps > 0 ? ps / 60 : C.paceBetween(km, C.secB[si]);
             long predB = baseStart() + (long) ((emin + (C.secB[si] - km) * pace) * 60000);
-            text = "到 " + Course.shortName(C.secTo[si]) + "：計畫 " + C.clk(planB) + "｜預計 " + C.clk(predB) + "｜底線 " + C.clk(dlB);
+            text = "到 " + Course.shortName(C.secTo[si]) + "：計畫 " + C.clk(planB) + "｜預計 " + C.clk(predB) + (noCut ? "" : "｜底線 " + C.clk(dlB));
         } else {
             title = String.format(Locale.ROOT, "%.1fK", km) + "｜尚未起跑";
-            text = "到 " + Course.shortName(C.secTo[si]) + "：計畫 " + C.clk(planB) + "｜底線 " + C.clk(dlB);
+            text = "到 " + Course.shortName(C.secTo[si]) + "：計畫 " + C.clk(planB) + (noCut ? "" : "｜底線 " + C.clk(dlB));
         }
         double g = C.R.grade(curS);
         big = sec + "\n此刻 " + Route.gradeWord(g) + String.format(Locale.ROOT, " %+.0f%%", g) + "｜海拔 " + Math.round(C.R.elev(curS)) + " m\n👉 " + C.secAct[si];
-        Bitmap[] strips = new Bitmap[]{Strip.draw(C, curS, emin, gm, false), Strip.draw(C, curS, emin, gm, true)};
+        Bitmap[] strips = new Bitmap[]{Strip.draw(C, curS, planEl, gm, false), Strip.draw(C, curS, planEl, gm, true)};
         nm.notify(1, buildNotif(title, text, big, strips));
     }
 

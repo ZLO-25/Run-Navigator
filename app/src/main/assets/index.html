@@ -266,6 +266,38 @@ button.linkish{background:transparent;border:none;color:var(--sub);font-size:15p
 .pb-hms input{font:inherit;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:10px;width:3.1em;min-height:42px;padding:6px 4px;text-align:center;font-variant-numeric:tabular-nums}
 #pbDistKm{font:inherit;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:10px;width:5.5em;min-height:42px;padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums}
 .tgt-rng{font-size:clamp(13px,4.2vw,18px);white-space:nowrap}
+/* ---------- 自訂練習路線（#home / #custom / #pgMap） ---------- */
+.ccard{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:16px;padding:10px 12px;min-width:0}
+.ccard-top{display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer}
+.cthumb{flex:none;width:56px;height:44px;border-radius:10px;background:var(--btn);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.cthumb svg{width:100%;height:100%;display:block}
+.ccard-info{flex:1;min-width:0}
+.ccard-name{font-size:18px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.ccard-meta{font-size:13px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ccard-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ccard-acts button{min-height:42px;padding:6px 4px;font-size:clamp(12px,3.6vw,14px);white-space:nowrap}
+.cmapwrap{position:relative;overflow:hidden;border-radius:12px;background:var(--btn);border:1px solid var(--line);height:52vh;min-height:280px;max-height:420px;touch-action:none}
+.cmapwrap canvas{display:block;width:100%;height:100%}
+.cmap-pill{position:absolute;left:8px;top:8px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--fg);opacity:.92;pointer-events:none}
+.cmap-scale{position:absolute;left:8px;bottom:24px;font-size:11px;font-weight:700;color:var(--fg);border-bottom:2px solid var(--fg);padding:1px 4px;background:color-mix(in srgb,var(--card) 82%,transparent);pointer-events:none}
+.cmap-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.cmap-zoom button{min-width:42px;min-height:42px;padding:4px 8px;font-size:18px;opacity:.92}
+.cmap-overlay{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.cmap-overlay button{min-width:42px;min-height:42px;padding:4px 8px;font-size:16px;opacity:.92}
+.mapwrap.custom{background:var(--bg)}
+#customRaceMap{width:100%;height:100%;display:block}
+.ced-row{display:flex;gap:6px;align-items:center;min-width:0}
+.ced-row select,.ced-row input{flex:1;min-width:0;max-width:100%;min-height:42px}
+.ced-row button{flex:none;white-space:nowrap;min-height:42px;padding:6px 10px}
+.ced-act3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ced-act3 button{min-width:0;padding:6px 4px;font-size:clamp(12px,3.6vw,14px);white-space:nowrap}
+.ced-hint-row{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.ced-hint-row .note{min-width:0;flex:1 1 140px}
+.ced-hint-row button{flex:none;white-space:nowrap}
+.ced-tgt-wrap{display:flex;align-items:center;gap:6px;flex:1;justify-content:flex-end;min-width:0}
+.ced-tgt-wrap input{font:inherit;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:10px;width:4.6em;min-height:42px;padding:6px 6px;text-align:right;font-variant-numeric:tabular-nums}
+#pgCustom .kv input[type=text]{flex:1;min-width:0;width:auto}
+table.nocut th:last-child,table.nocut td:last-child{display:none}
 @media (prefers-reduced-motion:no-preference){#alert.show{animation:pop .25s ease-out}}
 @keyframes pop{from{transform:scale(.97);opacity:.6}to{transform:none;opacity:1}}
 </style>
@@ -296,6 +328,11 @@ button.linkish{background:transparent;border:none;color:var(--sub);font-size:15p
    <button data-rf="short">半馬・短距離</button>
   </div>
   <div id="raceList" class="ctl"></div>
+  <div id="customSection" class="ctl">
+   <div class="hsec"><span>🗺 自訂練習路線</span><span id="customCountNote"></span></div>
+   <div id="customList" class="ctl"></div>
+   <button type="button" class="wide" id="bAddCustom">＋ 新增自訂路線（地圖畫路線）</button>
+  </div>
   <div class="hsec"><span>更多工具</span></div>
   <div class="grid2">
    <div class="pcard" style="--rc:var(--aid)"><div class="rhead"><div class="ricon" id="icoFreeRun"></div><b style="font-size:17px">自由跑</b></div><span class="note">不用路線，報距離與配速</span><span class="pill">即將推出</span></div>
@@ -305,6 +342,7 @@ button.linkish{background:transparent;border:none;color:var(--sub);font-size:15p
  </div>
 
  <div id="topbar" hidden><button class="back" id="bBack">‹ 賽事清單</button><span id="topName"></span></div>
+ <div class="page" id="pgCustom" hidden></div>
 
  <!-- 練習模式：可設定的跑步節拍器 -->
  <div class="page" id="pgMetro" hidden>
@@ -377,6 +415,7 @@ button.linkish{background:transparent;border:none;color:var(--sub);font-size:15p
   <section class="ctl" id="prepActions" style="margin-top:4px">
    <button class="wide go" id="bPrepGo">開始定位（比賽）</button>
    <button class="wide" id="bPrepDemo">練習模擬：在這條路線上試跑（示範）</button>
+   <div id="prepCustomBar" class="grid2" hidden><button type="button" class="small" id="bCustomEdit">✏ 編輯路線</button><button type="button" class="small" id="bCustomDel">🗑 刪除路線</button></div>
    <div class="note" style="text-align:center">同時只能有一場在定位：別場正在定位時，會先請你停止那一場。</div>
   </section>
   <div id="prepCycleLow"></div>
@@ -526,7 +565,7 @@ button.linkish{background:transparent;border:none;color:var(--sub);font-size:15p
 
  <div class="page" id="pgPlan" hidden>
   <section class="card">
-   <h2>分段計畫（目標 <span id="tgtLab2">5:30</span>・起跑延遲 <span id="dlyLab">15</span> 分）</h2>
+   <h2>分段計畫（目標 <span id="tgtLab2">5:30</span><span id="dlyWrap">・起跑延遲 <span id="dlyLab">15</span> 分</span>）</h2>
    <div id="planWarn"></div>
    <div style="overflow-x:auto"><table class="plan" id="planTbl"><thead><tr><th>區段</th><th>配速</th><th>計畫到</th><th>底線</th></tr></thead><tbody></tbody></table></div>
    <div class="note" style="margin-top:8px" id="planNote"></div>
@@ -559,7 +598,16 @@ button.linkish{background:transparent;border:none;color:var(--sub);font-size:15p
 
  <div class="page" id="pgMap" hidden>
   <section class="card" style="padding:8px">
-   <div class="mapwrap" id="mapwrap"><img id="mapimg" alt="路線地圖與坡度"></div>
+   <div id="cmapStatus" class="warnbox" hidden></div>
+   <div class="mapwrap" id="mapwrap">
+    <img id="mapimg" alt="路線地圖與坡度">
+    <canvas id="customRaceMap" hidden></canvas>
+    <div class="cmap-overlay" id="cmapOverlay" hidden>
+     <button type="button" class="small" id="bCmapIn" aria-label="放大">＋</button>
+     <button type="button" class="small" id="bCmapOut" aria-label="縮小">－</button>
+     <button type="button" class="small" id="bCmapCenter" aria-label="置中">⊙</button>
+    </div>
+   </div>
    <div class="note" style="margin-top:6px" id="mapNote"></div>
   </section>
  </div>
@@ -619,6 +667,7 @@ button.linkish{background:transparent;border:none;color:var(--sub);font-size:15p
 
 <script src="races.js"></script>
 <script src="prep.js"></script>
+<script src="custom.js"></script>
 <script>
 "use strict";
 /* ================= 開機：先出現賽事清單，選了哪一場才載入那一場 =================
@@ -654,7 +703,7 @@ function racePrefs(id) {
   const n = k => { const v = lget(id + '.' + k); return v == null ? undefined : Number(v); };
   const sn = (k, d) => { const v = lget(k); return v == null ? d : Number(v); };
   const b = (k, d) => { const v = lget(k); return v == null ? d : v !== '0'; };
-  return { target: n('target'), target2: n('target2') || 0, delay: n('delay'), start: n('start') || 0, splits: j('splits') || {}, finished: j('finished'), raceBpm: n('raceBpm') || 0, regCat: lget(id + '.regCat') || '', cycle: j('cycle'), pbs: jp('pbs'),
+  return { target: n('target'), target2: n('target2') || 0, delay: n('delay'), start: n('start') || 0, entryS: n('entryS'), splits: j('splits') || {}, finished: j('finished'), raceBpm: n('raceBpm') || 0, regCat: lget(id + '.regCat') || '', cycle: j('cycle'), pbs: jp('pbs'),
     name: lget('name') || '', vib: b('vib', true), tts: b('tts', true), kmv: b('kmv', true), stopv: b('stopv', true), keepOn: false, theme: lget('theme') || '', win: lget('win') || '',
     mbpm: sn('mbpm', 180), macc: sn('macc', 2), msnd: lget('msnd') || 'wood', mvib: b('mvib', false), mdur: sn('mdur', 0) };
 }
@@ -675,6 +724,7 @@ function harvestAllPbs() {
 }
 function activeRace() { try { return NATIVE ? Android.activeRace() : ''; } catch (e) { return ''; } }
 function goRace(id, page) { if (id || window.R) Metro.stop(); location.hash = id ? 'race=' + encodeURIComponent(id) + (page ? '&page=' + page : '') : 'home'; location.reload(); }
+function goCustom(id) { if (window.R) Metro.stop(); location.hash = (id ? 'custom=' + encodeURIComponent(id) : 'custom') + (SELFTEST ? '&selftest' : ''); location.reload(); }
 
 /* ---------- 共用節拍器引擎（練習頁＆比賽頁共用；APK 走原生 MetroService 前景服務，網頁走 Web Audio） ---------- */
 const MSND_TXT = { wood: '清脆木魚', beep: '電子嗶聲', soft: '柔和滴答', off: '靜音' };
@@ -982,14 +1032,15 @@ function raceProfile(r) {
 window.R = null;
 (function boot() {
   if (Q.has('metro')) { renderMetroPage(); return; }
+  if (Q.has('custom') && window.CUSTOM) { CUSTOM.renderEditor(Q.get('custom')); return; }
   let id = Q.get('race');
   if (!id && !Q.has('home')) id = activeRace();
-  window.R = (window.RACES || []).find(r => r.id === id) || null;
+  window.R = (window.RACES || []).find(r => r.id === id) || (window.CUSTOM && CUSTOM.getRace(id)) || null;
   if (!window.R) renderHome();
 })();
 
-/* Android 返回鍵：賽事頁／節拍器 → 回清單 */
-window.onBack = () => { if (window.R || Q.has('metro')) { goRace(null); return true; } return false; };
+/* Android 返回鍵：賽事頁／節拍器／自訂路線編輯 → 回清單 */
+window.onBack = () => { if (window.R || Q.has('metro') || Q.has('custom')) { goRace(null); return true; } return false; };
 
 function renderHome() {
   if (!SELFTEST) harvestAllPbs();
@@ -1122,9 +1173,56 @@ function renderHome() {
     drawRaceList();
     syncFilterDom();
   }
+  function renderCustomList() {
+    if (!window.CUSTOM) return;
+    const recs = CUSTOM.listRecords();
+    $('customCountNote').textContent = recs.length ? recs.length + ' 條' : '尚無路線';
+    $('customList').innerHTML = recs.map(rec => {
+      const m = CUSTOM.polylineLength(rec.waypoints);
+      const km = m / 1000;
+      const p = racePrefs(rec.id);
+      const tgt = p.target || rec.targetMin || Math.max(5, Math.round(km * 6.5));
+      const tgt2 = p.target2 > tgt ? p.target2 : 0;
+      const paceSec = km > 0 ? Math.round(tgt * 60 / km) : 0;
+      const live = act === rec.id;
+      const tgtStr = tgt2 ? hm(tgt) + '–' + hm(tgt2) : hm(tgt);
+      return `<div class="ccard" data-cid="${esc(rec.id)}">` +
+        `<div class="ccard-top" data-cgo="${esc(rec.id)}">` +
+          `<div class="cthumb">${CUSTOM.miniSvg(rec.waypoints)}</div>` +
+          `<div class="ccard-info">` +
+            `<div class="ccard-name">${live ? '<span class="pill live" style="margin-right:4px">定位中</span>' : ''}${esc(rec.name)}</div>` +
+            `<div class="ccard-meta">${km.toFixed(2)} km・目標 ${tgtStr}${paceSec ? '（' + Math.floor(paceSec / 60) + ':' + p2(paceSec % 60) + '/K）' : ''}</div>` +
+          `</div>` +
+        `</div>` +
+        `<div class="ccard-acts">` +
+          `<button type="button" class="small" data-cgo="${esc(rec.id)}">▶ 開啟</button>` +
+          `<button type="button" class="small" data-cedit="${esc(rec.id)}">✏ 編輯</button>` +
+          `<button type="button" class="small" data-cdel="${esc(rec.id)}">🗑 刪除</button>` +
+        `</div>` +
+      `</div>`;
+    }).join('');
+    $('customList').querySelectorAll('[data-cgo]').forEach(el => el.onclick = () => goRace(el.dataset.cgo));
+    $('customList').querySelectorAll('[data-cedit]').forEach(el => el.onclick = () => goCustom(el.dataset.cedit));
+    $('customList').querySelectorAll('[data-cdel]').forEach(el => {
+      const id = el.dataset.cdel;
+      const orig = el.textContent;
+      el.onclick = () => {
+        if (el.textContent === '確定刪除？') {
+          el.textContent = orig;
+          CUSTOM.deleteRecord(id);
+          renderCustomList();
+        } else {
+          el.textContent = '確定刪除？';
+          setTimeout(() => { if (el.textContent === '確定刪除？') el.textContent = orig; }, 3000);
+        }
+      };
+    });
+  }
   drawRaceList();
   $('raceFilters').querySelectorAll('button').forEach(b => b.onclick = () => applyFilter(b.dataset.rf));
   applyFilter('all');
+  renderCustomList();
+  $('bAddCustom').onclick = () => goCustom('');
 }
 
 function renderMetroPage() {
@@ -1209,7 +1307,7 @@ function renderMetroPage() {
 <script>
 "use strict";
 if (window.R) (function () {
-const R = window.R, RID = R.id, RT = R.route;
+const R = window.R, RID = R.id, RT = R.route, IS_CUSTOM = !!R.custom;
 const D = { elev: RT.elev, lon: RT.lon, lat: RT.lat };
 
 /* ---------- 路線幾何 ---------- */
@@ -1401,6 +1499,7 @@ function coursePayload() {
     aid: AID.map(a => ({ n: a.n, km: a.km, name: a.name, say: aidSay(a) })), gel: GELS.map(g => ({ k: g.k, t: g.t, at: g.at }))
   };
   if (hasRange()) { o.target2 = S.target2; o.plan2 = Array.from(PC2, v => Math.round(v * 100) / 100); }
+  if (IS_CUSTOM) { o.custom = true; o.offWarnM = R.offWarnM || 50; }
   return o;
 }
 function pushCourse() { if (!NATIVE || !Android.setCourse || SELFTEST) return; Android.setCourse(JSON.stringify(coursePayload())); }
@@ -1410,6 +1509,9 @@ pushCourse();
 let mode = 'idle';
 let curS = 0, acc = null, dev = null, lastFix = 0, gpsMsg = '', watchId = null;
 let hist = [], startMs = null, demoT0 = 0, wl = null, batLevel = null, lastAlertKey = '';
+let rawLat = null, rawLon = null, splitInit = false, offWarnActive = false, offWarnStreak = 0, lastOffWarnAt = 0;
+let entryS = (!SELFTEST && NP.entryS != null) ? Number(NP.entryS) : -1;
+function entryPlanMin() { return (IS_CUSTOM && entryS > 200) ? planMin(entryS / 1000) : 0; }
 const DEMO_SPEED = 60;
 (function initStart() { const saved = Number(NP.start), now = Date.now(); if (saved && Math.abs(now - saved) < 20 * 3600e3) startMs = saved; })();
 /* 起跑（過線）時間：手動優先；比賽日沒按就用「鳴槍＋預估延遲」 */
@@ -1420,7 +1522,7 @@ function effStart(now) {
 }
 function baseStart() { const s0 = mode === 'demo' ? null : effStart(Date.now()); return s0 != null ? s0 : GUN + S.delay * 60000; }
 function setStartTo(ms) { startMs = ms; if (NATIVE) Android.adjustStart(RID, ms || 0); else rset('start', ms == null ? null : String(ms)); schedule(); }
-(function initPos() { if (NATIVE) return; const p = Number(rget('pos')), t = Number(rget('posT')); if (p && t && Date.now() - t < 2 * 3600e3) curS = p; })();
+(function initPos() { if (NATIVE || SELFTEST) return; const p = Number(rget('pos')), t = Number(rget('posT')); if (p && t && Date.now() - t < 2 * 3600e3) curS = p; })();
 
 /* ---------- 格式（時刻一律用賽事當地時間） ---------- */
 function clk(ms) { const d = new Date(ms + TZ); return d.getUTCHours() + ':' + p2(d.getUTCMinutes()); }
@@ -1428,7 +1530,7 @@ function fmtMS(sec) { sec = Math.round(sec); return Math.floor(sec / 60) + ':' +
 function fmtHMS(sec) { const neg = sec < 0; sec = Math.abs(Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (neg ? '−' : '') + h + ':' + p2(m) + ':' + p2(s); }
 function fmtHM(min) { min = Math.round(min); return Math.floor(min / 60) + ':' + p2(min % 60); }
 function fmtDelta(sec) { return Math.abs(sec) >= 3600 ? fmtHM(Math.abs(sec) / 60) + 'h' : fmtMS(Math.abs(sec)); }
-function planClock(min) { return clk(baseStart() + min * 60000); }
+function planClock(min) { return clk(baseStart() + Math.max(0, min - entryPlanMin()) * 60000); }
 function fmtDist(m) { return m >= 1000 ? (m / 1000).toFixed(1) + 'K' : Math.max(0, Math.round(m / 10) * 10) + ' m'; }
 function gradeKey(g) { return g >= 7 ? 'up3' : g >= 4 ? 'up2' : g >= 2 ? 'up1' : g <= -7 ? 'dn3' : g <= -4 ? 'dn2' : g <= -2 ? 'dn1' : 'flat'; }
 function gradeWord(g) { return g >= 7 ? '陡上' : g >= 4 ? '上坡' : g >= 2 ? '緩上' : g <= -7 ? '陡下' : g <= -4 ? '下坡' : g <= -2 ? '緩下' : '平路'; }
@@ -1442,6 +1544,10 @@ function readTheme() {
   for (const k of ['bg', 'card', 'line', 'fg', 'sub', 'ok', 'bad', 'warn', 'plan', 'up3', 'up2', 'up1', 'flat', 'dn1', 'dn2', 'dn3', 'aid', 'btn']) TH[k] = cs.getPropertyValue('--' + k).trim();
   fullCache = null; allCache = null;
 }
+new MutationObserver(() => {
+  readTheme(); lastDrawS = -1e9;
+  if (typeof schedule === 'function') schedule();
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 /* ---------- 時間與位置 ---------- */
 function elapsedSec() {
@@ -1464,6 +1570,9 @@ window.onNativeState = function (st) {
   NS = st;
   if (mode !== 'gps') return;
   if (st.fix) curS = st.s; acc = st.acc; dev = st.dev; lastFix = st.fixAge < 0 ? 0 : Date.now() - st.fixAge * 1000; nativePace = st.pace; gpsMsg = '';
+  if (st.lat != null && st.lon != null) { rawLat = st.lat; rawLon = st.lon; }
+  offWarnActive = !!st.offWarn;
+  if (st.entryS != null && (st.fix || st.entryS === 0)) entryS = st.entryS;
   if (st.start) startMs = st.start;
   if (st.splits) { const n = Object.keys(st.splits).length, o = Object.keys(S.splits).length; S.splits = st.splits; if (n !== o) { renderSplits(); const last = LM.filter(l => st.splits[l.n]).pop(); if (last) showArrive(last, st.splits[last.n]); } }
   schedule();
@@ -1475,10 +1584,36 @@ function showArrive(l, s) { const d = s.plan - s.t; arriveText = '到 ' + l.name
 const OFF = 300;
 let badJumps = 0, lastSave = 0;
 function fmtOff(m) { return m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m'; }
+function updateCustomOffWarn(d, now) {
+  if (!IS_CUSTOM || FIN || mode !== 'gps') return;
+  const warnM = R.offWarnM || 50;
+  if (d > warnM && (entryS >= 0 || d <= OFF)) {
+    offWarnStreak++;
+    if (offWarnStreak >= 2) {
+      const first = !offWarnActive;
+      offWarnActive = true;
+      if (first || now - lastOffWarnAt >= 60000) {
+        buzz([400, 200, 400]);
+        say('偏離路線' + Math.round(d) + '公尺');
+        lastOffWarnAt = now;
+      }
+    }
+  } else if (d >= 0 && d <= 30) {
+    if (offWarnActive) {
+      offWarnActive = false;
+      if (now - lastOffWarnAt >= 5000) say('已回到路線');
+    }
+    offWarnStreak = 0;
+  } else if (d >= 0 && d <= warnM) {
+    offWarnStreak = 0;
+  }
+}
 function onPos(p) {
+  if (FIN) return;
   const a = p.coords.accuracy; acc = a; const now = Date.now(); gpsMsg = '';
   if (a > 80) { schedule(); return; }
   lastFix = now;
+  rawLat = p.coords.latitude; rawLon = p.coords.longitude;
   const x = (p.coords.longitude - LON0) * CX * 111320, y = (p.coords.latitude - LAT0) * 110574;
   let b;
   if (hist.length) {
@@ -1493,9 +1628,19 @@ function onPos(p) {
     b = match(x, y, 0, N - 2, prior, curS > 0 ? 0.05 : 0.01);
   }
   dev = b.d;
-  if (b.d > OFF) { hist = []; schedule(); return; }
+  if (b.d > OFF) {
+    hist = [];
+    if (IS_CUSTOM && entryS >= 0) updateCustomOffWarn(b.d, now);
+    schedule(); return;
+  }
+  if (IS_CUSTOM && entryS < 0) {
+    const elM = (elapsedSec() || 0) / 60;
+    entryS = (b.s > 200 && elM >= 0 && elM < 2) ? b.s : 0;
+    if (!SELFTEST) rset('entryS', String(Math.round(entryS)));
+  }
   curS = b.s;
   if (finishCheck(curS, Math.hypot(x - PX[N - 1], y - PY[N - 1]))) return;
+  if (IS_CUSTOM) updateCustomOffWarn(b.d, now);
   hist.push({ t: now, s: curS });
   while (hist.length && now - hist[0].t > 120000) hist.shift();
   if (now - lastSave > 20000) { rset('pos', String(Math.round(curS))); rset('posT', String(now)); lastSave = now; }
@@ -1513,7 +1658,7 @@ function startGPS() {
   if (!navigator.geolocation) { gpsMsg = '這個瀏覽器不支援定位，已切到手動。'; setMode('manual'); return; }
   if (!isSecureContext) gpsMsg = '這個開啟方式不允許定位（需 https）。';
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
-  hist = []; acc = null; dev = null; lastFix = 0;
+  hist = []; acc = null; dev = null; lastFix = 0; rawLat = null; rawLon = null;
   watchId = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
   wake();
 }
@@ -1527,7 +1672,7 @@ function setMode(m) {
   if (m === 'gps' && prev === 'gps') return;
   mode = m; voiceReset();
   if (m === 'gps') { gpsMsg = '正在搜尋 GPS…請站在空曠處。'; startGPS(); if (S.raceBpm > 0 && !Metro.on && !SELFTEST) Metro.start(S.raceBpm); }
-  else if (m === 'demo') { demoT0 = Date.now(); hist = []; wake(); if (S.raceBpm > 0 && !Metro.on && !SELFTEST) Metro.start(S.raceBpm); }
+  else if (m === 'demo') { entryS = -1; demoT0 = Date.now(); hist = []; wake(); if (S.raceBpm > 0 && !Metro.on && !SELFTEST) Metro.start(S.raceBpm); }
   else if (m === 'idle') { if (Metro.on) Metro.stop(); }
   syncRaceMetro();
   startTick(); schedule();
@@ -1557,14 +1702,15 @@ function vsCut(km, gm) {
 }
 /* 每 1K：快慢；每 5K 或關門餘裕 < 15 分時加報「照計畫配速到下一關門還剩幾分」 */
 function kmSay(k, el, gm, curKm) {
+  const planEl = el + entryPlanMin() * 60;
   let t;
   if (hasRange()) {
-    const z = zoneAt(curKm, el / 60);
+    const z = zoneAt(curKm, planEl / 60);
     if (z.z === 'in') t = k + '公里，在目標區間內。';
     else if (z.z === 'ahead') t = k + '公里，' + vsSec(z.sec) + (curKm < 3 && z.sec > 60 ? '，開頭偏快，放慢一點' : '') + '。';
     else t = k + '公里，比保底慢' + sayMS(z.sec) + '。';
   } else {
-    t = k + '公里，' + vsDiff(el, curKm) + '。';
+    t = k + '公里，' + vsDiff(planEl, curKm) + '。';
   }
   const nc = CUT.find(c => c.km > k + 0.02);
   if (nc && gm != null) {
@@ -1576,15 +1722,17 @@ function kmSay(k, el, gm, curKm) {
 }
 function stopSay(sM, el, gm) {
   const km = sM / 1000, sc = secAt(km), bMs = baseStart(), dl = GUN + deadlineMin(sc.b) * 60000;
+  const planEl = el + entryPlanMin() * 60;
   let diffTxt;
   if (hasRange()) {
-    const z = zoneAt(km, el / 60);
+    const z = zoneAt(km, planEl / 60);
     diffTxt = z.z === 'in' ? '在目標區間內' : z.z === 'ahead' ? vsSec(z.sec) : '比保底慢' + sayMS(z.sec);
-  } else diffTxt = vsDiff(el, km);
-  return '你在' + km.toFixed(1) + '公里，往' + sc.to.replace(/（.*?）/g, '') + '。' + diffTxt + '。到' + sc.to.replace(/（.*?）/g, '') + '計畫' + sayClock(bMs + planMin(sc.b) * 60000) + '，底線' + sayClock(dl) + '。' + sc.act;
+  } else diffTxt = vsDiff(planEl, km);
+  const cutPart = (IS_CUSTOM || CUT.length === 0) ? '' : '，底線' + sayClock(dl);
+  return '你在' + km.toFixed(1) + '公里，往' + sc.to.replace(/（.*?）/g, '') + '。' + diffTxt + '。到' + sc.to.replace(/（.*?）/g, '') + '計畫' + sayClock(bMs + Math.max(0, planMin(sc.b) - entryPlanMin()) * 60000) + cutPart + '。' + sc.act;
 }
 let vKm = -1, vSec = -1, vStopAt = 0, vStopped = false, vMoveRef = null;
-function voiceReset() { vKm = -1; vSec = -1; vStopped = false; vMoveRef = null; }
+function voiceReset() { vKm = -1; vSec = -1; vStopped = false; vMoveRef = null; splitInit = false; offWarnActive = false; offWarnStreak = 0; }
 function checkVoice(sM, el) {
   if (NATIVE && mode === 'gps') return;
   if (el == null || el < 0 || mode === 'idle' || mode === 'manual') { vKm = Math.floor(sM / 1000); vSec = SEC.indexOf(secAt(sM / 1000)); return; }
@@ -1605,10 +1753,11 @@ let lastSplitS = curS;
 function checkSplits(sM) {
   if (NATIVE && mode === 'gps') return;
   const el = elapsedSec(); if (el == null || el < 0 || (mode !== 'gps' && mode !== 'demo')) { lastSplitS = sM; return; }   // 手動跳位置不記分段
+  if (!splitInit) { lastSplitS = sM; splitInit = true; return; }
   for (const l of LM) {
     const m = l.km * 1000;
     if (m > lastSplitS && m <= sM + 1 && m > 0 && !S.splits[l.n]) {
-      S.splits[l.n] = { t: Math.round(el), c: Date.now(), plan: Math.round(planMin(l.km) * 60) };
+      S.splits[l.n] = { t: Math.round(el), c: Date.now(), plan: Math.round(Math.max(0, planMin(l.km) - entryPlanMin()) * 60) };
       if (mode !== 'demo') pset('splits', JSON.stringify(S.splits));
       buzz([80]); renderSplits(); showArrive(l, S.splits[l.n]);
       const d = S.splits[l.n].plan - S.splits[l.n].t;
@@ -1701,8 +1850,9 @@ function drawFull(sM) {
   f.c.setTransform(1, 0, 0, 1, 0, 0); f.c.clearRect(0, 0, cv.width, cv.height); f.c.drawImage(fullCache, 0, 0);
   f.c.setTransform(f.dpr, 0, 0, f.dpr, 0, 0); marker(f.c, fullGeo, sM, 0, TOTAL_KM);
 }
-const WINS = [1, 2.5, 5, 10, TOTAL_KM];
-let WIN = Number(S.win) || 2.5; if (!WINS.includes(WIN)) WIN = 2.5;
+const WINS = [...new Set([1, 2.5, 5, 10].filter(w => w < TOTAL_KM - 0.1).concat([TOTAL_KM]))];
+let WIN = Number(S.win) || (WINS.includes(2.5) ? 2.5 : TOTAL_KM);
+if (!WINS.includes(WIN)) WIN = WINS.includes(2.5) ? 2.5 : TOTAL_KM;
 function setWin(w) { WIN = w; pset('win', String(w)); for (const b of $('zoomSel').children) b.classList.toggle('on', Number(b.dataset.w) === w); $('zoomTitle').textContent = w >= TOTAL_KM ? '全程' : '前方 ' + w + 'K'; const gi = gradeInterval(w); $('zoomNote').textContent = '上方數字＝每 ' + (gi >= 1000 ? gi / 1000 + ' km' : gi + ' m') + ' 平均坡度 %；紅虛線＝關門'; lastDrawS = -1e9; schedule(); }
 function gradeInterval(w) { for (const gi of [250, 500, 1000, 2500]) if (w * 1000 / gi <= 12) return gi; return 5000; }
 WINS.forEach(w => { const b = document.createElement('button'); b.dataset.w = w; b.textContent = w >= TOTAL_KM ? '全程' : w + 'K'; b.onclick = () => setWin(w); $('zoomSel').appendChild(b); });
@@ -1799,8 +1949,9 @@ function renderClock(now) {
     if (NATIVE && NS && !NS.fix && !(dev != null && dev > OFF && lastFix)) t = '搜尋 GPS… 衛星 ' + (NS.sats || 0) + '/' + (NS.satsSeen || 0);
     else if (!lastFix) t = '搜尋 GPS…';
     else if (now - lastFix > 20000) { t = 'GPS 中斷 ' + ((now - lastFix) >= 120000 ? Math.round((now - lastFix) / 60000) + ' 分' : Math.round((now - lastFix) / 1000) + ' 秒'); st.classList.add('bad'); }
-    else if (dev != null && dev > OFF) { t = '不在賽道上 ' + fmtOff(dev); st.classList.add('warn'); }
-    else if (dev != null && dev > 80) { t = '偏離路線 ' + Math.round(dev) + ' m'; st.classList.add('bad'); }
+    else if (IS_CUSTOM && offWarnActive && dev != null) { t = '偏離路線 ' + Math.round(dev) + ' m'; st.classList.add('bad'); }
+    else if (dev != null && dev > OFF) { t = (IS_CUSTOM ? '不在路線上 ' : '不在賽道上 ') + fmtOff(dev); st.classList.add('warn'); }
+    else if (!IS_CUSTOM && dev != null && dev > 80) { t = '偏離路線 ' + Math.round(dev) + ' m'; st.classList.add('bad'); }
     else { t = 'GPS ±' + Math.round(acc) + ' m'; st.classList.add(acc > 40 ? 'warn' : 'ok'); }
   } else if (mode === 'manual') t = '手動'; else if (mode === 'demo') t = '示範 ×' + DEMO_SPEED;
   st.textContent = t;
@@ -1833,14 +1984,26 @@ function renderWait(now) {
     else diag = '衛星：用 ' + (s.sats || 0) + ' / 看到 ' + (s.satsSeen || 0) + '。請到戶外空曠處，通常 30–60 秒。';
   } else diag = '請到戶外空曠處，通常 30–60 秒。';
   blank('等待 GPS 定位', diag);
-  $('aidrow').className = 'aidrow'; $('aidrow').innerHTML = '<span class="drop">💧</span><span class="an">第一個水站：' + AID[0].km + 'K ' + esc(AID[0].name) + '</span>';
+  $('aidrow').className = 'aidrow'; $('aidrow').innerHTML = AID.length ? '<span class="drop">💧</span><span class="an">第一個水站：' + AID[0].km + 'K ' + esc(AID[0].name) + '</span>' : '';
   $('alert').className = ''; lastAlertKey = ''; $('gpsNote').textContent = gpsMsg; idleChart();
+  if (!$('pgMap').hidden && IS_CUSTOM && window.CUSTOM) {
+    CUSTOM.drawRaceMap({ canvas: $('customRaceMap'), statusEl: $('cmapStatus'), zoomInBtn: $('bCmapIn'), zoomOutBtn: $('bCmapOut'), centerBtn: $('bCmapCenter'), PX, PY, TOTAL, sM: 0, rawLat, rawLon, LON0, LAT0, CX, dev, offWarnActive, mode, TH, LM });
+  }
 }
 function renderOff(now) {
-  blank('你目前不在賽道上', '距離賽道最近點 ' + fmtOff(dev) + '（GPS 正常運作中）。進入賽道 300 m 內會自動開始。');
-  $('secCard').style.borderLeftColor = TH.warn; $('aidrow').className = 'aidrow'; $('aidrow').innerHTML = '';
-  const al = $('alert'); al.className = 'show off'; al.textContent = '不在賽道上：離賽道 ' + fmtOff(dev) + '。'; lastAlertKey = '';
+  if (IS_CUSTOM && offWarnActive) {
+    blank('偏離路線 ' + Math.round(dev) + ' 公尺', '請往路線方向返回（回到 30 m 內解除）。');
+    $('secCard').style.borderLeftColor = TH.bad; $('aidrow').className = 'aidrow'; $('aidrow').innerHTML = '';
+    const al = $('alert'); al.className = 'show off'; al.textContent = '⚠ 偏離路線 ' + Math.round(dev) + ' 公尺（回到 30 m 內解除）'; lastAlertKey = '';
+  } else {
+    blank(IS_CUSTOM ? '你目前不在路線上' : '你目前不在賽道上', '距離最近點 ' + fmtOff(dev) + '（GPS 正常運作中）。進入 300 m 內會自動開始。');
+    $('secCard').style.borderLeftColor = TH.warn; $('aidrow').className = 'aidrow'; $('aidrow').innerHTML = '';
+    const al = $('alert'); al.className = 'show off'; al.textContent = (IS_CUSTOM ? '不在路線上：離路線 ' : '不在賽道上：離賽道 ') + fmtOff(dev) + '。'; lastAlertKey = '';
+  }
   $('gpsNote').textContent = ''; idleChart();
+  if (!$('pgMap').hidden && IS_CUSTOM && window.CUSTOM) {
+    CUSTOM.drawRaceMap({ canvas: $('customRaceMap'), statusEl: $('cmapStatus'), zoomInBtn: $('bCmapIn'), zoomOutBtn: $('bCmapOut'), centerBtn: $('bCmapCenter'), PX, PY, TOTAL, sM: curS, rawLat, rawLon, LON0, LAT0, CX, dev, offWarnActive, mode, TH, LM });
+  }
 }
 function curPace(now, km) {
   if (mode === 'demo') return planPace(km);
@@ -1860,16 +2023,20 @@ function render() {
   if (idleNote) { idleNote = false; setWin(WIN); }
   const el = elapsedSec(), running = el != null && el >= 0 && mode !== 'idle', gm = running ? gunMin() : null;
   checkSplits(sM); checkVoice(sM, el);
+  const planElSec = running ? el + entryPlanMin() * 60 : null;
   const moved = Math.abs(sM - lastDrawS) >= 10;
-  if (moved || now - lastSecDraw > 5000) { lastSecDraw = now; drawSec(sM, running ? el : null, running ? gm : null, mode !== 'idle' || sM > 0); drawAll(sM, running ? el : null); }
+  if (moved || now - lastSecDraw > 5000) { lastSecDraw = now; drawSec(sM, planElSec, running && !IS_CUSTOM ? gm : null, mode !== 'idle' || sM > 0); drawAll(sM, planElSec); }
   if (moved) { lastDrawS = sM; drawZoom(sM); drawFull(sM); }
+  if (!$('pgMap').hidden && IS_CUSTOM && window.CUSTOM) {
+    CUSTOM.drawRaceMap({ canvas: $('customRaceMap'), statusEl: $('cmapStatus'), zoomInBtn: $('bCmapIn'), zoomOutBtn: $('bCmapOut'), centerBtn: $('bCmapCenter'), PX, PY, TOTAL, sM, rawLat, rawLon, LON0, LAT0, CX, dev, offWarnActive, mode, TH, LM });
+  }
 
   /* ① 瞄一眼 */
   $('km').textContent = km.toFixed(1);
-  const pace = curPace(now, km), planAt = planMin(km);
+  const pace = curPace(now, km), planAt = planMin(km), planElMin = running ? el / 60 + entryPlanMin() : 0;
   const db = $('dbig'), ds = $('dsub'), dl = $('dLab');
   if (running) {
-    const z = zoneAt(km, el / 60);
+    const z = zoneAt(km, planElMin);
     if (hasRange()) {
       dl.textContent = z.z === 'behind' ? '慢於保底' : '對照目標';
       if (z.z === 'in') { db.textContent = '區間內'; setCls(db, 'pos'); }
@@ -1878,12 +2045,16 @@ function render() {
     } else {
       dl.textContent = '對照計畫';
       const dS = z.signedSec;   // 秒；四捨五入後是 0 就是準時（避免「慢 0:00」）
-      db.textContent = dS === 0 ? '準時' : (dS > 0 ? '快 ' : '慢 ') + fmtDelta(dS); setCls(db, dS >= 0 ? 'pos' : dS > -300 ? 'mid' : 'neg');
+      db.textContent = dS === 0 ? '準時' : (dS > 0 ? '快 ' : '慢 ') + fmtDelta(dS); setCls(db, dS >= 0 ? 'pos' : (IS_CUSTOM || dS > -300) ? 'mid' : 'neg');
     }
-    const nc = CUT.find(c => c.km * 1000 > sM + 20);
-    if (nc && gm != null) { const p = pace > 0 ? pace : planPace(km), arr = gm + (nc.km - km) * p, mar = nc.min - arr; ds.innerHTML = '關門餘裕 <b class="' + (mar < 8 ? 'neg' : mar < 20 ? 'mid' : 'pos') + '">' + (mar >= 0 ? Math.floor(mar) + ' 分' : '不足') + '</b>'; }
-    else ds.textContent = '已過所有關門';
-  } else { dl.textContent = hasRange() ? '對照目標' : '對照計畫'; db.textContent = '—'; setCls(db, ''); ds.textContent = el != null && el < 0 ? '尚未起跑' : '比賽日 ' + clk(GUN) + ' 自動計時'; }
+    if (IS_CUSTOM) {
+      ds.textContent = '剩餘 ' + fmtDist(TOTAL - sM);
+    } else {
+      const nc = CUT.find(c => c.km * 1000 > sM + 20);
+      if (nc && gm != null) { const p = pace > 0 ? pace : planPace(km), arr = gm + (nc.km - km) * p, mar = nc.min - arr; ds.innerHTML = '關門餘裕 <b class="' + (mar < 8 ? 'neg' : mar < 20 ? 'mid' : 'pos') + '">' + (mar >= 0 ? Math.floor(mar) + ' 分' : '不足') + '</b>'; }
+      else ds.textContent = '已過所有關門';
+    }
+  } else { dl.textContent = hasRange() ? '對照目標' : '對照計畫'; db.textContent = '—'; setCls(db, ''); ds.textContent = IS_CUSTOM ? '按「開始定位」立即從 0:00 起跑' : (el != null && el < 0 ? '尚未起跑' : '比賽日 ' + clk(GUN) + ' 自動計時'); }
 
   /* ② 區段 */
   const sc = secAt(km), si = SEC.indexOf(sc), g = G(sM);
@@ -1894,25 +2065,30 @@ function render() {
   const aEnd = Math.min(TOTAL, sM + 500), dE = E(aEnd) - E(sM), aG = aEnd > sM ? dE / (aEnd - sM) * 100 : 0;
   $('secNow').innerHTML = '此刻 <b style="color:' + (gradeKey(g) === 'flat' ? TH.fg : TH[gradeKey(g)]) + '">' + gradeWord(g) + ' ' + (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g).toFixed(0) + '%</b>｜海拔 ' + Math.round(E(sM)) + ' m' + (aEnd - sM < 50 ? '' : '｜前 500 m ' + gradeWord(aG) + (Math.abs(dE) >= 3 ? (dE > 0 ? ' +' : ' −') + Math.abs(Math.round(dE)) + ' m' : '')) + '｜這段目標 <b>' + fmtMS(paceBetween(sc.a, sc.b) * 60) + '</b>/km';
   $('act').textContent = sc.act;
-  const cB = cutAt(sc.b), dlB = deadlineMin(sc.b), planB = planMin(sc.b);
+  const cB = cutAt(sc.b), dlB = deadlineMin(sc.b), planB = planMin(sc.b), effPlanB = Math.max(0, planB - entryPlanMin());
   $('tgtTo').innerHTML = '到 B 點 <b>' + sc.to + '</b>（還有 ' + fmtDist(sc.b * 1000 - sM) + '）';
   $('tPlanB').textContent = planClock(planB);
   $('tCutLab').textContent = cB ? '關門' : '底線';
-  $('tCutB').textContent = clk(GUN + dlB * 60000);
+  $('tCutB').textContent = IS_CUSTOM ? '—' : clk(GUN + dlB * 60000);
   let predB = null;
-  if (running) { const p = pace > 0 ? pace : paceBetween(km, sc.b); predB = el / 60 + (sc.b - km) * p; $('tPredB').textContent = planClock(predB); setCls($('tPredB'), predB <= planB + 0.01 ? 'pos' : predB < planB + 5 ? 'mid' : 'neg'); }
+  if (running) { const p = pace > 0 ? pace : paceBetween(km, sc.b); predB = el / 60 + (sc.b - km) * p; $('tPredB').textContent = clk(baseStart() + predB * 60000); setCls($('tPredB'), predB <= effPlanB + 0.01 ? 'pos' : (IS_CUSTOM || predB < effPlanB + 5) ? 'mid' : 'neg'); }
   else { $('tPredB').textContent = '—'; setCls($('tPredB'), ''); }
-  const arrGunB = (predB != null ? predB : planB) * 60000 + baseStart(), marB = (GUN + dlB * 60000 - arrGunB) / 60000;
-  $('tMarB').textContent = (marB >= 0 ? Math.floor(marB) + ' 分' : '不足'); setCls($('tMarB'), marB < 8 ? 'neg' : marB < 20 ? 'mid' : 'pos');
-  $('tMarB').parentNode.parentNode.classList.toggle('tight', marB < 15);
+  if (IS_CUSTOM) {
+    $('tMarB').textContent = '—'; setCls($('tMarB'), '');
+    $('tMarB').parentNode.parentNode.classList.toggle('tight', false);
+  } else {
+    const arrGunB = (predB != null ? predB : planB) * 60000 + baseStart(), marB = (GUN + dlB * 60000 - arrGunB) / 60000;
+    $('tMarB').textContent = (marB >= 0 ? Math.floor(marB) + ' 分' : '不足'); setCls($('tMarB'), marB < 8 ? 'neg' : marB < 20 ? 'mid' : 'pos');
+    $('tMarB').parentNode.parentNode.classList.toggle('tight', marB < 15);
+  }
 
   /* ③ 下一個地標、補給、膠 */
   const nl = LM.find(l => l.km * 1000 > sM + 20);
   if (nl) { $('lmnum').textContent = nl.n; $('lmnum').className = 'lmnum' + (nl.cut ? ' cut' : ''); $('lmname').textContent = nl.name; $('lmdist').textContent = fmtDist(nl.km * 1000 - sM); $('lmnote').textContent = nl.note; }
   else { $('lmnum').textContent = '終'; $('lmnum').className = 'lmnum'; $('lmname').textContent = '已到終點'; $('lmdist').textContent = '🎉'; $('lmnote').textContent = '完賽！先慢走 10 分鐘、補水、穿暖。'; }
   if (nl) {
-    const pm = planMin(nl.km); $('etaPlan').textContent = planClock(pm);
-    if (running) { const p = pace > 0 ? pace : planPace(km), pr = el / 60 + (nl.km - km) * p, d = pm - pr; $('etaPred').textContent = planClock(pr); const de = $('etaDiff'); de.textContent = (d >= 0 ? '早 ' : '晚 ') + fmtDelta(d * 60); setCls(de, d >= -0.01 ? 'pos' : d > -5 ? 'mid' : 'neg'); }
+    const pm = planMin(nl.km), effPm = Math.max(0, pm - entryPlanMin()); $('etaPlan').textContent = planClock(pm);
+    if (running) { const p = pace > 0 ? pace : planPace(km), pr = el / 60 + (nl.km - km) * p, d = effPm - pr; $('etaPred').textContent = clk(baseStart() + pr * 60000); const de = $('etaDiff'); de.textContent = (d >= 0 ? '早 ' : '晚 ') + fmtDelta(d * 60); setCls(de, d >= -0.01 ? 'pos' : (IS_CUSTOM || d > -5) ? 'mid' : 'neg'); }
     else { $('etaPred').textContent = '—'; $('etaDiff').textContent = ''; }
   } else { $('etaPlan').textContent = '—'; $('etaPred').textContent = '—'; $('etaDiff').textContent = ''; }
   $('nearFin').className = running && (mode === 'gps' || mode === 'demo') && sM >= TOTAL * 0.95 ? 'show' : '';
@@ -1927,38 +2103,58 @@ function render() {
     ar2.className = 'aidrow' + (aidNear ? ' near' : '');
     ar2.innerHTML = `<span class="drop">💧</span><span class="an">水站 ${na.n}・${esc(na.name)}</span><span class="ad">${dm <= 30 ? '到了' : fmtDist(dm)}</span>` +
       `<div class="sub">${aidTags(na)} ${na.est ? '約 ' : ''}${na.km_text ? esc(na.km_text) + '・' : ''}${na.km}K・計畫 ${planClock(planMin(na.km))} 到${na.food ? '・' + esc(na.food) : ''}` + (aidNear ? '・<b style="color:var(--fg)">靠邊減速，喝 2–3 口</b>' : '') + '</div>';
-  } else { ar2.className = 'aidrow'; ar2.innerHTML = '<span class="drop">💧</span><span class="an">水站都過了，終點見</span>'; }
-  $('gel').innerHTML = ng ? '◆ 能量膠 <b>' + ng.t + '</b>　' + (gelNear ? '<b>到了：' + ng.at + ' 號水站走路吃</b>' : '還有 ' + fmtDist(ng.k * 1000 - sM) + '（' + ng.at + ' 號水站，' + ng.k + 'K）') : '膠都吃完了。';
+  } else if (IS_CUSTOM) { ar2.className = 'aidrow'; ar2.innerHTML = ''; }
+  else { ar2.className = 'aidrow'; ar2.innerHTML = '<span class="drop">💧</span><span class="an">水站都過了，終點見</span>'; }
+  $('gel').innerHTML = IS_CUSTOM ? '' : (ng ? '◆ 能量膠 <b>' + ng.t + '</b>　' + (gelNear ? '<b>到了：' + ng.at + ' 號水站走路吃</b>' : '還有 ' + fmtDist(ng.k * 1000 - sM) + '（' + ng.at + ' 號水站，' + ng.k + 'K）') : '膠都吃完了。');
 
   /* ④ 時間 */
   $('pace').innerHTML = pace == null ? '—' : pace === 0 ? '停' : fmtMS(pace * 60) + '<small style="font-size:14px;color:var(--sub)">/km</small>';
-  $('plan').textContent = fmtHM(planAt) + '（' + planClock(planAt) + '）';
+  $('plan').textContent = fmtHM(Math.max(0, planAt - entryPlanMin())) + '（' + planClock(planAt) + '）';
   const cutEl = $('cut'), predEl = $('pred');
   let cutDanger = false;
-  if (!running) { predEl.textContent = '—'; setCls(predEl, ''); cutEl.textContent = el == null ? '比賽日 ' + clk(GUN) + ' 自動開始計時（以鳴槍＋預估延遲為起點）。練習請到「設定」按「以現在為起跑」。' : '尚未起跑。'; }
-  else {
+  if (!running) {
+    predEl.textContent = '—'; setCls(predEl, '');
+    cutEl.textContent = IS_CUSTOM
+      ? '按「開始定位」立即從 0:00 計時，每 1K 語音報告。'
+      : (el == null ? '比賽日 ' + clk(GUN) + ' 自動開始計時（以鳴槍＋預估延遲為起點）。練習請到「設定」按「以現在為起跑」。' : '尚未起跑。');
+  } else {
     const emin = el / 60;
-    if (km >= 2) { const pf = PLAN_TOTAL * (emin / planAt), gunF = pf + (baseStart() - GUN) / 60000; predEl.textContent = fmtHM(pf) + '（' + planClock(pf) + '）'; setCls(predEl, gunF <= LIMIT - 15 ? 'pos' : gunF <= LIMIT ? 'mid' : 'neg'); }
-    else { predEl.textContent = '2K 後顯示'; setCls(predEl, ''); }
-    const nc = CUT.find(c => c.km * 1000 > sM + 20);
-    if (nc && gm != null) {
-      const left = nc.min - gm, dist = nc.km - km, need = left > 0 ? left / dist : 0;
-      const marPlan = left - (planMin(nc.km) - planMin(km));   // 照計畫配速跑過去還剩幾分
-      cutDanger = left > 0 && dist > 0.3 && marPlan < 2;
-      cutEl.innerHTML = '下個關門 <b>' + nc.name + ' ' + nc.clock + '</b>（' + nc.km + 'K）：' +
-        (left > 0 ? '還有 <b class="' + (left < 15 ? 'neg' : left < 30 ? 'mid' : 'pos') + '">' + Math.floor(left) + ' 分</b>，剩 ' + dist.toFixed(1) + 'K，均速要 ≤ <b>' + fmtMS(need * 60) + '</b>/km' : '<b class="neg">已超過關門時間</b>');
-    } else cutEl.textContent = nc ? '下個關門：' + nc.name + ' ' + nc.clock : '已過所有關門點';
+    if (IS_CUSTOM) {
+      const entryKm = entryS > 200 ? entryS / 1000 : 0, minShowKm = Math.min(1, TOTAL_KM * 0.15);
+      if (km - entryKm >= minShowKm) {
+        const effPlanAt = Math.max(0.01, planAt - entryPlanMin()), effTotal = Math.max(0.01, PLAN_TOTAL - entryPlanMin());
+        const pf = effTotal * (emin / effPlanAt), tgtEff = (S.target2 || S.target) - entryPlanMin();
+        predEl.textContent = fmtHM(pf) + '（' + clk(baseStart() + pf * 60000) + '）';
+        setCls(predEl, pf <= tgtEff + 0.01 ? 'pos' : 'mid');
+      } else {
+        predEl.textContent = (minShowKm < 1 ? minShowKm.toFixed(1).replace(/\.0$/, '') : '1') + 'K 後顯示';
+        setCls(predEl, '');
+      }
+      cutEl.textContent = '練習路線無關門限制・距終點 ' + fmtDist(TOTAL - sM);
+    } else {
+      if (km >= 2) { const pf = PLAN_TOTAL * (emin / planAt), gunF = pf + (baseStart() - GUN) / 60000; predEl.textContent = fmtHM(pf) + '（' + planClock(pf) + '）'; setCls(predEl, gunF <= LIMIT - 15 ? 'pos' : gunF <= LIMIT ? 'mid' : 'neg'); }
+      else { predEl.textContent = '2K 後顯示'; setCls(predEl, ''); }
+      const nc = CUT.find(c => c.km * 1000 > sM + 20);
+      if (nc && gm != null) {
+        const left = nc.min - gm, dist = nc.km - km, need = left > 0 ? left / dist : 0;
+        const marPlan = left - (planMin(nc.km) - planMin(km));   // 照計畫配速跑過去還剩幾分
+        cutDanger = left > 0 && dist > 0.3 && marPlan < 2;
+        cutEl.innerHTML = '下個關門 <b>' + nc.name + ' ' + nc.clock + '</b>（' + nc.km + 'K）：' +
+          (left > 0 ? '還有 <b class="' + (left < 15 ? 'neg' : left < 30 ? 'mid' : 'pos') + '">' + Math.floor(left) + ' 分</b>，剩 ' + dist.toFixed(1) + 'K，均速要 ≤ <b>' + fmtMS(need * 60) + '</b>/km' : '<b class="neg">已超過關門時間</b>');
+      } else cutEl.textContent = nc ? '下個關門：' + nc.name + ' ' + nc.clock : '已過所有關門點';
+    }
   }
 
   /* 警示（同一事件只震一次） */
   const al = $('alert'); let key = '', cls = '', txt = '';
-  if (mode === 'gps' && dev != null && dev > 80 && lastFix && now - lastFix < 20000) { key = 'off' + Math.floor(sM / 500); cls = 'off'; txt = '你離路線 ' + Math.round(dev) + ' m，確認有沒有跑錯路。'; }
+  if (mode === 'gps' && IS_CUSTOM && offWarnActive && dev != null) { key = 'coff'; cls = 'off'; txt = '⚠ 偏離路線 ' + Math.round(dev) + ' 公尺（回到 30 m 內解除）'; }
+  else if (!IS_CUSTOM && mode === 'gps' && dev != null && dev > 80 && lastFix && now - lastFix < 20000) { key = 'off' + Math.floor(sM / 500); cls = 'off'; txt = '你離路線 ' + Math.round(dev) + ' m，確認有沒有跑錯路。'; }
   else if (cutDanger) { key = 'cut'; cls = 'cut'; txt = '關門吃緊：請加快，補給只拿水不停留。'; }
   else if (gelNear && ng.t !== '備用') { key = 'gel' + ng.t; cls = 'gel'; txt = '◆ ' + ng.at + ' 號水站：站內走路吃能量膠 ' + ng.t + '，配水吞下'; }
   else if (na && na.km * 1000 - sM < 200) { key = 'aid' + na.n; cls = 'aid'; txt = '💧 水站 ' + na.n + '：' + aidTxt(na) + '。靠邊減速，喝 2–3 口' + (GELS.some(g => g.at === na.n && g.t === '備用') ? '（撐不住可吃備用膠）' : ''); }
   al.className = cls ? 'show ' + cls : ''; al.textContent = txt;
   if (key && key !== lastAlertKey && mode !== 'idle') {
-    buzz(cls === 'gel' ? [200, 100, 200] : cls === 'aid' ? [150] : [400, 200, 400]);
+    if (key !== 'coff') buzz(cls === 'gel' ? [200, 100, 200] : cls === 'aid' ? [150] : [400, 200, 400]);
     if (cls === 'gel') say(ng.at + '號水站，站內走路吃' + ng.t.replace('#', '第') + '包能量膠，配水吞下');
     else if (cls === 'aid') say('前方水站' + na.n + '號，有' + aidSay(na) + '，靠邊減速');
     else if (cls === 'cut') say('關門吃緊，請加快');
@@ -1974,7 +2170,19 @@ function startTick() { stopTick(); tick = setInterval(() => { if (mode === 'gps'
 function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
 
 /* ---------- 事件 ---------- */
-$('bGps').onclick = () => { if (mode === 'gps') { stopGPS(); startGPS(); } else setMode('gps'); };
+$('bGps').onclick = () => {
+  if (mode === 'gps') { stopGPS(); startGPS(); }
+  else {
+    if (IS_CUSTOM && startMs == null) {
+      const now = Date.now();
+      startMs = now; curS = 0; entryS = -1; S.splits = {}; FIN = null;
+      if (NATIVE) Android.setStart(RID, now);
+      else if (!SELFTEST) { rset('start', String(now)); rset('splits', null); rset('finished', null); rset('pos', null); rset('posT', null); rset('entryS', null); }
+      renderSplits();
+    }
+    setMode('gps');
+  }
+};
 $('bManual').onclick = () => { if (mode !== 'manual') { curS = currentS(); setMode('manual'); } };
 $('bDemo').onclick = () => setMode('demo');
 $('slider').oninput = e => { curS = Number(e.target.value); schedule(); };
@@ -1987,7 +2195,7 @@ $('cvFull').addEventListener('click', e => {
   if (mode === 'idle') mode = 'manual'; schedule();
 });
 $('dMore').addEventListener('toggle', () => { lastDrawS = -1e9; schedule(); });
-$('bStart').onclick = () => { startMs = Date.now(); if (NATIVE) Android.setStart(RID, startMs); else { rset('start', String(startMs)); rset('splits', null); rset('finished', null); } S.splits = {}; FIN = null; voiceReset(); renderSplits(); schedule(); };
+$('bStart').onclick = () => { startMs = Date.now(); entryS = -1; splitInit = false; if (NATIVE) Android.setStart(RID, startMs); else if (!SELFTEST) { rset('start', String(startMs)); rset('splits', null); rset('finished', null); rset('pos', null); rset('posT', null); rset('entryS', null); } S.splits = {}; FIN = null; voiceReset(); renderSplits(); schedule(); };
 $('bGo').onclick = () => setStartTo(Date.now()); $('bGo2').onclick = () => setStartTo(Date.now());
 $('bFix').onclick = () => { $('fixPanel').hidden = !$('fixPanel').hidden; };
 $('bGun2').onclick = () => setStartTo(null);
@@ -2121,7 +2329,29 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 
 /* ---------- 分頁 ---------- */
 const PAGES = { tPrep: 'pgPrep', tRace: 'pgRace', tPlan: 'pgPlan', tMap: 'pgMap' };
-function showPage(id) { for (const p of ['pgPrep', 'pgRace', 'pgPlan', 'pgMap', 'pgMore', 'pgFinish']) $(p).hidden = p !== id; if (id === 'pgMap' && !$('mapimg').src) $('mapimg').src = 'races/' + RID + '/map.png'; for (const t in PAGES) $(t).classList.toggle('on', PAGES[t] === id); if (id === 'pgMore') $('tRace').classList.add('on'); lastDrawS = -1e9; window.scrollTo(0, 0); schedule(); }
+function showPage(id) {
+  for (const p of ['pgPrep', 'pgRace', 'pgPlan', 'pgMap', 'pgMore', 'pgFinish']) $(p).hidden = p !== id;
+  if (id === 'pgMap') {
+    if (IS_CUSTOM && window.CUSTOM) {
+      $('mapwrap').classList.add('custom');
+      $('mapimg').hidden = true;
+      $('customRaceMap').hidden = false;
+      $('cmapStatus').hidden = false;
+      $('cmapOverlay').hidden = false;
+      CUSTOM.initRaceMap({ canvas: $('customRaceMap'), statusEl: $('cmapStatus'), zoomInBtn: $('bCmapIn'), zoomOutBtn: $('bCmapOut'), centerBtn: $('bCmapCenter') });
+    } else {
+      $('mapwrap').classList.remove('custom');
+      $('mapimg').hidden = false;
+      $('customRaceMap').hidden = true;
+      $('cmapStatus').hidden = true;
+      $('cmapOverlay').hidden = true;
+      if (!$('mapimg').src) $('mapimg').src = 'races/' + RID + '/map.png';
+    }
+  }
+  for (const t in PAGES) $(t).classList.toggle('on', PAGES[t] === id);
+  if (id === 'pgMore') $('tRace').classList.add('on');
+  lastDrawS = -1e9; window.scrollTo(0, 0); schedule();
+}
 for (const t in PAGES) $(t).onclick = () => showPage(PAGES[t]);
 $('bMore').onclick = () => showPage('pgMore');
 
@@ -2133,6 +2363,13 @@ function renderPlan() {
   if (PLAN_ADJ.length) pw.innerHTML += '<div class="warnbox">為了在「' + esc(PLAN_ADJ.join('、')) + '」關門前留 4–6 分鐘餘裕，計畫已自動把那幾段調快、後段放慢（總時間不變）。</div>';
   const tb = $('planTbl').tBodies[0]; tb.textContent = '';
   const rng = hasRange();
+  $('planTbl').classList.toggle('nocut', IS_CUSTOM || CUT.length === 0);
+  if ($('dlyWrap')) $('dlyWrap').hidden = IS_CUSTOM;
+  $('cutTbl').closest('.card').hidden = IS_CUSTOM || CUT.length === 0;
+  $('aidTbl').closest('.card').hidden = IS_CUSTOM || AID.length === 0;
+  $('gelList').closest('.card').hidden = IS_CUSTOM || GELS.length === 0;
+  const ph = (R.text && R.text.phases) || [];
+  $('phases').closest('.card').hidden = IS_CUSTOM || ph.length === 0;
   SEC.forEach((s, i) => { const tr = document.createElement('tr'); tr.dataset.i = i; const cb = cutAt(s.b); const pCell = planClock(planMin(s.b)) + (rng ? '<br><span class="note">保底 ' + planClock(plan2Min(s.b)) + '</span>' : ''); tr.innerHTML = `<td><b>${s.a}–${s.b}K</b> ${esc(s.from)} → ${esc(s.to)}<br><span class="note">${esc(s.terr)}<br>👉 ${esc(s.act)}</span></td><td>${fmtMS(paceBetween(s.a, s.b) * 60)}</td><td>${pCell}</td><td class="neg">${clk(GUN + deadlineMin(s.b) * 60000)}${cb ? '<br><span class="note">關門</span>' : ''}</td>`; tb.appendChild(tr); });
   $('cutTbl').tBodies[0].innerHTML = CUT.map(c => { const arr = (baseStart() - GUN) / 60000 + planMin(c.km), m = c.min - arr, m2 = rng ? c.min - ((baseStart() - GUN) / 60000 + plan2Min(c.km)) : null; return `<tr><td>${esc(c.name)}</td><td>${c.km}</td><td class="neg">${c.clock}</td><td>${planClock(planMin(c.km))}</td><td class="${m < 8 ? 'neg' : m < 20 ? 'mid' : 'pos'}">${Math.floor(m)} 分${m2 != null ? '<br><span class="note ' + (m2 < 8 ? 'neg' : m2 < 20 ? 'mid' : 'pos') + '">保底 ' + Math.floor(m2) + ' 分</span>' : ''}</td></tr>`; }).join('');
   $('aidTbl').tBodies[0].innerHTML = AID.map(a => `<tr data-n="${a.n}"><td class="num">${a.n}</td><td>${a.est ? '約' : ''}${a.km}</td><td><b>${esc(a.name)}</b>${a.km_text ? '（' + esc(a.km_text) + '）' : ''}<br>${aidTags(a)}${a.food ? ' <span class="note">' + esc(a.food) + '</span>' : ''}</td><td>${planClock(planMin(a.km))}</td></tr>`).join('');
@@ -2151,16 +2388,16 @@ $('dlyLab').textContent = S.delay; $('legFloor').hidden = !hasRange(); renderSta
   const w = $('mapwrap'), im = $('mapimg'); let sc = 1, tx = 0, ty = 0, pts = new Map(), pd = 0, pm = null;
   const apply = () => { im.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`; };
   const clamp = () => { const W = w.clientWidth, H = w.clientHeight, iw = im.clientWidth * sc, ih = im.clientHeight * sc; tx = Math.min(0, Math.max(W - iw, tx)); ty = Math.min(0, Math.max(Math.min(0, H - ih), ty)); };
-  w.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); w.setPointerCapture(e.pointerId); if (pts.size === 2) { const a = [...pts.values()]; pd = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); pm = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; } });
+  w.addEventListener('pointerdown', e => { if (IS_CUSTOM) return; pts.set(e.pointerId, [e.clientX, e.clientY]); w.setPointerCapture(e.pointerId); if (pts.size === 2) { const a = [...pts.values()]; pd = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); pm = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; } });
   w.addEventListener('pointermove', e => {
-    if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (IS_CUSTOM || !pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 1) { tx += e.clientX - prev[0]; ty += e.clientY - prev[1]; }
     else if (pts.size === 2) { const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), m = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; const r = w.getBoundingClientRect(), f = Math.max(1, Math.min(5, sc * d / pd)) / sc; tx = (m[0] - r.left) - ((pm[0] - r.left) - tx) * f; ty = (m[1] - r.top) - ((pm[1] - r.top) - ty) * f; sc *= f; pd = d; pm = m; }
     clamp(); apply();
   });
   const up = e => { pts.delete(e.pointerId); };
   w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up);
-  w.addEventListener('dblclick', () => { sc = 1; tx = ty = 0; apply(); });
+  w.addEventListener('dblclick', () => { if (IS_CUSTOM) return; sc = 1; tx = ty = 0; apply(); });
   im.addEventListener('load', () => { sc = 1; tx = ty = 0; apply(); });
 })();
 
@@ -2171,32 +2408,55 @@ function renderStatic() {
   const pf = raceProfile(R), sel = pf.sel;
   document.title = R.short + '｜Run Navigator';
   $('topName').textContent = R.short; $('prepName').textContent = R.name;
-  $('prepIcon').innerHTML = `<div class="ricon lg" style="--rc:${pf.st.col}">${ITEM_ICONS[R.id] || ITEM_ICONS[pf.cats[0].rid] || ''}</div>`;
   const rcSel = $('regCat'), rcNote = $('regCatNote');
-  rcSel.innerHTML = pf.cats.map(c => `<option value="${esc(c.rid)}">${esc(c.full)}</option>`).join('');
-  rcSel.value = R.id;
-  $('prepSub').textContent = dateTxt(GUN) + ' ' + clk(GUN) + ' 鳴槍（' + R.time.tz_label + '）・' + (LIMIT % 60 ? fmtHM(LIMIT) : LIMIT / 60 + ' 小時') + '關門・' + R.finish_name + '終點';
-  if (pf.cats.length > 1 && sel.note) {
-    rcNote.hidden = false;
-    rcNote.textContent = sel.note;
-  } else if (sel.note) {
-    rcNote.hidden = false;
-    rcNote.textContent = sel.note;
-  } else {
+  if (IS_CUSTOM) {
+    $('prepIcon').innerHTML = `<div class="ricon lg" style="--rc:var(--ok)">${window.CUSTOM ? CUSTOM.miniSvg(R.waypoints) : ITEM_ICONS.metro}</div>`;
+    rcSel.closest('.kv').hidden = true;
     rcNote.hidden = true;
+    $('delay').closest('.kv').hidden = true;
+    $('delayNote').hidden = true;
+    $('prepSub').textContent = TOTAL_KM.toFixed(2) + ' km 自訂練習路線・無關門限制';
+    $('prepCustomBar').hidden = false;
+    $('bCustomEdit').onclick = () => goCustom(RID);
+    twoTap($('bCustomDel'), '再按一次：確定刪除', () => { if (window.CUSTOM) CUSTOM.deleteRecord(RID); goRace(null); });
+    $('schedCard').innerHTML = ''; $('schedCard').hidden = true;
+    $('isoNote').textContent = '只影響這條自訂路線';
+    $('planNote').textContent = '時間為依目標配速預估的當地時間（無關門限制）。';
+    $('mapNote').textContent = '離線動態路線圖：綠色為已完成路段，紫色為待跑路段；雙指或按鈕可縮放，點 ⊙ 置中。';
+    $('bGun').hidden = true;
+  } else {
+    $('prepIcon').innerHTML = `<div class="ricon lg" style="--rc:${pf.st.col}">${ITEM_ICONS[R.id] || ITEM_ICONS[pf.cats[0].rid] || ''}</div>`;
+    rcSel.closest('.kv').hidden = false;
+    $('delay').closest('.kv').hidden = false;
+    $('delayNote').hidden = false;
+    $('prepCustomBar').hidden = true;
+    $('bGun').hidden = false;
+    rcSel.innerHTML = pf.cats.map(c => `<option value="${esc(c.rid)}">${esc(c.full)}</option>`).join('');
+    rcSel.value = R.id;
+    $('prepSub').textContent = dateTxt(GUN) + ' ' + clk(GUN) + ' 鳴槍（' + R.time.tz_label + '）・' + (LIMIT % 60 ? fmtHM(LIMIT) : LIMIT / 60 + ' 小時') + '關門・' + R.finish_name + '終點';
+    if (pf.cats.length > 1 && sel.note) {
+      rcNote.hidden = false;
+      rcNote.textContent = sel.note;
+    } else if (sel.note) {
+      rcNote.hidden = false;
+      rcNote.textContent = sel.note;
+    } else {
+      rcNote.hidden = true;
+    }
+    rcSel.onchange = () => {
+      const newRid = rcSel.value;
+      if (!newRid || newRid === R.id) return;
+      saveGroupRid(pf.grp.gid, newRid);
+      goRace(newRid);
+    };
+    $('checkin').textContent = R.checkin || '';
+    $('schedCard').innerHTML = schedHTML(R); $('schedCard').hidden = !R.schedule;
+    $('isoNote').textContent = '只影響' + R.short + '，不影響其他賽事';
+    $('delayNote').textContent = R.params.delay.note || '';
+    $('planNote').innerHTML = '時間都是<b>' + esc(R.time.tz_label) + '</b>。' + esc(R.text.plan_note || '');
+    $('mapNote').textContent = R.text.map_note || '';
   }
-  rcSel.onchange = () => {
-    const newRid = rcSel.value;
-    if (!newRid || newRid === R.id) return;
-    saveGroupRid(pf.grp.gid, newRid);
-    goRace(newRid);
-  };
-  $('checkin').textContent = R.checkin || '';
-  $('schedCard').innerHTML = schedHTML(R); $('schedCard').hidden = !R.schedule;
-  $('isoNote').textContent = '只影響' + R.short + '，不影響其他賽事';
-  $('delayNote').textContent = R.params.delay.note || '';
   $('gunLab').textContent = '距離鳴槍 ' + clk(GUN) + '（' + R.time.tz_label + '）';
-  $('planNote').innerHTML = '時間都是<b>' + esc(R.time.tz_label) + '</b>。' + esc(R.text.plan_note || '');
   const nc = CUT.filter(c => c.km < TOTAL_KM - 0.01).length;
   $('cutTitle').textContent = nc + ' 個關門（以鳴槍 ' + clk(GUN) + ' 計' + (R.text.cut_title_note ? '，' + R.text.cut_title_note : '') + '）';
   $('cutNote').textContent = R.text.cut_note || '';
@@ -2206,7 +2466,7 @@ function renderStatic() {
   const nf = AID.filter(a => a.s.includes('f')).length, fl = AID_LAB.f === '食' ? '給食' : AID_LAB.f;
   $('aidTitle').textContent = '水站 ' + AID.length + ' 處' + (nf && fl ? '・' + fl + ' ' + nf + ' 處' : '');
   $('aidLegend').innerHTML = (R.aid.legend || []).map(x => `<span class="tag ${esc(x[0])}">${esc(AID_LAB[x[0]])}</span>${esc(x[1])}`).join('　');
-  $('aidNote').textContent = R.text.aid_note || ''; $('gelNote').textContent = R.text.gel_note || ''; $('mapNote').textContent = R.text.map_note || '';
+  $('aidNote').textContent = R.text.aid_note || ''; $('gelNote').textContent = R.text.gel_note || '';
   $('tipsTitle').textContent = R.text.tips_title || '提醒';
   $('tipsList').innerHTML = (R.text.tips || []).map(t => '<li>' + rich(t) + '</li>').join('');
 }
@@ -2214,6 +2474,7 @@ let cycleTblOpen = false, cycleLowOpen = false, lastCycleKey = '';
 function renderCycle() {
   const topEl = $('prepCycleTop'), lowEl = $('prepCycleLow');
   if (!topEl || !lowEl || !window.PREP) return;
+  if (IS_CUSTOM) { topEl.innerHTML = ''; lowEl.innerHTML = ''; return; }
   const raceDay = R.time.gun.slice(0, 10), today = todayStr(), days = PREP.diffDays(today, raceDay);
   const key = days + '|' + today + '|' + S.target + '|' + JSON.stringify(S.cycle) + '|' + cycleTblOpen + '|' + cycleLowOpen;
   if (key === lastCycleKey) return;
@@ -2430,6 +2691,22 @@ function renderPbCard() {
 }
 function renderPrep() {
   const now = Date.now(), d = GUN - now, end = GUN + LIMIT * 60000;
+  if (IS_CUSTOM) {
+    $('cdLab').textContent = '路線總長';
+    $('cdVal').textContent = TOTAL_KM.toFixed(2) + ' km';
+    $('checkin').textContent = (R.waypoints ? R.waypoints.length + ' 個轉折點\n' : '') + '立即 0:00 起跑';
+    $('prepWarn').innerHTML = '';
+    $('cutTiles').innerHTML = '';
+    $('cutTiles').hidden = true;
+    const fb = $('finBox');
+    if (FIN && !FIN.demo) { fb.hidden = false; fb.innerHTML = '這條路線已完賽' + (FIN.t != null ? '（淨時間 <b>' + fmtHMS(FIN.t) + '</b>）' : '') + '。再按「開始定位」會清掉完賽狀態。 <button class="small" id="bSeeFin">看成績</button>'; $('bSeeFin').onclick = () => { renderFinish(); showPage('pgFinish'); }; }
+    else fb.hidden = true;
+    $('bPrepGo').textContent = mode === 'gps' ? '定位中：回到賽道畫面' : '開始定位（立即 0:00 起跑）';
+    renderPbSuggest();
+    renderCycle();
+    return;
+  }
+  $('cutTiles').hidden = false;
   $('cdLab').textContent = d > 0 ? '距離鳴槍' : now < end ? '比賽進行中' : '已鳴槍';
   $('cdVal').textContent = d > 86400e3 ? Math.ceil(d / 86400e3) + ' 天' : d > 0 ? fmtHMS(d / 1000) : now < end ? '關門 ' + clk(end) : dateTxt(GUN);
   let w = '';
@@ -2451,11 +2728,18 @@ function prepGo() {
   if (mode === 'gps') { showPage('pgRace'); return; }
   if (FIN && !FIN.demo) { FIN = null; pset('finished', null); if (NATIVE) Android.unfinish(RID); }
   if (FIN && FIN.demo) FIN = null;
+  if (IS_CUSTOM) {
+    const now = Date.now();
+    startMs = now; curS = 0; entryS = -1; S.splits = {}; FIN = null;
+    if (NATIVE) Android.setStart(RID, now);
+    else if (!SELFTEST) { rset('start', String(now)); rset('splits', null); rset('finished', null); rset('pos', null); rset('posT', null); rset('entryS', null); }
+    renderSplits();
+  }
   setMode('gps'); if (mode === 'gps') showPage('pgRace');
 }
 /* 同時只能一場：別場正在定位，先請使用者停止那一場 */
 function showBusy(other) {
-  const o = (window.RACES || []).find(r => r.id === other), b = $('busyBox');
+  const o = (window.RACES || []).find(r => r.id === other) || (window.CUSTOM && CUSTOM.getRace(other)), b = $('busyBox');
   b.hidden = false;
   b.innerHTML = '「' + esc(o ? o.short : other) + '」正在定位。同時只能有一場，要先停止它嗎？<div class="grid2" style="margin-top:8px"><button class="small" id="bBusyStop">停止那一場，開始這一場</button><button class="small" id="bBusyGo">回去看那一場</button></div>';
   $('bBusyStop').onclick = () => { Android.stop(); b.hidden = true; setTimeout(prepGo, 1200); };
@@ -2499,23 +2783,28 @@ function unfinish() {
 function renderFinish() {
   if (!FIN) return;
   $('finTitle').textContent = FIN.demo ? '完賽！（示範）' : '完賽！';
-  $('finSub').textContent = R.name + '・' + R.finish_name;
+  $('finSub').textContent = (IS_CUSTOM && entryS > 200)
+    ? (R.name + '（從 ' + (entryS / 1000).toFixed(1) + 'K 切入 → 終點）')
+    : (R.name + '・' + R.finish_name);
   const t = FIN.t;
   $('finNet').textContent = t != null ? fmtHMS(t) : '—';
   const gunAt = (clockMs, tSec) => !FIN.demo && raceWindow(clockMs) ? (clockMs - GUN) / 60000 : tSec / 60 + S.delay;
+  const effPlan = Math.max(0.1, PLAN_TOTAL - entryPlanMin());
+  const effKm = Math.max(0.05, TOTAL_KM - (IS_CUSTOM && entryS > 200 ? entryS / 1000 : 0));
   if (t != null) {
-    const d = PLAN_TOTAL * 60 - t; $('finVs').textContent = (d >= 0 ? '快 ' : '慢 ') + fmtDelta(d); setCls($('finVs'), d >= 0 ? 'pos' : 'neg');
+    const d = effPlan * 60 - t; $('finVs').textContent = (d >= 0 ? '快 ' : '慢 ') + fmtDelta(d); setCls($('finVs'), d >= 0 ? 'pos' : IS_CUSTOM ? 'mid' : 'neg');
     if (hasRange()) {
-      const z = zoneAt(TOTAL_KM, t / 60);
+      const z = zoneAt(TOTAL_KM, t / 60 + entryPlanMin());
       $('finZone').textContent = z.z === 'ahead' ? '達成理想' : z.z === 'in' ? '在目標區間內' : '慢於保底 ' + fmtDelta(z.sec);
       setCls($('finZone'), z.z === 'behind' ? 'mid' : 'pos');
       $('finZone').hidden = false;
     } else { $('finZone').textContent = ''; $('finZone').hidden = true; }
-    $('finPace').textContent = fmtMS(t / TOTAL_KM); $('finGun').textContent = fmtHMS(gunAt(FIN.c, t) * 60);
+    $('finPace').textContent = fmtMS(t / effKm); $('finGun').textContent = fmtHMS(gunAt(FIN.c, t) * 60);
   } else { $('finZone').textContent = ''; $('finZone').hidden = true; for (const id of ['finVs', 'finPace', 'finGun']) $(id).textContent = '—'; }
   const pct = Math.min(100, Math.round(FIN.s / TOTAL * 100));
   $('finHow').textContent = (FIN.how === 'auto' ? clk(FIN.c) + ' 進入終點 ' + FIN.d + ' m 內、已跑 ' + pct + '% 距離 → 自動完賽。' : clk(FIN.c) + ' 你按了「我完賽了」（當時在 ' + (FIN.s / 1000).toFixed(1) + 'K）。') +
     (FIN.demo ? '這是示範模式，成績不會存起來。' : '定位、語音、偏離提醒都已停止，在旁邊休息也不會再跳「不在賽道上」。');
+  $('finCuts').closest('.card').hidden = IS_CUSTOM || CUT.length === 0;
   $('finCuts').innerHTML = CUT.map((c, i) => {
     const isFin = c.km >= TOTAL_KM - 0.01; let arr = null;
     if (isFin) { if (t != null) arr = gunAt(FIN.c, t); }

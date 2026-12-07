@@ -57,7 +57,8 @@ final class Strip {
         p.setTextSize(big ? 28 : 24); p.setFakeBoldText(true);
         float yCut = big ? 26 : 22, yPlan = big ? 26 : 22;
         // 關門線
-        if (gm > 0) {
+        boolean showCut = gm > 0 && !c.custom && c.cutKm != null && c.cutKm.length > 0;
+        if (showCut) {
             double ck = c.cutLineKm(gm);
             if (ck >= k0 && ck <= k1) {
                 float x = (float) X.applyAsDouble(ck);
@@ -73,7 +74,7 @@ final class Strip {
             if (pk >= k0 && pk <= k1) {
                 float x = (float) X.applyAsDouble(pk), y = big ? (float) yAt(c, pk * 1000, k0, k1, top, base) : base;
                 p.setColor(PLAN); Path t = new Path(); t.moveTo(x, y - 6); t.lineTo(x - 14, y - 30); t.lineTo(x + 14, y - 30); t.close(); cv.drawPath(t, p);
-            } else if (!big || gm <= 0 || Math.abs(pk - c.cutLineKm(gm)) > 0.01) {
+            } else if (!big || !showCut || Math.abs(pk - c.cutLineKm(gm)) > 0.01) {
                 if (big) edge(cv, p, pk < k0, PLAN, "計畫" + (pk < k0 ? "後方 " : "前方 ") + trim1(Math.abs(pk - sM / 1000)) + "K", yPlan + 8, W, padL, padR);
             }
             if (c.hasRange()) {
