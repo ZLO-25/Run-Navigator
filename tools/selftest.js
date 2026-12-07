@@ -251,6 +251,10 @@ const { chromium } = require('playwright');
       if ('plan2' in res.course || 'target2' in res.course) {
         errs.push('未設定保底時 course payload 不應含 plan2 / target2');
       }
+      if (r.id === 'tunghai-4k-2027') {
+        const hasCockpit = await p.evaluate(() => document.documentElement.classList.contains('is-custom') || !document.getElementById('customNavCockpit').hidden);
+        if (hasCockpit) errs.push('官方賽事 tunghai-4k-2027 不應顯示 #customNavCockpit');
+      }
       fs.writeFileSync(path.join(out, 'course-' + r.id + '.json'), JSON.stringify(res.course));
     }
     await p.screenshot({ path: path.join(out, 'finish-' + r.id + '.png'), fullPage: true });
@@ -938,6 +942,266 @@ const { chromium } = require('playwright');
     }
     if (crErrs.length) { fails++; console.log('❌ 自訂路線執行、離線地圖與 GPS 模擬：\n   - ' + crErrs.join('\n   - ')); }
     else console.log('✅ 自訂路線執行、離線地圖與 GPS 模擬：示範完賽、0:00 起跑、中途切入與 >50m 偏離警示全過');
+  }
+
+  // v0.20 自訂練習路線「導航＋數據合一」即時街道地圖與 GPS 跑向導航儀表板
+  {
+    const nvErrs = [];
+    // Helper: 檢查矩形之間是否重疊
+    const checkNoOverlap = async (p, ids, label) => {
+      const ov = await p.evaluate(list => {
+        const rects = list.map(id => {
+          const el = document.getElementById(id);
+          if (!el || el.hidden || !el.offsetParent) return null;
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return null;
+          return { id, r };
+        }).filter(Boolean);
+        const bad = [];
+        for (let i = 0; i < rects.length; i++) {
+          for (let j = i + 1; j < rects.length; j++) {
+            const a = rects[i].r, b = rects[j].r;
+            if (!(a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5)) {
+              bad.push(`${rects[i].id} 與 ${rects[j].id} 重疊`);
+            }
+          }
+        }
+        return bad;
+      }, ids);
+      ov.forEach(x => nvErrs.push(`${label}: ${x}`));
+    };
+
+    // 1. 純計算 CUSTOM.nextTurn() 檢查（SELFTEST_FIXTURE / 東海 4.2K / 東海 21K）
+    {
+      const { p, ctx, errs } = await open('home&selftest', 390);
+      await p.waitForTimeout(150);
+      const ntErrs = await p.evaluate(() => {
+        const out = [];
+        const makeProj = rec => {
+          const race = window.CUSTOM.buildRace(rec);
+          const lat = race.route.lat, lon = race.route.lon, total = race.distance_m;
+          const lat0 = (Math.min(...lat) + Math.max(...lat)) / 2;
+          const lon0 = (Math.min(...lon) + Math.max(...lon)) / 2;
+          const cx = Math.cos(lat0 * Math.PI / 180);
+          return {
+            PX: lon.map(l => (l - lon0) * cx * 111320),
+            PY: lat.map(l => (l - lat0) * 110574),
+            TOTAL: total
+          };
+        };
+        // A. SELFTEST_FIXTURE 順時針矩形（北→東→南→西）
+        const fRec = window.CUSTOM.getRecord('custom_selftest');
+        const fp = makeProj(fRec);
+        const f0 = window.CUSTOM.nextTurn(fp.PX, fp.PY, fp.TOTAL, 0);
+        if (f0.kind !== 'straight' || f0.turnKind !== 'right' || f0.icon !== '⬆') out.push('SELFTEST 0m 應為 straight->right: ' + JSON.stringify(f0));
+        const fRight = window.CUSTOM.nextTurn(fp.PX, fp.PY, fp.TOTAL, 650);
+        if (fRight.kind !== 'right' || fRight.turnKind !== 'right' || fRight.icon !== '↱') out.push('SELFTEST 650m 應為右轉: ' + JSON.stringify(fRight));
+        const fFin = window.CUSTOM.nextTurn(fp.PX, fp.PY, fp.TOTAL, fp.TOTAL - 100);
+        if (fFin.turnKind !== 'finish' || fFin.icon !== '🏁') out.push('SELFTEST 終點前 100m 應為終點: ' + JSON.stringify(fFin));
+
+        // B. 東海 4.2K（custom_tunghai_4k）關鍵轉彎驗證
+        const th4 = makeProj(window.CUSTOM.getRecord('custom_tunghai_4k'));
+        const t0 = window.CUSTOM.nextTurn(th4.PX, th4.PY, th4.TOTAL, 0);
+        if (t0.turnKind !== 'left') out.push('東海4K 0m 應預告左轉約農路，實為 ' + JSON.stringify(t0));
+        const t250 = window.CUSTOM.nextTurn(th4.PX, th4.PY, th4.TOTAL, 250);
+        if (t250.icon !== '↰' || !t250.text.includes('後左轉')) out.push('東海4K 250m 應為 ↰ 後左轉，實為 ' + JSON.stringify(t250));
+        const t750 = window.CUSTOM.nextTurn(th4.PX, th4.PY, th4.TOTAL, 750);
+        if (t750.icon !== '↱' || !t750.text.includes('後右轉')) out.push('東海4K 750m 應為 ↱ 後右轉，實為 ' + JSON.stringify(t750));
+        const t2350 = window.CUSTOM.nextTurn(th4.PX, th4.PY, th4.TOTAL, 2350);
+        if (t2350.turnKind !== 'left' || t2350.icon !== '↰') out.push('東海4K 2350m(教堂) 應為 ↰ 左轉，實為 ' + JSON.stringify(t2350));
+        const t2950 = window.CUSTOM.nextTurn(th4.PX, th4.PY, th4.TOTAL, 2950);
+        if (t2950.kind !== 'straight' || t2950.icon !== '⬆' || !t2950.text.includes('順路直行')) out.push('東海4K 2950m(過大會) 應為 ⬆ 順路直行，實為 ' + JSON.stringify(t2950));
+        const t4120 = window.CUSTOM.nextTurn(th4.PX, th4.PY, th4.TOTAL, 4120);
+        if (t4120.turnKind !== 'finish' || t4120.icon !== '🏁') out.push('東海4K 4120m 應為 🏁 抵達終點，實為 ' + JSON.stringify(t4120));
+
+        // C. 東海 21K（5 圈）第 1 圈→第 2 圈銜接處 4150m 應預告左轉進下一圈
+        const th21 = makeProj({
+          id: 'custom_tunghai_21k',
+          name: '東海 21K',
+          targetMin: 140,
+          waypoints: window.CUSTOM.buildTunghaiWaypoints(5)
+        });
+        const t4150 = window.CUSTOM.nextTurn(th21.PX, th21.PY, th21.TOTAL, 4150);
+        if (t4150.kind !== 'left' || t4150.icon !== '↰' || !t4150.text.includes('後左轉')) out.push('東海21K 4150m 圈際銜接應為 ↰ 後左轉，實為 ' + JSON.stringify(t4150));
+        return out;
+      });
+      nvErrs.push(...errs, ...ntErrs);
+      await ctx.close();
+    }
+
+    // 2. 儀表板響應式檢查（300px / 390px、dark / light、零重疊、零外部請求、三模式切換、拖曳＋回我位置、截圖）
+    for (const [rid, w, th, shotName] of [
+      ['custom_selftest', 390, 'dark', 'custom-nav-dark-390.png'],
+      ['custom_selftest', 300, 'light', 'custom-nav-light-300.png'],
+      ['custom_tunghai_4k', 390, 'dark', 'custom-nav-tunghai.png']
+    ]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 844 } });
+      const p = await ctx.newPage(); const errs = []; const extReqs = [];
+      p.on('pageerror', e => errs.push(String(e)));
+      p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|navigator\.vibrate/.test(m.text())) errs.push(m.text()); });
+      p.on('request', req => { if (/^https?:/i.test(req.url())) extReqs.push(req.url()); });
+      await p.goto(`${page0}#race=${rid}&selftest`);
+      await p.waitForFunction(() => window.__selftest, null, { timeout: 60000 });
+      await p.evaluate(t => document.documentElement.setAttribute('data-theme', t), th);
+      await p.click('#tRace');
+      await p.click('#bManual');
+      await p.evaluate(() => {
+        const s = document.getElementById('slider');
+        s.value = '250';
+        s.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await p.waitForTimeout(150);
+
+      for (const id of ['customNavCockpit', 'navBanner', 'navMapCanvas', 'navDataCard', 'bNavViewMode', 'bNavKeep', 'bNavZoomIn', 'bNavZoomOut']) {
+        if (!(await p.isVisible('#' + id))) nvErrs.push(`${rid}(${w}/${th}) #${id} 未顯示`);
+      }
+      for (const hiddenId of ['glanceCard', 'secCard', 'stripCard', 'lmCard', 'timeCard']) {
+        if (await p.isVisible('#' + hiddenId)) nvErrs.push(`${rid}(${w}/${th}) 官方卡片 #${hiddenId} 應隱藏`);
+      }
+      (await overflow(p)).forEach(x => nvErrs.push(`${rid}(${w}/${th}/pgRace) ${x}`));
+      await checkNoOverlap(p, ['bNavViewMode', 'bNavKeep', 'bNavZoomIn', 'bNavZoomOut', 'bNavRecenter'], `${rid}(${w}/${th}/pgRace)`);
+      const raceTxt = await p.textContent('#pgRace');
+      if (/NaN|undefined/.test(raceTxt)) nvErrs.push(`${rid}(${w}/${th}) #pgRace 出現 NaN/undefined`);
+
+      await p.screenshot({ path: path.join(out, shotName), fullPage: true });
+
+      // 測試視角切換：跑向朝上 → 北朝上 → 全圖 → 跑向朝上
+      if ((await p.textContent('#bNavViewMode')) !== '🧭 跑向朝上') nvErrs.push(`${rid} 預設應為 🧭 跑向朝上`);
+      await p.click('#bNavViewMode');
+      if ((await p.textContent('#bNavViewMode')) !== '⬆ 北朝上') nvErrs.push(`${rid} 點一下應切為 ⬆ 北朝上`);
+      await p.click('#bNavViewMode');
+      if ((await p.textContent('#bNavViewMode')) !== '🗺 全圖') nvErrs.push(`${rid} 再點一下應切為 🗺 全圖`);
+      if (!(await p.isVisible('#bNavRecenter'))) nvErrs.push(`${rid} 全圖模式下應顯示 🎯 回我位置`);
+      await p.click('#bNavViewMode');
+      if ((await p.textContent('#bNavViewMode')) !== '🧭 跑向朝上') nvErrs.push(`${rid} 第三下應切回 🧭 跑向朝上`);
+
+      // 拖曳 #navMapCanvas → 出現 🎯 回我位置 → 點擊收回
+      const mbox = await p.locator('#navMapCanvas').boundingBox();
+      await p.mouse.move(mbox.x + mbox.width / 2, mbox.y + mbox.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(mbox.x + mbox.width / 2 + 45, mbox.y + mbox.height / 2 + 35, { steps: 5 });
+      await p.mouse.up();
+      await p.waitForTimeout(80);
+      if (!(await p.isVisible('#bNavRecenter'))) nvErrs.push(`${rid}(${w}) 拖曳地圖後應顯示 #bNavRecenter`);
+      await checkNoOverlap(p, ['bNavViewMode', 'bNavKeep', 'bNavZoomIn', 'bNavZoomOut', 'bNavRecenter'], `${rid}(${w}/${th}/recenter)`);
+      await p.click('#bNavRecenter');
+      await p.waitForTimeout(80);
+      if (await p.isVisible('#bNavRecenter')) nvErrs.push(`${rid}(${w}) 點擊 🎯 回我位置後應恢復跟隨並隱藏按鈕`);
+
+      // pgMap 按鈕不重疊與零溢位
+      await p.click('#tMap');
+      await p.waitForTimeout(120);
+      (await overflow(p)).forEach(x => nvErrs.push(`${rid}(${w}/${th}/pgMap) ${x}`));
+      await checkNoOverlap(p, ['bCmapMode', 'bCmapKeep', 'bCmapIn', 'bCmapOut', 'bCmapCenter'], `${rid}(${w}/${th}/pgMap)`);
+
+      if (extReqs.length) nvErrs.push(`${rid}(${w}/${th}) &selftest 不得發出外部圖磚請求: ${extReqs[0]}`);
+      nvErrs.push(...errs);
+      await ctx.close();
+    }
+
+    // 3. 💡 恆亮切換跨分頁同步與重載持久化（非 &selftest）
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await ctx.route('https://**/*', route => route.abort());
+      const p = await ctx.newPage(); const errs = [];
+      p.on('pageerror', e => errs.push(String(e)));
+      p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|navigator\.vibrate|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await p.goto(page0 + '#race=custom_tunghai_4k');
+      await p.waitForTimeout(200);
+      await p.click('#tRace');
+      await p.waitForTimeout(100);
+      if ((await p.textContent('#bNavKeep')) !== '💡 恆亮') nvErrs.push('初始 #bNavKeep 應為 💡 恆亮');
+      await p.click('#bNavKeep');
+      await p.waitForTimeout(80);
+      if ((await p.textContent('#bNavKeep')) !== '💡 恆亮中') nvErrs.push('點擊後 #bNavKeep 應為 💡 恆亮中');
+      await p.click('#tMap');
+      await p.waitForTimeout(80);
+      if ((await p.textContent('#bCmapKeep')) !== '💡 恆亮中') nvErrs.push('#bCmapKeep 未同步為 💡 恆亮中');
+      await p.click('#tRace');
+      await p.click('#bMore');
+      await p.waitForTimeout(80);
+      if ((await p.textContent('#bKeep')) !== '開') nvErrs.push('#bKeep 未同步為 開');
+      await p.reload();
+      await p.waitForTimeout(200);
+      await p.click('#tRace');
+      await p.waitForTimeout(100);
+      if ((await p.textContent('#bNavKeep')) !== '💡 恆亮中') nvErrs.push('重載後 #bNavKeep 持久化失敗');
+      nvErrs.push(...errs);
+      await ctx.close();
+    }
+
+    // 4. 即時 GPS 航向角（explicit heading ＋ >=3m 座標推算）＋ 偏離紅色警示橫幅與截圖
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await ctx.route('https://**/*', route => route.abort());
+      await ctx.addInitScript(() => {
+        let fakeNow = 1700000000000;
+        Date.now = () => fakeNow;
+        window.__advTime = ms => { fakeNow += ms; };
+        window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+        Object.defineProperty(window, 'speechSynthesis', {
+          value: { getVoices: () => [], speak: () => {}, onvoiceschanged: null },
+          configurable: true
+        });
+        let geoCb = null;
+        Object.defineProperty(navigator, 'geolocation', {
+          value: { watchPosition: cb => { geoCb = cb; return 1; }, clearWatch: () => { geoCb = null; }, getCurrentPosition: () => {} },
+          configurable: true
+        });
+        window.__pushGpsEx = (lat, lon, acc = 8, heading = null, speed = null) => {
+          if (geoCb) geoCb({ coords: { latitude: lat, longitude: lon, accuracy: acc, heading, speed } });
+        };
+      });
+      const p = await ctx.newPage(); const errs = [];
+      p.on('pageerror', e => errs.push(String(e)));
+      p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|navigator\.vibrate|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await p.goto(page0 + '#race=custom_tunghai_4k');
+      await p.waitForTimeout(200);
+      await p.click('#bPrepGo');
+      await p.waitForTimeout(120);
+      const pts = await p.evaluate(() => ({ lat: window.R.route.lat, lon: window.R.route.lon }));
+      // 先送顯式 heading=265（往西沿約農路）
+      await p.evaluate(([la, lo]) => { window.__advTime(2000); window.__pushGpsEx(la, lo, 7, 265, 3.2); }, [pts.lat[2], pts.lon[2]]);
+      await p.waitForTimeout(100);
+      const st1 = await p.evaluate(() => window.CUSTOM.getNavState(document.getElementById('navMapCanvas')));
+      if (st1.headingDeg == null || Math.abs(st1.headingDeg - 265) > 25) nvErrs.push('顯式 GPS heading=265 未反映至導航角：' + JSON.stringify(st1));
+
+      // 再送無 heading 但往南位移 > 50m 的點，驗證 >=3m 位移航向推算（應趨近 180°）
+      await p.evaluate(([la, lo]) => { window.__advTime(45000); window.__pushGpsEx(la, lo, 8, null, null); }, [pts.lat[2] - 80 / 110574, pts.lon[2]]);
+      await p.waitForTimeout(100);
+      const kmTxt = await p.textContent('#navKm');
+      const tmrTxt = await p.textContent('#navTimer');
+      if (parseFloat(kmTxt) <= 0 || tmrTxt === '0:00:00') nvErrs.push(`GPS 移動後儀表板數據未更新: km=${kmTxt}, timer=${tmrTxt}`);
+      const st2 = await p.evaluate(() => window.CUSTOM.getNavState(document.getElementById('navMapCanvas')));
+      if (st2.headingDeg == null || Math.abs(st2.headingDeg - 180) > 65) nvErrs.push('無 heading 位移航向推算未朝南收斂：' + JSON.stringify(st2));
+
+      // 連續 2 點偏離 > 50m（往北偏 75m）→ #navBanner 應變紅警（nav-banner off）
+      const offLat = pts.lat[2] + 75 / 110574;
+      await p.evaluate(([la, lo1, lo2]) => {
+        window.__advTime(5000); window.__pushGpsEx(la, lo1, 8, 270, 3.0);
+        window.__advTime(5000); window.__pushGpsEx(la, lo2, 8, 270, 3.0);
+      }, [offLat, pts.lon[2], pts.lon[2] - 10 / (111320 * Math.cos(pts.lat[2] * Math.PI / 180))]);
+      await p.waitForTimeout(120);
+      const bnCls = await p.getAttribute('#navBanner', 'class');
+      const bnMain = await p.textContent('#navTurnMain');
+      const bnSub = await p.textContent('#navTurnSub');
+      if (!bnCls.includes('off') || !bnMain.includes('偏離路線') || !bnSub.includes('請往虛線方向返回')) {
+        nvErrs.push(`偏離 >50m 時 #navBanner 應顯示紅色警示：cls=${bnCls}, main=${bnMain}, sub=${bnSub}`);
+      }
+      await p.screenshot({ path: path.join(out, 'custom-nav-offroute.png'), fullPage: true });
+
+      // 回到 10m 內 → 紅色警示應解除，恢復轉彎導航
+      await p.evaluate(([la, lo]) => { window.__advTime(6000); window.__pushGpsEx(la, lo, 8, 270, 3.0); }, [pts.lat[3], pts.lon[3]]);
+      await p.waitForTimeout(100);
+      const bnClsAfter = await p.getAttribute('#navBanner', 'class');
+      if (bnClsAfter.includes('off')) nvErrs.push('回到路線後 #navBanner 紅色偏離警示應解除');
+
+      nvErrs.push(...errs);
+      await ctx.close();
+    }
+
+    if (nvErrs.length) { fails++; console.log('❌ v0.20 自訂路線即時導航儀表板：\n   - ' + nvErrs.join('\n   - ')); }
+    else console.log('✅ v0.20 自訂路線即時導航儀表板：nextTurn、三視角切換、拖曳回位、💡 恆亮持久化、GPS 航向與偏離警示全過');
   }
   await browser.close();
   if (fails) { console.log(`\n${fails} 項沒過，不發佈。`); process.exit(1); }
