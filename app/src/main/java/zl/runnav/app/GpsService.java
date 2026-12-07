@@ -79,6 +79,8 @@ public class GpsService extends Service implements LocationListener {
     String lastAlert = ""; long lastAlertAt = 0;
     double lastSplitS = 0; int lastKm = -1, lastSec = -1; boolean stopped = false;
     private double lastLat = Double.NaN, lastLon = Double.NaN;
+    private float lastBearing = -1f;
+    private double brgLat = Double.NaN, brgLon = Double.NaN;
     private boolean offWarnActive = false, wasOnCourse = false, splitInit = false;
     private int offWarnStreak = 0;
     private long lastOffWarnAt = 0;
@@ -123,6 +125,7 @@ public class GpsService extends Service implements LocationListener {
         T = new Tracker(C, s);
         lastSplitS = s; lastKm = -1; lastSec = -1; stopped = false; lastAlert = "";
         lastLat = Double.NaN; lastLon = Double.NaN;
+        lastBearing = -1f; brgLat = Double.NaN; brgLon = Double.NaN;
         offWarnActive = false; wasOnCourse = false; splitInit = false;
         offWarnStreak = 0; lastOffWarnAt = 0;
         entryS = rs.contains("entryS") ? rs.getFloat("entryS", -1) : -1;
@@ -138,6 +141,7 @@ public class GpsService extends Service implements LocationListener {
             if (ACT_TIMER.equals(a)) {          // 通知列「我過線了」：以現在為起跑
                 rs.edit().putLong("start", System.currentTimeMillis()).remove("splits").remove("finished").remove("pos").remove("posT").remove("entryS").apply();
                 finished = false; splitInit = false; entryS = -1; offWarnActive = false; offWarnStreak = 0; wasOnCourse = false;
+                lastBearing = -1f; brgLat = Double.NaN; brgLon = Double.NaN;
                 buzz(new long[]{0, 300, 100, 300}); speak("開始計時，加油", true);
             } else finish("manual");           // 畫面「我完賽了」
             updateNotif(); pushState(); return START_STICKY;
@@ -220,6 +224,22 @@ public class GpsService extends Service implements LocationListener {
         if (p.getAccuracy() > 80) { if (acc < 0 || now - lastFix > 10000) acc = p.getAccuracy(); return; }
         acc = p.getAccuracy(); lastFix = now;
         lastLat = p.getLatitude(); lastLon = p.getLongitude();
+        if (p.hasBearing() && p.getBearing() >= 0 && (!p.hasSpeed() || p.getSpeed() >= 0.8f)) {
+            float b = p.getBearing() % 360f;
+            if (b < 0f) b += 360f;
+            lastBearing = b;
+            brgLat = lastLat; brgLon = lastLon;
+        } else if (Double.isNaN(brgLat)) {
+            brgLat = lastLat; brgLon = lastLon;
+        } else {
+            double cx = Math.cos(Math.toRadians(lastLat));
+            double dx = (lastLon - brgLon) * cx * 111320.0;
+            double dy = (lastLat - brgLat) * 110574.0;
+            if (Math.hypot(dx, dy) >= 3.0) {
+                lastBearing = (float) ((Math.toDegrees(Math.atan2(dx, dy)) + 360.0) % 360.0);
+                brgLat = lastLat; brgLon = lastLon;
+            }
+        }
         int r = T.fix(now, p.getLongitude(), p.getLatitude(), p.getAccuracy(), elapsedMin());
         if (r == Tracker.SKIP) return;
         if (r == Tracker.OK) {
@@ -434,7 +454,8 @@ public class GpsService extends Service implements LocationListener {
              .put("anyFixAge", lastAnyFix == 0 ? -1 : (now - lastAnyFix) / 1000)
              .put("gpsOn", lm.isProviderEnabled(LocationManager.GPS_PROVIDER))
              .put("offWarn", offWarnActive)
-             .put("entryS", entryS > 0 ? entryS : 0);
+             .put("entryS", entryS > 0 ? entryS : 0)
+             .put("bearing", (lastBearing >= 0f && !Float.isNaN(lastBearing)) ? Math.round(lastBearing * 10.0) / 10.0 : -1);
             if (!Double.isNaN(lastLat) && !Double.isNaN(lastLon)) o.put("lat", lastLat).put("lon", lastLon);
             if (!fin.isEmpty()) o.put("finished", new JSONObject(fin));
             return o.toString();
