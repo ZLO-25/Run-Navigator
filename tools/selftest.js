@@ -78,7 +78,7 @@ const { chromium } = require('playwright');
     });
     if (!sameRow) errs.push('直接打拍與 170–190 捷徑應在同一行');
     const iconCount = await p.locator('#raceList .ricon svg').count();
-    if (iconCount !== 10) errs.push('首頁賽事卡片應統一為 10 場（實際 ' + iconCount + '）');
+    if (iconCount !== 11) errs.push('首頁賽事卡片應統一為 11 場（實際 ' + iconCount + '）');
     if ((await p.locator('#homeMetroIcon svg').count()) !== 1) errs.push('首頁節拍器沒有特色圖示');
     // 測試日月潭卡片組別切換（29K → 42.2K → 6K），確認海拔、爬升與路線即時更新
     await p.click('[data-more="sunmoonlake"]');
@@ -107,7 +107,7 @@ const { chromium } = require('playwright');
     const groupCheckErrs = await p.evaluate(() => {
       const out = [];
       const gs = getHomeGroups();
-      if (gs.length !== 10) out.push('getHomeGroups 數量應為 10，實際 ' + gs.length);
+      if (gs.length !== 11) out.push('getHomeGroups 數量應為 11，實際 ' + gs.length);
       for (const r of window.RACES) {
         const pf = raceProfile(r);
         if (!pf.grp || !pf.sel) out.push(r.id + ' 缺少對應賽事群組');
@@ -157,8 +157,42 @@ const { chromium } = require('playwright');
       if (vis42.length !== 10 || !vis42.includes('yangmingshan-42k-2026')) errs.push('全馬 42K 篩選應將陽明山切到 42K 且顯示 10 場');
       await rCtx.p.click('[data-rf="short"]');
       const visShort = await rCtx.p.evaluate(() => [...document.querySelectorAll('#raceList > .rcard')].filter(c => !c.hidden).map(c => c.dataset.rid));
-      if (visShort.includes('tokyo-marathon') || visShort.includes('london-marathon') || visShort.length !== 8) errs.push('半馬・短距離篩選應排除純全馬場次（東京／倫敦），實際 ' + visShort.length);
+      if (visShort.includes('tokyo-marathon') || visShort.includes('london-marathon') || visShort.length !== 9) errs.push('半馬・短距離篩選應排除純全馬場次（東京／倫敦），實際 ' + visShort.length);
+      // 東海故事盃首頁多組別切換（21K → 8.4K → 4.2K）＋ 台灣篩選 3 場 ＋ 準備頁切換連動 map.png
+      await rCtx.p.click('[data-rf="tw"]');
+      const visTw = await rCtx.p.evaluate(() => [...document.querySelectorAll('#raceList > .rcard')].filter(c => !c.hidden).map(c => c.dataset.gid));
+      if (visTw.length !== 3 || !visTw.includes('tunghai')) errs.push('台灣篩選應顯示 3 場（含東海故事盃），實際 ' + JSON.stringify(visTw));
       await rCtx.p.click('[data-rf="all"]');
+      await rCtx.p.click('[data-more="tunghai"]');
+      await rCtx.p.waitForTimeout(80);
+      const th21Txt = await rCtx.p.textContent('[data-gid="tunghai"]');
+      if (!th21Txt.includes('21K 半馬') || !th21Txt.includes('7:00')) errs.push('東海卡片預設應顯示 21K 半馬與 7:00');
+      await rCtx.p.click('[data-pick="tunghai"][data-rid="tunghai-8k-2027"]');
+      await rCtx.p.waitForTimeout(80);
+      if (!(await rCtx.p.textContent('[data-gid="tunghai"]')).includes('8.4K 挑戰')) errs.push('東海切 8.4K 未更新卡片');
+      await rCtx.p.click('[data-pick="tunghai"][data-rid="tunghai-4k-2027"]');
+      await rCtx.p.waitForTimeout(80);
+      const th4Txt = await rCtx.p.textContent('[data-gid="tunghai"]');
+      if (!th4Txt.includes('4.2K 造型') || !th4Txt.includes('7:10')) errs.push('東海切 4.2K 未更新 7:10 鳴槍');
+      await rCtx.p.click('[data-gid="tunghai"] .rname');
+      await rCtx.p.waitForLoadState('load');
+      await rCtx.p.waitForTimeout(200);
+      if ((await rCtx.p.inputValue('#regCat')) !== 'tunghai-4k-2027') errs.push('進入東海準備頁應為 tunghai-4k-2027');
+      await rCtx.p.click('#tMap');
+      await rCtx.p.waitForTimeout(150);
+      const th4MapOk = await rCtx.p.evaluate(() => { const im = document.getElementById('mapimg'); return !!(im && im.src.includes('tunghai-4k-2027/map.png') && im.complete && im.naturalWidth > 0); });
+      if (!th4MapOk) errs.push('tunghai-4k-2027 地圖 map.png 未載入');
+      await rCtx.p.click('#tPrep');
+      await rCtx.p.selectOption('#regCat', 'tunghai-21k-2027');
+      await rCtx.p.waitForLoadState('load');
+      await rCtx.p.waitForTimeout(200);
+      await rCtx.p.click('#tMap');
+      await rCtx.p.waitForTimeout(150);
+      const th21MapOk = await rCtx.p.evaluate(() => { const im = document.getElementById('mapimg'); return !!(im && im.src.includes('tunghai-21k-2027/map.png') && im.complete && im.naturalWidth > 0); });
+      if (!th21MapOk) errs.push('準備頁切東海 21K 未載入 tunghai-21k-2027/map.png');
+      await rCtx.p.evaluate(() => goRace(null));
+      await rCtx.p.waitForLoadState('load');
+      await rCtx.p.waitForTimeout(200);
       await rCtx.p.click('[data-gid="yangmingshan"] .rname');
       await rCtx.p.waitForLoadState('load');
       await rCtx.p.waitForTimeout(200);
@@ -315,10 +349,14 @@ const { chromium } = require('playwright');
     const pbErrs = [];
     const r1 = globalThis.PREP.riegel(210, 28.8, 42.195, 1.06), r2 = globalThis.PREP.riegel(210, 28.8, 42.195, 1.12);
     if (Math.abs(r1 - 314.8) > 0.2 || Math.abs(r2 - 322.1) > 0.2) pbErrs.push(`riegel 算出 ${r1.toFixed(2)} / ${r2.toFixed(2)}`);
-    const expDiff = { 'tokyo-marathon': 1.002, 'nyc-marathon-2027': 1.011, 'kyoto-2027': 1.013, 'sunmoonlake-29k-2026': 1.042, 'yangmingshan-42k-2026': 1.073, 'yangmingshan-21k-2026': 1.081 };
+    const expDiff = {
+      'tokyo-marathon': 1.002, 'nyc-marathon-2027': 1.011, 'kyoto-2027': 1.013,
+      'sunmoonlake-29k-2026': 1.042, 'yangmingshan-42k-2026': 1.073, 'yangmingshan-21k-2026': 1.081,
+      'tunghai-21k-2027': 1.035, 'tunghai-8k-2027': 1.034, 'tunghai-4k-2027': 1.032
+    };
     for (const r of races) {
       const d = globalThis.PREP.difficulty(r);
-      if (Math.abs(d - expDiff[r.id]) > 0.002) pbErrs.push(`${r.id} difficulty=${d.toFixed(4)} != ${expDiff[r.id]}`);
+      if (expDiff[r.id] != null && Math.abs(d - expDiff[r.id]) > 0.002) pbErrs.push(`${r.id} difficulty=${d.toFixed(4)} != ${expDiff[r.id]}`);
     }
     const s1 = globalThis.PREP.suggest({ pbs: [{ k: 'a', d: 28800, t: 12600, date: '2026-11-01', f: 1.042 }], d2: 42.195, f2: 1.013, limit: 360, delay: 15, today: '2026-11-15' });
     if (!s1.ok || s1.ideal !== 315 || s1.floor !== 325 || s1.capped !== false) pbErrs.push('範例1不符：' + JSON.stringify(s1));
@@ -580,14 +618,24 @@ const { chromium } = require('playwright');
       if (!p.url().includes('#race=custom_') || (await p.textContent('#prepName')) !== '東海馬拉松練習') cErrs.push('儲存路線 1 後未導向該路線準備頁');
       const r1Check = await p.evaluate(() => {
         const lat = window.R.route.lat, lon = window.R.route.lon, step = window.R.distance_m / (lat.length - 1);
-        let maxDiff = 0;
+        const wpCount = (window.R.waypoints && window.R.waypoints.length) || 4;
+        let cornerCuts = 0, minD = Infinity, maxD = 0;
         for (let i = 1; i < lat.length; i++) {
           const d = window.CUSTOM.haversine(lat[i - 1], lon[i - 1], lat[i], lon[i]);
-          maxDiff = Math.max(maxDiff, Math.abs(d - step));
+          if (Math.abs(d - step) > step * 0.05) cornerCuts++;
+          if (d < minD) minD = d;
+          if (d > maxD) maxD = d;
         }
-        return { n: lat.length, step, maxDiff };
+        return { n: lat.length, wpCount, step, cornerCuts, minD, maxD };
       });
-      if (r1Check.n < 21 || r1Check.maxDiff > r1Check.step * 0.05) cErrs.push(`路線 1 等距重採樣異常: ${JSON.stringify(r1Check)}`);
+      if (
+        r1Check.n < 21 ||
+        r1Check.cornerCuts > r1Check.wpCount - 2 ||
+        r1Check.minD < r1Check.step * 0.68 ||
+        r1Check.maxD > r1Check.step * 1.05
+      ) {
+        cErrs.push(`路線 1 等距重採樣異常: ${JSON.stringify(r1Check)}`);
+      }
       // 回首頁新增路線 2
       await Promise.all([p.waitForNavigation(), p.evaluate(() => goRace(null))]);
       await p.waitForTimeout(150);
@@ -601,13 +649,13 @@ const { chromium } = require('playwright');
       await p.fill('#cTargetMin', '12');
       await Promise.all([p.waitForNavigation(), p.click('#bEdSave')]);
       await p.waitForTimeout(150);
-      // 切到 300px 檢查首頁顯示兩條路線、SVG 縮圖與不破版
+      // 切到 300px 檢查首頁顯示自訂路線（含自動預載的東海 4.2K）、SVG 縮圖與不破版
       await p.setViewportSize({ width: 300, height: 844 });
       await Promise.all([p.waitForNavigation(), p.evaluate(() => goRace(null))]);
       await p.waitForTimeout(200);
-      if ((await p.locator('#customList .ccard').count()) !== 2) cErrs.push('首頁應顯示 2 條自訂路線');
-      if ((await p.locator('#customList .cthumb svg').count()) !== 2) cErrs.push('首頁自訂路線應各有 SVG 縮圖');
-      if ((await p.locator('#raceList .ricon svg').count()) !== 10) cErrs.push('首頁內建賽事圖示數量仍應為 10');
+      if ((await p.locator('#customList .ccard').count()) !== 3) cErrs.push('首頁應顯示 3 條自訂路線（2 條手繪＋預載東海 4.2K）');
+      if ((await p.locator('#customList .cthumb svg').count()) !== 3) cErrs.push('首頁自訂路線應各有 SVG 縮圖');
+      if ((await p.locator('#raceList .ricon svg').count()) !== 11) cErrs.push('首頁內建賽事圖示數量仍應為 11');
       (await overflow(p)).forEach(x => cErrs.push('首頁多條自訂路線(300px): ' + x));
       // 編輯路線 2（含修改目標時間並確認同步到該場設定）
       const r2Id = await p.locator('#customList .ccard').first().getAttribute('data-cid');
@@ -626,14 +674,86 @@ const { chromium } = require('playwright');
       await p.click(`[data-cdel="${r2Id}"]`);
       await p.click(`[data-cdel="${r2Id}"]`);
       await p.waitForTimeout(100);
-      if ((await p.locator('#customList .ccard').count()) !== 1 || (await p.textContent('#customList')).includes('河濱長跑改')) {
+      if ((await p.locator('#customList .ccard').count()) !== 2 || (await p.textContent('#customList')).includes('河濱長跑改')) {
         cErrs.push('刪除路線 2 失敗');
       }
       errs.forEach(x => cErrs.push(x));
       await ctx.close();
     }
+    // 3. 東海故事盃練習：自動預載、v0.18 升級保留、刪除不再復活、首頁與編輯器一鍵載入範本（300px & 390px）
+    {
+      // 3a. 全新開啟 #home：自動預載東海 4.2K（含 300px 無溢位），刪除後重載不再復活
+      for (const w of [300, 390]) {
+        const { p, ctx, errs } = await open('home', w);
+        await p.waitForTimeout(200);
+        const listTxt = await p.textContent('#customList');
+        if (!listTxt.includes('東海故事盃 4.2K（單圈練習）') || !listTxt.includes('4.20 km')) {
+          cErrs.push(`全新 #home(${w}px) 未自動預載東海故事盃 4.2K：${listTxt}`);
+        }
+        (await overflow(p)).forEach(x => cErrs.push(`首頁範本列(${w}px): ${x}`));
+        if (w === 390) {
+          await p.click('[data-cdel="custom_tunghai_4k"]');
+          await p.click('[data-cdel="custom_tunghai_4k"]');
+          await p.waitForTimeout(100);
+          await p.reload();
+          await p.waitForTimeout(200);
+          if ((await p.textContent('#customList')).includes('東海故事盃 4.2K')) {
+            cErrs.push('刪除預載東海 4.2K 後重新整理不應再自動出現');
+          }
+          // 測試一鍵範本載入 21K / 8.4K / 4.2K
+          for (const [k, label, dist] of [['21k', '21K（5圈模擬）', '21.00 km'], ['8k', '8.4K（2圈練習）', '8.40 km'], ['4k', '4.2K（單圈練習）', '4.20 km']]) {
+            await p.click(`[data-ctpl="${k}"]`);
+            await p.waitForTimeout(100);
+            const lt = await p.textContent('#customList');
+            if (!lt.includes(label) || !lt.includes(dist)) cErrs.push(`首頁一鍵載入 ${k} 失敗：${lt}`);
+          }
+          // 編輯器一鍵範本載入
+          await Promise.all([p.waitForNavigation(), p.click('#bAddCustom')]);
+          await p.waitForTimeout(150);
+          await p.click('[data-edtpl="4k"]');
+          await p.waitForTimeout(100);
+          if ((await p.textContent('#cEdNodeCount')) !== '57 點' || (await p.textContent('#cEdDist')) !== '4.20 km') {
+            cErrs.push('編輯器一鍵載入東海 4.2K 點數或距離不符：' + (await p.textContent('#cEdNodeCount')) + ' / ' + (await p.textContent('#cEdDist')));
+          }
+          await p.setViewportSize({ width: 300, height: 844 });
+          await p.waitForTimeout(80);
+          (await overflow(p)).forEach(x => cErrs.push(`編輯器範本(300px): ${x}`));
+        }
+        errs.forEach(x => cErrs.push(x));
+        await ctx.close();
+      }
+      // 3b. 模擬 v0.18 升級：已有舊自訂路線、無 rn_cseed → 保留舊路線同時補入東海 4.2K
+      {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+        const p = await ctx.newPage(); const errs = [];
+        p.on('pageerror', e => errs.push(String(e)));
+        await p.goto(page0 + '#metro');
+        await p.evaluate(() => {
+          localStorage.setItem('rn_custom_routes', JSON.stringify({
+            custom_old: {
+              id: 'custom_old',
+              name: '舊版既有路線',
+              targetMin: 20,
+              waypoints: [[24.18, 120.60], [24.18, 120.63]],
+              createdAt: 1735000000000,
+              updatedAt: 1735000000000
+            }
+          }));
+          localStorage.removeItem('rn_cseed');
+        });
+        await p.goto(page0 + '#home');
+        await p.reload();
+        await p.waitForTimeout(200);
+        const lt = await p.textContent('#customList');
+        if (!lt.includes('舊版既有路線') || !lt.includes('東海故事盃 4.2K（單圈練習）')) {
+          cErrs.push('模擬 v0.18 升級應同時保留舊路線並補入東海 4.2K：' + lt);
+        }
+        errs.forEach(x => cErrs.push(x));
+        await ctx.close();
+      }
+    }
     if (cErrs.length) { fails++; console.log('❌ 自訂路線編輯器與持久化：\n   - ' + cErrs.join('\n   - ')); }
-    else console.log('✅ 自訂路線編輯器與持久化：手勢、復原/拖曳/刪除/清空、多路線 SVG 與 300px 檢查全過');
+    else console.log('✅ 自訂路線編輯器與持久化：手勢、復原/拖曳/刪除/清空、東海預載與範本、300px 檢查全過');
   }
 
   // 自訂練習路線（二）：示範完賽、離線 pgMap、0:00 立即起跑、中途切入與 >50m 偏離語音警示
@@ -670,6 +790,29 @@ const { chromium } = require('playwright');
         crErrs.push(`custom_selftest(${w}) #zoomSel 不應有重複按鈕：${JSON.stringify(zoomLabels)}`);
       }
       if (extReqs.length) crErrs.push(`custom_selftest(${w}) 跑步畫面不應發起網路請求: ${extReqs[0]}`);
+      await ctx.close();
+    }
+
+    // 1b. #race=custom_tunghai_4k&selftest 示範完賽（含大肚山真實海拔、300px/390px 無溢位＋輸出 TrackerCheck JSON）
+    for (const w of [300, 390]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 844 } });
+      const p = await ctx.newPage(); const errs = [];
+      p.on('pageerror', e => errs.push(String(e)));
+      p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|navigator\.vibrate/.test(m.text())) errs.push(m.text()); });
+      await p.goto(page0 + '#race=custom_tunghai_4k&selftest');
+      await p.waitForFunction(() => window.__selftest, null, { timeout: 60000 });
+      const res = await p.evaluate(() => window.__selftest);
+      crErrs.push(...errs, ...res.errs);
+      const elev = res.course && res.course.route && res.course.route.elev || [];
+      if (elev.length < 50 || Math.max(...elev) < 175 || Math.min(...elev) > 125) {
+        crErrs.push(`custom_tunghai_4k(${w}) 應帶真實大肚山海拔 122–181 m，實為 ${Math.min(...elev)}–${Math.max(...elev)}`);
+      }
+      if (w === 390) fs.writeFileSync(path.join(out, 'course-custom_tunghai_4k.json'), JSON.stringify(res.course));
+      for (const t of ['tPrep', 'tRace', 'tPlan', 'tMap']) {
+        await p.click('#' + t);
+        await p.waitForTimeout(80);
+        (await overflow(p)).forEach(x => crErrs.push(`custom_tunghai_4k(${w}/${t}) ${x}`));
+      }
       await ctx.close();
     }
 

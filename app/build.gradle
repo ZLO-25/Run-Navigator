@@ -7,8 +7,8 @@ android {
         applicationId 'zl.runnav.app'   // 跟舊的京都、日月潭 App 不同，三支可以並存
         minSdk 29          // Android 10+；Pixel 7 / 8 Pro 都遠高於此
         targetSdk 34
-        versionCode 18
-        versionName '0.18'   // 自訂練習路線地圖繪製、離線動態路線圖、即時 0:00 起跑與 >50m 偏離提醒
+        versionCode 19
+        versionName '0.19'   // 2027 東海大學故事盃馬拉松 21K/8.4K/4.2K 賽事包、校園賽道圖與自訂練習範本
     }
     signingConfigs {
         release {

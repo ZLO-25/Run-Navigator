@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
     }
 
     /** JS 可呼叫的介面。個人偏好存 pref（全 App 共用），賽事參數與紀錄存 race_<id>（每場各一格）。 */
-    static final java.util.Set<String> SHARED = new java.util.HashSet<>(java.util.Arrays.asList("name", "vib", "tts", "kmv", "stopv", "keepOn", "theme", "win", "mbpm", "macc", "msnd", "mvib", "mdur", "pbs"));
+    static final java.util.Set<String> SHARED = new java.util.HashSet<>(java.util.Arrays.asList("name", "vib", "tts", "kmv", "stopv", "keepOn", "theme", "win", "mbpm", "macc", "msnd", "mvib", "mdur", "pbs", "cseed"));
     static final java.util.Set<String> BOOLS = new java.util.HashSet<>(java.util.Arrays.asList("vib", "tts", "kmv", "stopv", "keepOn", "mvib"));
     SharedPreferences race(String id) { return GpsService.racePrefs(this, id); }
 
@@ -119,6 +119,7 @@ public class MainActivity extends Activity {
                     .put("keepOn", sp.getBoolean("keepOn", false)).put("name", sp.getString("name", "")).put("theme", sp.getString("theme", "")).put("win", sp.getString("win", ""))
                     .put("mbpm", sp.getInt("mbpm", 180)).put("macc", sp.getInt("macc", 2)).put("msnd", sp.getString("msnd", "wood"))
                     .put("mvib", sp.getBoolean("mvib", false)).put("mdur", sp.getInt("mdur", 0))
+                    .put("cseed", sp.getString("cseed", ""))
                     .put("raceBpm", r.getInt("raceBpm", 0)).put("regCat", r.getString("regCat", ""))
                     .put("start", r.getLong("start", 0)).put("splits", new JSONObject(r.getString("splits", "{}")));
                 if (r.contains("target")) o.put("target", r.getInt("target", 0));
