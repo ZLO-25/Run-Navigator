@@ -2,14 +2,49 @@
   'use strict';
 
   const PRESETS = [
-    { id: 'thu', name: '東海大學（校園）', lat: 24.1820, lon: 120.6020, z: 16 },
+    { id: 'thu', name: '東海大學（故事盃路線）', lat: 24.1774, lon: 120.6065, z: 15 },
     { id: 'tcc', name: '臺中市政府', lat: 24.1618, lon: 120.6469, z: 15 },
     { id: 'tpe', name: '臺北車站', lat: 25.0478, lon: 121.5170, z: 15 },
     { id: 'daan', name: '大安森林公園', lat: 25.0297, lon: 121.5356, z: 16 },
     { id: 'sml', name: '日月潭向山', lat: 23.8515, lon: 120.9022, z: 14 }
   ];
 
+  // 2027 東海大學故事盃 1 圈 4.20K 路線（57 點，含大肚山東坡實測海拔 m）
+  const TUNGHAI_4200_1LAP = [
+    [24.179473, 120.609859, 134.6], [24.179564, 120.608781, 138.9], [24.179737, 120.607725, 143.3], [24.179454, 120.607115, 145.8],
+    [24.178694, 120.607220, 145.0], [24.177707, 120.607434, 143.0], [24.176884, 120.607697, 140.2], [24.176597, 120.607694, 139.6],
+    [24.175819, 120.607461, 139.2], [24.175042, 120.607183, 140.4], [24.174347, 120.606862, 142.7], [24.174661, 120.606033, 145.8],
+    [24.174955, 120.605225, 149.1], [24.175495, 120.604489, 152.3], [24.176034, 120.603841, 155.8], [24.176264, 120.603304, 158.9],
+    [24.176435, 120.602405, 163.7], [24.176748, 120.601824, 167.5], [24.176920, 120.600881, 172.9], [24.177154, 120.599849, 179.1],
+    [24.177341, 120.599581, 180.9], [24.177586, 120.599740, 180.5], [24.178097, 120.599948, 180.1], [24.178670, 120.600156, 179.5],
+    [24.179202, 120.600364, 178.7], [24.178930, 120.600991, 175.2], [24.178576, 120.601708, 171.1], [24.178262, 120.602379, 167.4],
+    [24.177989, 120.603232, 162.8], [24.177692, 120.604218, 157.5], [24.177459, 120.605273, 152.1], [24.178175, 120.605482, 152.2],
+    [24.178748, 120.605690, 151.8], [24.179075, 120.605851, 151.2], [24.179072, 120.606256, 149.4], [24.179232, 120.606663, 147.7],
+    [24.179515, 120.607115, 145.8], [24.179819, 120.607703, 143.4], [24.179687, 120.608782, 138.9], [24.179534, 120.609860, 134.6],
+    [24.179424, 120.610804, 131.0], [24.179335, 120.611612, 128.0], [24.179392, 120.612221, 125.9], [24.179593, 120.612718, 124.3],
+    [24.179918, 120.613081, 123.2], [24.180429, 120.613355, 122.5], [24.179629, 120.613280, 122.4], [24.178932, 120.613206, 122.4],
+    [24.178522, 120.613112, 122.5], [24.178217, 120.612884, 123.0], [24.178076, 120.612477, 124.2], [24.178081, 120.611960, 126.0],
+    [24.178168, 120.611241, 128.6], [24.178258, 120.610343, 132.0], [24.178324, 120.609736, 134.4], [24.178919, 120.609809, 134.5],
+    [24.179473, 120.609859, 134.6]
+  ];
+
+  const TUNGHAI_TEMPLATES = {
+    '4k': { id: 'custom_tunghai_4k', name: '東海故事盃 4.2K（單圈練習）', laps: 1, targetMin: 28 },
+    '8k': { id: 'custom_tunghai_8k', name: '東海故事盃 8.4K（2圈練習）', laps: 2, targetMin: 56 },
+    '21k': { id: 'custom_tunghai_21k', name: '東海故事盃 21K（5圈模擬）', laps: 5, targetMin: 140 }
+  };
+
+  function buildTunghaiWaypoints(laps) {
+    const n = Math.max(1, Math.round(Number(laps) || 1));
+    const pts = TUNGHAI_4200_1LAP.map(p => p.slice());
+    for (let l = 1; l < n; l++) {
+      for (let i = 1; i < TUNGHAI_4200_1LAP.length; i++) pts.push(TUNGHAI_4200_1LAP[i].slice());
+    }
+    return pts;
+  }
+
   const STORE_KEY = 'rn_custom_routes';
+  const SEED_VERSION = 'tunghai_v1';
   const RACE_PREF_KEYS = ['target', 'target2', 'delay', 'start', 'splits', 'finished', 'raceBpm', 'cycle', 'pos', 'posT', 'entryS'];
   const SELFTEST_FIXTURE = {
     id: 'custom_selftest',
@@ -57,16 +92,18 @@
 
   function resamplePolyline(rawPts) {
     if (!Array.isArray(rawPts) || rawPts.length < 2) return null;
-    const pts = [rawPts[0].slice(0, 2)];
+    const hasElev = rawPts.every(p => Array.isArray(p) && p.length >= 3 && Number.isFinite(Number(p[2])));
+    const take = p => hasElev ? [p[0], p[1], Number(p[2])] : [p[0], p[1]];
+    const pts = [take(rawPts[0])];
     for (let i = 1; i < rawPts.length - 1; i++) {
       const prev = pts[pts.length - 1], cur = rawPts[i];
-      if (haversine(prev[0], prev[1], cur[0], cur[1]) >= 2) pts.push([cur[0], cur[1]]);
+      if (haversine(prev[0], prev[1], cur[0], cur[1]) >= 2) pts.push(take(cur));
     }
     const last = rawPts[rawPts.length - 1];
     if (haversine(pts[pts.length - 1][0], pts[pts.length - 1][1], last[0], last[1]) >= 2 || pts.length === 1) {
-      pts.push([last[0], last[1]]);
+      pts.push(take(last));
     } else if (pts.length > 1) {
-      pts[pts.length - 1] = [last[0], last[1]];
+      pts[pts.length - 1] = take(last);
     }
     const cum = [0];
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + haversine(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]));
@@ -83,7 +120,7 @@
       const t = span > 0 ? Math.max(0, Math.min(1, (d - d0) / span)) : 0;
       lat[i] = Math.round((pts[seg][0] + (pts[seg + 1][0] - pts[seg][0]) * t) * 1e6) / 1e6;
       lon[i] = Math.round((pts[seg][1] + (pts[seg + 1][1] - pts[seg][1]) * t) * 1e6) / 1e6;
-      elev[i] = 0;
+      elev[i] = hasElev ? Math.round((pts[seg][2] + (pts[seg + 1][2] - pts[seg][2]) * t) * 10) / 10 : 0;
     }
     return { total_m, lat, lon, elev };
   }
@@ -217,7 +254,7 @@
     return arr.slice().sort((a, b) => ((b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)));
   }
 
-  function listRecords() {
+  function listRecordsRaw() {
     if (isSelftest()) return sortRecords(Object.values(_memStore));
     if (isNative()) {
       try {
@@ -228,12 +265,9 @@
     return sortRecords(Object.values(readWebMap()));
   }
 
-  function getRecord(id) {
+  function getRecordRaw(id) {
     if (!id) return null;
-    if (isSelftest()) {
-      if (id === 'custom_selftest' && !_memStore[id]) return JSON.parse(JSON.stringify(SELFTEST_FIXTURE));
-      return _memStore[id] || null;
-    }
+    if (isSelftest()) return _memStore[id] || null;
     if (isNative()) {
       try {
         const s = g.Android.getCustomRoute(id);
@@ -241,6 +275,68 @@
       } catch (e) { return null; }
     }
     return readWebMap()[id] || null;
+  }
+
+  function getSeedMarker() {
+    if (isSelftest()) return SEED_VERSION;
+    if (isNative()) {
+      try { return JSON.parse(g.Android.getPrefs('_') || '{}').cseed || ''; } catch (e) { return ''; }
+    }
+    try { return g.localStorage.getItem('rn_cseed') || ''; } catch (e) { return ''; }
+  }
+
+  function setSeedMarker(val) {
+    if (isSelftest()) return;
+    if (isNative()) {
+      if (g.Android && g.Android.setPref) g.Android.setPref('_', 'cseed', val);
+    } else {
+      try { g.localStorage.setItem('rn_cseed', val); } catch (e) { }
+    }
+  }
+
+  function ensureSeeded() {
+    if (isSelftest()) return;
+    if (getSeedMarker() === SEED_VERSION) return;
+    const cur = listRecordsRaw();
+    if (!cur.some(r => r && r.id === 'custom_tunghai_4k')) {
+      const t = TUNGHAI_TEMPLATES['4k'];
+      saveRecord({
+        id: t.id,
+        name: t.name,
+        targetMin: t.targetMin,
+        waypoints: buildTunghaiWaypoints(t.laps),
+        createdAt: 1730000000000,
+        updatedAt: 1730000000000
+      });
+    }
+    setSeedMarker(SEED_VERSION);
+  }
+
+  function listRecords() {
+    if (isSelftest()) return sortRecords(Object.values(_memStore));
+    ensureSeeded();
+    return listRecordsRaw();
+  }
+
+  function getRecord(id) {
+    if (!id) return null;
+    if (isSelftest()) {
+      if (id === 'custom_selftest' && !_memStore[id]) return JSON.parse(JSON.stringify(SELFTEST_FIXTURE));
+      if (id === 'custom_tunghai_4k' && !_memStore[id]) {
+        const t = TUNGHAI_TEMPLATES['4k'];
+        return {
+          id: t.id,
+          name: t.name,
+          targetMin: t.targetMin,
+          waypoints: buildTunghaiWaypoints(t.laps),
+          createdAt: 1730000000000,
+          updatedAt: 1730000000000
+        };
+      }
+      return _memStore[id] || null;
+    }
+    if (id === 'custom_tunghai_4k' && getSeedMarker() !== SEED_VERSION) ensureSeeded();
+    return getRecordRaw(id);
   }
 
   function getRace(id) {
@@ -256,14 +352,19 @@
     const id = rec.id && /^custom_[a-zA-Z0-9_-]{1,60}$/.test(rec.id)
       ? rec.id
       : ('custom_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6));
-    const existing = getRecord(id);
+    const existing = getRecordRaw(id);
     const clean = {
       id,
       name: String(rec.name || '').trim() || ('自訂路線 ' + (len / 1000).toFixed(1) + 'K'),
       targetMin: Math.max(1, Math.min(1440, Math.round(Number(rec.targetMin) || Math.max(5, len / 1000 * 6.5)))),
-      waypoints: rec.waypoints.map(p => [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]),
+      waypoints: rec.waypoints.map(p => {
+        const la = Math.round(p[0] * 1e6) / 1e6, lo = Math.round(p[1] * 1e6) / 1e6;
+        return (Array.isArray(p) && p.length >= 3 && Number.isFinite(Number(p[2])))
+          ? [la, lo, Math.round(Number(p[2]) * 10) / 10]
+          : [la, lo];
+      }),
       createdAt: (existing && existing.createdAt) || rec.createdAt || now,
-      updatedAt: now
+      updatedAt: (!existing && rec.updatedAt != null) ? rec.updatedAt : now
     };
     if (isSelftest()) {
       _memStore[id] = clean;
@@ -277,6 +378,41 @@
     m[id] = clean;
     writeWebMap(m);
     return clean;
+  }
+
+  function loadTunghaiTemplate(key) {
+    const t = TUNGHAI_TEMPLATES[key];
+    if (!t) return null;
+    const prev = getRecordRaw(t.id);
+    const saved = saveRecord({
+      id: t.id,
+      name: t.name,
+      targetMin: t.targetMin,
+      waypoints: buildTunghaiWaypoints(t.laps)
+    });
+    if (!saved) return null;
+    setSeedMarker(SEED_VERSION);
+    if (!isSelftest()) {
+      const geomChanged = !prev || JSON.stringify(prev.waypoints) !== JSON.stringify(saved.waypoints);
+      if (isNative() && g.Android) {
+        if (g.Android.setPref) {
+          g.Android.setPref(saved.id, 'target', String(t.targetMin));
+          g.Android.setPref(saved.id, 'target2', '0');
+        }
+        if (geomChanged && g.Android.setStart) g.Android.setStart(saved.id, 0);
+      } else {
+        try {
+          g.localStorage.setItem('rn_' + saved.id + '.target', String(t.targetMin));
+          g.localStorage.removeItem('rn_' + saved.id + '.target2');
+          if (geomChanged) {
+            for (const k of ['start', 'splits', 'finished', 'pos', 'posT', 'entryS', 'course']) {
+              g.localStorage.removeItem('rn_' + saved.id + '.' + k);
+            }
+          }
+        } catch (e) { }
+      }
+    }
+    return saved;
   }
 
   function deleteRecord(id) {
@@ -374,7 +510,7 @@
     if (!pg) return;
     pg.hidden = false;
 
-    let waypoints = existing ? existing.waypoints.map(p => [p[0], p[1]]) : [];
+    let waypoints = existing ? existing.waypoints.map(p => p.slice()) : [];
     let selectedIdx = waypoints.length ? waypoints.length - 1 : -1;
     let panOnly = false;
     let targetTouched = !!existing;
@@ -392,7 +528,7 @@
     }
     const undoStack = [];
     function pushUndo() {
-      undoStack.push({ pts: waypoints.map(p => [p[0], p[1]]), sel: selectedIdx });
+      undoStack.push({ pts: waypoints.map(p => p.slice()), sel: selectedIdx });
       if (undoStack.length > 50) undoStack.shift();
     }
     let centerLat = PRESETS[0].lat, centerLon = PRESETS[0].lon, zoom = PRESETS[0].z;
@@ -420,6 +556,7 @@
       `<section class="card ctl">` +
         `<div class="ced-row"><select id="cLocPreset" aria-label="快速跳轉地點">${presetOpts}</select><button type="button" class="small" id="bEdGps">📍 目前位置</button></div>` +
         `<div class="ced-row"><input id="cLatLon" type="text" placeholder="24.1820, 120.6020" aria-label="輸入經緯度"><button type="button" class="small" id="bEdJump">跳轉</button></div>` +
+        `<div class="ced-act3" id="cEdTplBar"><button type="button" class="small" data-edtpl="4k">東海 4.2K</button><button type="button" class="small" data-edtpl="8k">東海 8.4K</button><button type="button" class="small" data-edtpl="21k">東海 21K</button></div>` +
         `<div class="cmapwrap" id="cMapWrap">` +
           `<canvas id="cMapCanvas" aria-label="自訂路線繪製地圖"></canvas>` +
           `<div class="cmap-pill" id="cTileStatus">離線格線</div>` +
@@ -677,7 +814,9 @@
         if (downState.moved) {
           if (downState.hitIdx >= 0) {
             if (!downState.pushedUndo) { pushUndo(); downState.pushedUndo = true; }
-            waypoints[downState.hitIdx] = screenToLatLon(x, y);
+            const old = waypoints[downState.hitIdx];
+            const np = screenToLatLon(x, y);
+            waypoints[downState.hitIdx] = (old && old.length >= 3) ? [np[0], np[1], old[2]] : np;
             updateStats();
           } else {
             const dx = x - downState.lx, dy = y - downState.ly;
@@ -766,13 +905,28 @@
       pushUndo();
       const first = waypoints[0], last = waypoints[waypoints.length - 1];
       if (haversine(first[0], first[1], last[0], last[1]) > 5) {
-        waypoints.push([first[0], first[1]]);
+        waypoints.push(first.slice());
       } else {
-        waypoints[waypoints.length - 1] = [first[0], first[1]];
+        waypoints[waypoints.length - 1] = first.slice();
       }
       selectedIdx = waypoints.length - 1;
       updateStats(); queueDraw();
     };
+    pg.querySelectorAll('[data-edtpl]').forEach(btn => {
+      btn.onclick = () => {
+        const t = TUNGHAI_TEMPLATES[btn.dataset.edtpl];
+        if (!t) return;
+        pushUndo();
+        waypoints = buildTunghaiWaypoints(t.laps);
+        selectedIdx = 0;
+        $('cName').value = t.name;
+        $('cTargetMin').value = String(t.targetMin);
+        targetTouched = true;
+        centerLat = 24.1774; centerLon = 120.6065; zoom = (cv.clientWidth && cv.clientWidth < 360) ? 14.3 : 14.7;
+        $('cErr').hidden = true;
+        updateStats(); queueDraw();
+      };
+    });
 
     const twoTapFn = typeof g.twoTap === 'function' ? g.twoTap : (btn, ask, fn) => {
       const orig = btn.textContent;
@@ -1101,6 +1255,10 @@
 
   g.CUSTOM = {
     PRESETS,
+    TUNGHAI_TEMPLATES,
+    buildTunghaiWaypoints,
+    loadTunghaiTemplate,
+    ensureSeeded,
     haversine,
     polylineLength,
     resamplePolyline,

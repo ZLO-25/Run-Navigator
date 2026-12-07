@@ -297,6 +297,8 @@ button.linkish{background:transparent;border:none;color:var(--sub);font-size:15p
 .ced-tgt-wrap{display:flex;align-items:center;gap:6px;flex:1;justify-content:flex-end;min-width:0}
 .ced-tgt-wrap input{font:inherit;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:10px;width:4.6em;min-height:42px;padding:6px 6px;text-align:right;font-variant-numeric:tabular-nums}
 #pgCustom .kv input[type=text]{flex:1;min-width:0;width:auto}
+#customTplBar{padding:10px 12px;gap:6px}
+#customTplBar .note{font-size:13px}
 table.nocut th:last-child,table.nocut td:last-child{display:none}
 @media (prefers-reduced-motion:no-preference){#alert.show{animation:pop .25s ease-out}}
 @keyframes pop{from{transform:scale(.97);opacity:.6}to{transform:none;opacity:1}}
@@ -332,6 +334,14 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
    <div class="hsec"><span>🗺 自訂練習路線</span><span id="customCountNote"></span></div>
    <div id="customList" class="ctl"></div>
    <button type="button" class="wide" id="bAddCustom">＋ 新增自訂路線（地圖畫路線）</button>
+   <div class="card ctl" id="customTplBar">
+    <div class="note">快速載入東海故事盃練習範本：</div>
+    <div class="ced-act3">
+     <button type="button" class="small" data-ctpl="4k">4.2K (1圈)</button>
+     <button type="button" class="small" data-ctpl="8k">8.4K (2圈)</button>
+     <button type="button" class="small" data-ctpl="21k">21K (5圈)</button>
+    </div>
+   </div>
   </div>
   <div class="hsec"><span>更多工具</span></div>
   <div class="grid2">
@@ -687,7 +697,7 @@ const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');      // 賽事�
 const Q = new URLSearchParams(location.hash.slice(1));
 const SELFTEST = Q.has('selftest'), SAID = [];
 /* 儲存：個人偏好全 App 共用；其他（目標、延遲、起跑時間、分段、完賽、比賽步頻）每場賽事各存一格 */
-const SHARED = new Set(['name', 'vib', 'tts', 'kmv', 'stopv', 'keepOn', 'theme', 'win', 'mbpm', 'macc', 'msnd', 'mvib', 'mdur', 'pbs']);
+const SHARED = new Set(['name', 'vib', 'tts', 'kmv', 'stopv', 'keepOn', 'theme', 'win', 'mbpm', 'macc', 'msnd', 'mvib', 'mdur', 'pbs', 'cseed']);
 function lget(k) { try { return localStorage.getItem('rn_' + k); } catch (e) { return null; } }
 function lset(k, v) { try { if (v == null) localStorage.removeItem('rn_' + k); else localStorage.setItem('rn_' + k, v); } catch (e) { } }
 function gset(id, k, v) {
@@ -703,7 +713,7 @@ function racePrefs(id) {
   const n = k => { const v = lget(id + '.' + k); return v == null ? undefined : Number(v); };
   const sn = (k, d) => { const v = lget(k); return v == null ? d : Number(v); };
   const b = (k, d) => { const v = lget(k); return v == null ? d : v !== '0'; };
-  return { target: n('target'), target2: n('target2') || 0, delay: n('delay'), start: n('start') || 0, entryS: n('entryS'), splits: j('splits') || {}, finished: j('finished'), raceBpm: n('raceBpm') || 0, regCat: lget(id + '.regCat') || '', cycle: j('cycle'), pbs: jp('pbs'),
+  return { target: n('target'), target2: n('target2') || 0, delay: n('delay'), start: n('start') || 0, entryS: n('entryS'), splits: j('splits') || {}, finished: j('finished'), raceBpm: n('raceBpm') || 0, regCat: lget(id + '.regCat') || '', cycle: j('cycle'), pbs: jp('pbs'), cseed: lget('cseed') || '',
     name: lget('name') || '', vib: b('vib', true), tts: b('tts', true), kmv: b('kmv', true), stopv: b('stopv', true), keepOn: false, theme: lget('theme') || '', win: lget('win') || '',
     mbpm: sn('mbpm', 180), macc: sn('macc', 2), msnd: lget('msnd') || 'wood', mvib: b('mvib', false), mdur: sn('mdur', 0) };
 }
@@ -894,6 +904,7 @@ const ITEM_ICONS = {
   'sydney-marathon': '<svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M6 24c4-9 11-12 16-7-4 1-7 4-8 7H6Z" stroke="#2dd4bf" stroke-width="2" stroke-linejoin="round"/><path d="M17 24c3-7 8-9 12-5-3 1-5 3-6 5h-6Z" stroke="#ffc24a" stroke-width="1.9" stroke-linejoin="round"/><path d="M4 27h28M7 18c6-8 16-8 22 0" stroke="#5ab8ff" stroke-width="1.8" stroke-linecap="round" opacity=".85"/></svg>',
   'berlin-marathon': '<svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M7 14h22M5 27h26M9 14v13M13.5 14v13M18 14v13M22.5 14v13M27 14v13" stroke="#ffc24a" stroke-width="2" stroke-linecap="round"/><path d="M13 14l2-5h6l2 5" stroke="#ff6b5e" stroke-width="2" stroke-linejoin="round"/></svg>',
   'chicago-marathon': '<svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M7 27V14h5v13M14 27V9l3-3 3 3v18M22 27V16h6v11" stroke="#3ddc97" stroke-width="2" stroke-linejoin="round"/><path d="M4 28c6-2 10-2 14 0s8 2 14 0" stroke="#5ab8ff" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  'tunghai-21k-2027': '<svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M15 6 7 25h16L15 6Z" stroke="#ffc24a" stroke-width="2.1" stroke-linejoin="round"/><path d="M15 6v19" stroke="#ff8a4c" stroke-width="1.8" stroke-linecap="round"/><path d="M4 27c5-2 10-2 15 0s9 2 13-1" stroke="#5ab8ff" stroke-width="2" stroke-linecap="round"/><path d="M24 22c2.5-3 5.5-3 8 0" stroke="#3ddc97" stroke-width="1.9" stroke-linecap="round"/></svg>',
   freerun: '<svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M6 24c4 0 6-6 9-10l3 3c2 2 5 3 10 3.5 1.5.2 2.5 1.3 2.5 2.5 0 1.2-1 2-2.5 2H7.5C6.4 25 5.5 24.5 6 24Z" stroke="#5ab8ff" stroke-width="2.1" stroke-linejoin="round"/><circle cx="26" cy="10" r="2.2" fill="#3ddc97"/><path d="M22.5 10a3.5 3.5 0 0 1 7 0" stroke="#3ddc97" stroke-width="1.7" stroke-linecap="round" opacity=".75"/></svg>',
   import: '<svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M7 27c3-6 7-6 10-1s7 5 11-4" stroke="#c9a7ff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 3"/><path d="M25 8a4.5 4.5 0 0 1 4.5 4.5c0 3.2-4.5 7.5-4.5 7.5s-4.5-4.3-4.5-7.5A4.5 4.5 0 0 1 25 8Z" stroke="#c9a7ff" stroke-width="2"/><circle cx="25" cy="12.5" r="1.5" fill="#c9a7ff"/></svg>'
 };
@@ -906,6 +917,11 @@ const EVENT_GROUPS = [
   ]},
   { gid: 'tokyo', title: '東京馬拉松 2027', cats: [
     { rid: 'tokyo-marathon', label: '42.2K 全馬', full: '42.195K 全程馬拉松', cat: '42k', note: '含一般／輪椅／雙人組；2027 第20屆起原 10.7K 組已併入全馬' }
+  ]},
+  { gid: 'tunghai', title: '東海大學故事盃馬拉松 2027', cats: [
+    { rid: 'tunghai-21k-2027', label: '21K 半馬', full: '21K 半程馬拉松組（5 圈 × 4.2K）', cat: 'short', note: '07:00 鳴槍・限時 3h・路思義教堂 181 m ↔ 第二教學區 122 m' },
+    { rid: 'tunghai-8k-2027', label: '8.4K 挑戰', full: '8.4K 挑戰組（2 圈 × 4.2K）', cat: 'short', note: '07:00 鳴槍・限時 2h・校園 8 字型路線跑兩圈' },
+    { rid: 'tunghai-4k-2027', label: '4.2K 造型', full: '4.2K 歡樂造型組（單圈 4.2K）', cat: 'short', note: '07:10 鳴槍・限時 80 分・東海牧場與路思義教堂單圈巡禮' }
   ]},
   { gid: 'boston', title: '波士頓馬拉松 2027', cats: [
     { rid: 'boston-marathon', label: '42.2K 全馬', full: '42.195K 全程馬拉松（Hopkinton → Boston）', cat: '42k', note: '愛國者日週一經典點對點（10:00 分波起跑・Wave 4 11:15）' },
@@ -1001,7 +1017,10 @@ const RACE_STYLE = {
   'sunmoonlake-6k-2026': { loc: '🇹🇼 南投日月潭', col: '#3ddc97', route: '向山 → 湖畔自行車道 → 水社壩折返' },
   'yangmingshan-21k-2026': { loc: '🇹🇼 台北陽明山', col: '#3ddc97', route: '中山樓 ⇄ 馬槽橋前折返（不進金山）' },
   'yangmingshan-42k-2026': { loc: '🇹🇼 台北陽明山', col: '#ff6b5e', route: '中山樓 ⇄ 金山折返（後半 16K 長爬）' },
-  'yangmingshan-5k-2026': { loc: '🇹🇼 台北陽明山', col: '#ffc24a', route: '中山樓 → 新園一號橋 → 菁山路101巷折返' }
+  'yangmingshan-5k-2026': { loc: '🇹🇼 台北陽明山', col: '#ffc24a', route: '中山樓 → 新園一號橋 → 菁山路101巷折返' },
+  'tunghai-21k-2027': { loc: '🇹🇼 台中東海大學', col: '#ffc24a', route: '東海湖大會 → 路思義教堂 → 第二教學區（5 圈 × 4.2K）' },
+  'tunghai-8k-2027': { loc: '🇹🇼 台中東海大學', col: '#3ddc97', route: '東海湖大會 → 路思義教堂 → 第二教學區（2 圈 × 4.2K）' },
+  'tunghai-4k-2027': { loc: '🇹🇼 台中東海大學', col: '#5ab8ff', route: '東海湖大會 → 東海牧場 → 路思義教堂 → 第二教學區（單圈）' }
 };
 function raceProfile(r) {
   const grp = getRaceGroup(r.id), cats = grp.cats;
@@ -1223,6 +1242,18 @@ function renderHome() {
   applyFilter('all');
   renderCustomList();
   $('bAddCustom').onclick = () => goCustom('');
+  $('customSection').querySelectorAll('[data-ctpl]').forEach(btn => {
+    const orig = btn.textContent;
+    btn.onclick = () => {
+      if (!window.CUSTOM || !CUSTOM.loadTunghaiTemplate) return;
+      const saved = CUSTOM.loadTunghaiTemplate(btn.dataset.ctpl);
+      if (saved) {
+        renderCustomList();
+        btn.textContent = '已載入 ✓';
+        setTimeout(() => { btn.textContent = orig; }, 1500);
+      }
+    };
+  });
 }
 
 function renderMetroPage() {
