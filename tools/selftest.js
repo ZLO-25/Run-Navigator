@@ -475,6 +475,327 @@ const { chromium } = require('playwright');
     if (zErrs.length) { fails++; console.log('❌ ② 目標時間區間：\n   - ' + zErrs.join('\n   - ')); }
     else console.log('✅ ② 目標時間區間：plan2/zone 計算、保底選項與 300 px 畫面驗收全過');
   }
+  // 自訂練習路線（一）：編輯器手勢、300px/亮暗主題、多路線持久化、SVG 縮圖、等距重採樣
+  {
+    const cErrs = [];
+    // 1. #custom&selftest 在 300px 與 390px（深色＋亮色）無水平溢位、離線格線、零外部請求
+    for (const w of [300, 390]) {
+      for (const th of ['dark', 'light']) {
+        const ctx = await browser.newContext({ viewport: { width: w, height: 844 } });
+        const p = await ctx.newPage(); const errs = []; const extReqs = [];
+        p.on('pageerror', e => errs.push(String(e)));
+        p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|navigator\.vibrate/.test(m.text())) errs.push(m.text()); });
+        p.on('request', req => { if (/^https?:/i.test(req.url())) extReqs.push(req.url()); });
+        await p.goto(page0 + '#custom&selftest');
+        await p.waitForTimeout(150);
+        await p.evaluate(t => document.documentElement.setAttribute('data-theme', t), th);
+        await p.waitForTimeout(80);
+        if (extReqs.length) cErrs.push(`#custom&selftest(${w}/${th}) 不應發起外部請求: ${extReqs[0]}`);
+        if (!(await p.textContent('#cTileStatus')).includes('離線格線')) cErrs.push(`#custom&selftest(${w}/${th}) 未顯示離線格線`);
+        const topOk = await p.evaluate(() => {
+          const tb = document.getElementById('topbar'), pg = document.getElementById('pgCustom');
+          if (!tb || !pg || tb.hidden || pg.hidden) return false;
+          return tb.getBoundingClientRect().bottom <= pg.getBoundingClientRect().top + 2;
+        });
+        if (!topOk) cErrs.push(`#custom(${w}/${th}) #topbar 應位於 #pgCustom 上方`);
+        (await overflow(p)).forEach(x => cErrs.push(`#custom(${w}/${th}) ${x}`));
+        errs.forEach(x => cErrs.push(`#custom(${w}/${th}) ${x}`));
+        await ctx.close();
+      }
+    }
+    // 2. 編輯器互動、儲存多路線、首頁顯示、編輯與刪除（獨立 Context，封鎖外部圖磚以確保完全離線測試）
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await ctx.route('https://**/*', route => route.abort());
+      const p = await ctx.newPage(); const errs = [];
+      p.on('pageerror', e => errs.push(String(e)));
+      p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|navigator\.vibrate|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await p.goto(page0 + '#custom');
+      await p.waitForTimeout(200);
+      await p.selectOption('#cLocPreset', 'tpe');
+      await p.selectOption('#cLocPreset', 'thu');
+      await p.fill('#cLatLon', '24.1820, 120.6020');
+      await p.click('#bEdJump');
+      await p.click('#bEdZoomOut');
+      await p.click('#bEdZoomOut');
+      await p.waitForTimeout(80);
+      const box = await p.locator('#cMapCanvas').boundingBox();
+      const clickMap = async (rx, ry) => {
+        await p.mouse.click(box.x + rx, box.y + ry);
+        await p.waitForTimeout(30);
+      };
+      await clickMap(60, 60);
+      await clickMap(270, 60);
+      await clickMap(270, 260);
+      await clickMap(60, 260);
+      if ((await p.textContent('#cEdNodeCount')) !== '4 點') cErrs.push('點地圖 4 下後節點數應為 4 點，實為 ' + (await p.textContent('#cEdNodeCount')));
+      const dist4 = parseFloat(await p.textContent('#cEdDist'));
+      if (!(dist4 > 3)) cErrs.push('4 點環狀路線距離應 > 3 km，實為 ' + dist4);
+      // 復原 → 3 點，再補回 → 4 點
+      await p.click('#bEdUndo');
+      if ((await p.textContent('#cEdNodeCount')) !== '3 點') cErrs.push('復原後應為 3 點');
+      await clickMap(60, 260);
+      if ((await p.textContent('#cEdNodeCount')) !== '4 點') cErrs.push('補回節點後應為 4 點');
+      // 拖曳最後一點應改變距離、不增加節點數；復原應回復原本距離
+      await p.mouse.move(box.x + 60, box.y + 260);
+      await p.mouse.down();
+      await p.mouse.move(box.x + 60, box.y + 190, { steps: 5 });
+      await p.mouse.up();
+      await p.waitForTimeout(60);
+      const distDrag = parseFloat(await p.textContent('#cEdDist'));
+      if ((await p.textContent('#cEdNodeCount')) !== '4 點' || Math.abs(distDrag - dist4) < 0.05) cErrs.push(`拖曳節點後距離未更新 (${dist4} -> ${distDrag})`);
+      await p.click('#bEdUndo');
+      const distAfterDragUndo = parseFloat(await p.textContent('#cEdDist'));
+      if ((await p.textContent('#cEdNodeCount')) !== '4 點' || Math.abs(distAfterDragUndo - dist4) > 0.05) {
+        cErrs.push(`拖曳後按復原應回復原距離 (${dist4} vs ${distAfterDragUndo}) 且維持 4 點`);
+      }
+      // 刪除選取點 → 3 點；按復原 → 回復 4 點，再刪選取點 → 3 點
+      await p.click('#bEdDelPt');
+      if ((await p.textContent('#cEdNodeCount')) !== '3 點') cErrs.push('刪選取點後應為 3 點');
+      await p.click('#bEdUndo');
+      if ((await p.textContent('#cEdNodeCount')) !== '4 點') cErrs.push('刪除節點後按復原應回復 4 點');
+      await p.click('#bEdDelPt');
+      if ((await p.textContent('#cEdNodeCount')) !== '3 點') cErrs.push('再刪選取點後應為 3 點');
+      // 拖曳空白處移動地圖不得新增節點
+      await p.mouse.move(box.x + 165, box.y + 160);
+      await p.mouse.down();
+      await p.mouse.move(box.x + 195, box.y + 185, { steps: 5 });
+      await p.mouse.up();
+      await p.waitForTimeout(50);
+      if ((await p.textContent('#cEdNodeCount')) !== '3 點') cErrs.push('拖曳空白地圖不應新增節點');
+      // 縮放 + / -
+      await p.click('#bEdZoomIn');
+      await p.click('#bEdZoomOut');
+      // twoTap 清空
+      await p.click('#bEdClear');
+      if ((await p.textContent('#cEdNodeCount')) !== '3 點') cErrs.push('清空第 1 下不應立即清除');
+      await p.click('#bEdClear');
+      if ((await p.textContent('#cEdNodeCount')) !== '0 點') cErrs.push('清空第 2 下應清空為 0 點');
+      // 重新畫 4 點並儲存路線 1
+      await clickMap(60, 60); await clickMap(270, 60); await clickMap(270, 260); await clickMap(60, 260);
+      await p.fill('#cName', '東海馬拉松練習');
+      await p.fill('#cTargetMin', '25');
+      await Promise.all([p.waitForNavigation(), p.click('#bEdSave')]);
+      await p.waitForTimeout(200);
+      if (!p.url().includes('#race=custom_') || (await p.textContent('#prepName')) !== '東海馬拉松練習') cErrs.push('儲存路線 1 後未導向該路線準備頁');
+      const r1Check = await p.evaluate(() => {
+        const lat = window.R.route.lat, lon = window.R.route.lon, step = window.R.distance_m / (lat.length - 1);
+        let maxDiff = 0;
+        for (let i = 1; i < lat.length; i++) {
+          const d = window.CUSTOM.haversine(lat[i - 1], lon[i - 1], lat[i], lon[i]);
+          maxDiff = Math.max(maxDiff, Math.abs(d - step));
+        }
+        return { n: lat.length, step, maxDiff };
+      });
+      if (r1Check.n < 21 || r1Check.maxDiff > r1Check.step * 0.05) cErrs.push(`路線 1 等距重採樣異常: ${JSON.stringify(r1Check)}`);
+      // 回首頁新增路線 2
+      await Promise.all([p.waitForNavigation(), p.evaluate(() => goRace(null))]);
+      await p.waitForTimeout(150);
+      await Promise.all([p.waitForNavigation(), p.click('#bAddCustom')]);
+      await p.waitForTimeout(150);
+      await p.click('#bEdZoomOut');
+      const box2 = await p.locator('#cMapCanvas').boundingBox();
+      await p.mouse.click(box2.x + 80, box2.y + 100);
+      await p.mouse.click(box2.x + 260, box2.y + 100);
+      await p.fill('#cName', '河濱長跑');
+      await p.fill('#cTargetMin', '12');
+      await Promise.all([p.waitForNavigation(), p.click('#bEdSave')]);
+      await p.waitForTimeout(150);
+      // 切到 300px 檢查首頁顯示兩條路線、SVG 縮圖與不破版
+      await p.setViewportSize({ width: 300, height: 844 });
+      await Promise.all([p.waitForNavigation(), p.evaluate(() => goRace(null))]);
+      await p.waitForTimeout(200);
+      if ((await p.locator('#customList .ccard').count()) !== 2) cErrs.push('首頁應顯示 2 條自訂路線');
+      if ((await p.locator('#customList .cthumb svg').count()) !== 2) cErrs.push('首頁自訂路線應各有 SVG 縮圖');
+      if ((await p.locator('#raceList .ricon svg').count()) !== 10) cErrs.push('首頁內建賽事圖示數量仍應為 10');
+      (await overflow(p)).forEach(x => cErrs.push('首頁多條自訂路線(300px): ' + x));
+      // 編輯路線 2（含修改目標時間並確認同步到該場設定）
+      const r2Id = await p.locator('#customList .ccard').first().getAttribute('data-cid');
+      await Promise.all([p.waitForNavigation(), p.click(`[data-cedit="${r2Id}"]`)]);
+      await p.waitForTimeout(150);
+      await p.fill('#cName', '河濱長跑改');
+      await p.fill('#cTargetMin', '15');
+      await Promise.all([p.waitForNavigation(), p.click('#bEdSave')]);
+      await p.waitForTimeout(150);
+      if ((await p.inputValue('#target')) !== '15') cErrs.push('編輯路線目標時間後未同步到準備頁 #target=' + (await p.inputValue('#target')));
+      await Promise.all([p.waitForNavigation(), p.evaluate(() => goRace(null))]);
+      await p.waitForTimeout(150);
+      const homeTxtAfterEdit = await p.textContent('#customList');
+      if (!homeTxtAfterEdit.includes('河濱長跑改') || !homeTxtAfterEdit.includes('0:15')) cErrs.push('編輯路線 2 後首頁名稱或新目標時間未更新：' + homeTxtAfterEdit);
+      // twoTap 刪除路線 2
+      await p.click(`[data-cdel="${r2Id}"]`);
+      await p.click(`[data-cdel="${r2Id}"]`);
+      await p.waitForTimeout(100);
+      if ((await p.locator('#customList .ccard').count()) !== 1 || (await p.textContent('#customList')).includes('河濱長跑改')) {
+        cErrs.push('刪除路線 2 失敗');
+      }
+      errs.forEach(x => cErrs.push(x));
+      await ctx.close();
+    }
+    if (cErrs.length) { fails++; console.log('❌ 自訂路線編輯器與持久化：\n   - ' + cErrs.join('\n   - ')); }
+    else console.log('✅ 自訂路線編輯器與持久化：手勢、復原/拖曳/刪除/清空、多路線 SVG 與 300px 檢查全過');
+  }
+
+  // 自訂練習路線（二）：示範完賽、離線 pgMap、0:00 立即起跑、中途切入與 >50m 偏離語音警示
+  {
+    const crErrs = [];
+    // 1. #race=custom_selftest&selftest 示範完賽 + 300px/390px + 亮暗主題 + 離線 pgMap Canvas
+    for (const w of [300, 390]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 844 } });
+      const p = await ctx.newPage(); const errs = []; const extReqs = [];
+      p.on('pageerror', e => errs.push(String(e)));
+      p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|navigator\.vibrate/.test(m.text())) errs.push(m.text()); });
+      p.on('request', req => { if (/^https?:/i.test(req.url())) extReqs.push(req.url()); });
+      await p.goto(page0 + '#race=custom_selftest&selftest');
+      await p.waitForFunction(() => window.__selftest, null, { timeout: 60000 });
+      const res = await p.evaluate(() => window.__selftest);
+      crErrs.push(...errs, ...res.errs);
+      if (!res.course.custom || res.course.offWarnM !== 50) crErrs.push(`custom_selftest(${w}) course.custom/offWarnM 不符`);
+      if (w === 390) fs.writeFileSync(path.join(out, 'course-custom_selftest.json'), JSON.stringify(res.course));
+      for (const th of ['dark', 'light']) {
+        await p.evaluate(t => document.documentElement.setAttribute('data-theme', t), th);
+        for (const t of ['tPrep', 'tRace', 'tPlan', 'tMap']) {
+          await p.click('#' + t);
+          await p.waitForTimeout(100);
+          (await overflow(p)).forEach(x => crErrs.push(`custom_selftest(${w}/${th}/${t}) ${x}`));
+          const txt = await p.textContent('#pg' + t.slice(1));
+          if (/NaN|undefined/.test(txt)) crErrs.push(`custom_selftest(${w}/${th}/${t}) 出現 NaN/undefined`);
+        }
+        if (!(await p.isVisible('#customRaceMap')) || (await p.isVisible('#mapimg'))) {
+          crErrs.push(`custom_selftest(${w}/${th}) pgMap 應顯示 Canvas 並隱藏靜態 img`);
+        }
+      }
+      const zoomLabels = await p.$$eval('#zoomSel button', els => els.map(e => e.textContent));
+      if (new Set(zoomLabels).size !== zoomLabels.length) {
+        crErrs.push(`custom_selftest(${w}) #zoomSel 不應有重複按鈕：${JSON.stringify(zoomLabels)}`);
+      }
+      if (extReqs.length) crErrs.push(`custom_selftest(${w}) 跑步畫面不應發起網路請求: ${extReqs[0]}`);
+      await ctx.close();
+    }
+
+    // 2. 模擬 GPS：0:00 立即起跑、2.5K 中途切入不補發 1K/2K、3.05K 報 3 公里、70m 偏離提醒＋冷卻、10m 解除、完賽後不誤報
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await ctx.addInitScript(() => {
+        let fakeNow = 1700000000000;
+        Date.now = () => fakeNow;
+        window.__advTime = ms => { fakeNow += ms; };
+        window.__testSaid = [];
+        window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+        Object.defineProperty(window, 'speechSynthesis', {
+          value: {
+            getVoices: () => [],
+            speak: u => { window.__testSaid.push(u && u.text ? u.text : String(u)); },
+            onvoiceschanged: null
+          },
+          configurable: true
+        });
+        let geoCb = null;
+        Object.defineProperty(navigator, 'geolocation', {
+          value: {
+            watchPosition: (cb) => { geoCb = cb; return 1; },
+            clearWatch: () => { geoCb = null; },
+            getCurrentPosition: () => {}
+          },
+          configurable: true
+        });
+        window.__pushGps = (lat, lon, acc = 8) => {
+          if (geoCb) geoCb({ coords: { latitude: lat, longitude: lon, accuracy: acc } });
+        };
+      });
+      const p = await ctx.newPage(); const errs = [];
+      p.on('pageerror', e => errs.push(String(e)));
+      p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|navigator\.vibrate/.test(m.text())) errs.push(m.text()); });
+      await p.goto(page0 + '#home');
+      await p.waitForTimeout(150);
+      const rid = await p.evaluate(() => {
+        const rec = window.CUSTOM.saveRecord({
+          name: 'GPS模擬測試5K',
+          targetMin: 30,
+          waypoints: [[24.1800, 120.6000], [24.1800, 120.6492]]
+        });
+        return rec.id;
+      });
+      await Promise.all([p.waitForNavigation(), p.evaluate(id => goRace(id), rid)]);
+      await p.waitForTimeout(200);
+      await p.click('#bPrepGo');
+      await p.waitForTimeout(100);
+      if (!(await p.isVisible('#tRun'))) crErrs.push('自訂路線按開始定位應立即顯示計時中 (#tRun)');
+      const el0 = await p.textContent('#elapsed');
+      if (!/^0:00:0[0-2]$/.test(el0)) crErrs.push('自訂路線起跑時間應從 0:00 起算，實為 ' + el0);
+
+      const lonAtM = m => 120.6000 + m / (111320 * Math.cos(24.18 * Math.PI / 180));
+      const latAtOffM = m => 24.1800 + m / 110574;
+
+      // 第一點落在 2.5 km（acc=8m）
+      await p.evaluate(([la, lo]) => { window.__advTime(2000); window.__pushGps(la, lo, 8); }, [24.1800, lonAtM(2500)]);
+      await p.waitForTimeout(80);
+      const km25 = await p.textContent('#km');
+      if (Math.abs(parseFloat(km25) - 2.5) > 0.1) crErrs.push('中途切入 2.5K 後 #km 應顯示 2.5，實為 ' + km25);
+      const saidAfterEntry = await p.evaluate(() => window.__testSaid.slice());
+      if (saidAfterEntry.some(s => /^[12]公里，/.test(s)) || saidAfterEntry.some(s => /1K|2K/.test(s))) {
+        crErrs.push('中途切入 2.5K 不應補發 1K/2K 語音或分段：' + JSON.stringify(saidAfterEntry));
+      }
+
+      // 前進 180 秒到 3.05 km → 應報 3 公里
+      await p.evaluate(([la, lo]) => { window.__advTime(180000); window.__pushGps(la, lo, 8); }, [24.1800, lonAtM(3050)]);
+      await p.waitForTimeout(80);
+      const saidAt3k = await p.evaluate(() => window.__testSaid.slice());
+      if (!saidAt3k.some(s => /^3公里，/.test(s))) crErrs.push('過 3.05K 未播報 3 公里語音：' + JSON.stringify(saidAt3k));
+
+      // 切到 pgMap 檢查離線動態地圖狀態
+      await p.click('#tMap');
+      await p.waitForTimeout(80);
+      if (!(await p.isVisible('#customRaceMap')) || (await p.isVisible('#mapimg'))) crErrs.push('GPS 模式下 pgMap 應顯示 Canvas');
+      if (!(await p.textContent('#cmapStatus')).includes('在路線上')) crErrs.push('在路線上時 #cmapStatus 應顯示在路線上');
+
+      // 連續 2 點偏離 70m → 觸發 >50m 偏離提醒與語音（每 5 秒前進 ~15 m ≈ 3 m/s）
+      await p.evaluate(([la, lo1, lo2]) => {
+        window.__advTime(5000); window.__pushGps(la, lo1, 8);
+        window.__advTime(5000); window.__pushGps(la, lo2, 8);
+      }, [latAtOffM(70), lonAtM(3065), lonAtM(3080)]);
+      await p.waitForTimeout(80);
+      if (!(await p.textContent('#cmapStatus')).includes('偏離路線')) crErrs.push('偏離 70m 時 #cmapStatus 未顯示偏離路線');
+      await p.click('#tRace');
+      await p.waitForTimeout(80);
+      if (!(await p.textContent('#alert')).includes('偏離路線')) crErrs.push('偏離 70m 時 #alert 未顯示偏離路線');
+      const offSaid1 = (await p.evaluate(() => window.__testSaid.filter(s => s.includes('偏離路線')))).length;
+      if (offSaid1 < 1) crErrs.push('連續 2 點偏離 70m 未觸發偏離語音');
+
+      // 5 秒後再送一點 70m 偏離 → 60s 冷卻內不得重複播報
+      await p.evaluate(([la, lo]) => { window.__advTime(5000); window.__pushGps(la, lo, 8); }, [latAtOffM(70), lonAtM(3095)]);
+      await p.waitForTimeout(80);
+      const offSaid2 = (await p.evaluate(() => window.__testSaid.filter(s => s.includes('偏離路線')))).length;
+      if (offSaid2 !== offSaid1) crErrs.push('60 秒冷卻期內不應重複播報偏離語音');
+
+      // 6 秒後回到 10m 內 → 解除警告＋播報已回到路線
+      await p.evaluate(([la, lo]) => { window.__advTime(6000); window.__pushGps(la, lo, 8); }, [latAtOffM(10), lonAtM(3115)]);
+      await p.waitForTimeout(80);
+      if ((await p.textContent('#alert')).includes('偏離路線')) crErrs.push('回到 10m 內應解除 #alert 偏離警告');
+      const backSaid = await p.evaluate(() => window.__testSaid.some(s => s.includes('已回到路線')));
+      if (!backSaid) crErrs.push('回到 10m 內應播報已回到路線');
+      await p.click('#tMap');
+      await p.waitForTimeout(80);
+      if (!(await p.textContent('#cmapStatus')).includes('在路線上')) crErrs.push('回到 10m 內 #cmapStatus 應恢復在路線上');
+
+      // 前進到終點 5.0 km → 自動完賽，完賽後再送 70m 偏離不應再觸發警告
+      await p.evaluate(([la, lo]) => {
+        window.__advTime(300000); window.__pushGps(la, lo, 8);
+        window.__advTime(300000); window.__pushGps(la, 120.6492, 8);
+      }, [24.1800, lonAtM(4200)]);
+      await p.waitForTimeout(120);
+      if (!(await p.isVisible('#pgFinish'))) crErrs.push('跑到自訂路線終點未自動完賽');
+      const saidBeforePost = await p.evaluate(() => window.__testSaid.filter(s => s.includes('偏離路線')).length);
+      await p.evaluate(([la, lo]) => { window.__advTime(10000); window.__pushGps(la, lo, 8); window.__advTime(5000); window.__pushGps(la, lo, 8); }, [latAtOffM(70), 120.6492]);
+      await p.waitForTimeout(80);
+      const saidAfterPost = await p.evaluate(() => window.__testSaid.filter(s => s.includes('偏離路線')).length);
+      if (saidAfterPost !== saidBeforePost) crErrs.push('完賽後不應再觸發偏離路線語音');
+      errs.forEach(x => crErrs.push(x));
+      await ctx.close();
+    }
+    if (crErrs.length) { fails++; console.log('❌ 自訂路線執行、離線地圖與 GPS 模擬：\n   - ' + crErrs.join('\n   - ')); }
+    else console.log('✅ 自訂路線執行、離線地圖與 GPS 模擬：示範完賽、0:00 起跑、中途切入與 >50m 偏離警示全過');
+  }
   await browser.close();
   if (fails) { console.log(`\n${fails} 項沒過，不發佈。`); process.exit(1); }
   console.log('\n全部賽事包示範跑完，沒有錯誤。');

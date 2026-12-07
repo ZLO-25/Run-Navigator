@@ -20,9 +20,61 @@ public class TrackerCheck {
         int fails = 0;
         // 每場跑 6 種情境：慢／照計畫／快 × GPS 誤差 8 m／15 m（雜訊用固定種子，每次結果一樣）
         double[][] cases = {{1, 8, 42}, {1.25, 8, 7}, {0.8, 8, 11}, {1, 15, 3}, {1.25, 15, 5}, {0.8, 15, 9}};
-        for (String f : args) { String js = Files.readString(Path.of(f)); fails += checkZones(js); for (double[] c : cases) fails += check(js, c[0], c[1], (long) c[2]); }
+        for (String f : args) { String js = Files.readString(Path.of(f)); fails += checkZones(js); fails += checkCustom(js); for (double[] c : cases) fails += check(js, c[0], c[1], (long) c[2]); }
         if (fails > 0) { System.out.println("❌ Java 對位檢查失敗 " + fails + " 項"); System.exit(1); }
         System.out.println("✅ Java 對位檢查全部通過");
+    }
+
+    static int checkCustom(String js) {
+        Course C = Course.parse(js);
+        if (!C.custom) return 0;
+        String id = C.id;
+        int fails = 0;
+        if (!C.ok || C.offWarnM != 50 || C.cutKm.length != 0 || Math.abs(C.deadlineMin(1.0) - C.limit) > 1e-6 || Math.abs(C.cutLineKm(10.0) - C.totalKm()) > 1e-6) {
+            System.out.println("[" + id + "] ❌ 自訂路線欄位/無關門檢查失敗");
+            return 1;
+        }
+        // 中途切入測試：起跑後 0.1 分在路線中點第一次定位，應直接對到中點 ±50 m，並可一路跑到終點完賽
+        Route R = C.R;
+        Tracker T = new Tracker(C, 0);
+        double sMid = 0.5 * R.TOTAL;
+        double[] pMid = lonlat(R, sMid);
+        long t0 = 1_000_000_000_000L;
+        int r0 = T.fix(t0, pMid[0], pMid[1], 8, 0.1);
+        if (r0 != Tracker.OK || Math.abs(T.curS - sMid) >= 50) {
+            System.out.println("[" + id + "] ❌ 中途切入失敗: r=" + r0 + " curS=" + T.curS + " sMid=" + sMid);
+            fails++;
+        }
+        boolean fin = false;
+        long ts = t0;
+        for (double s = sMid + 20; s <= R.TOTAL + 1; s += 20) {
+            ts += 5000;
+            double[] p = lonlat(R, Math.min(R.TOTAL, s));
+            int r = T.fix(ts, p[0], p[1], 8, (ts - t0) / 60000.0);
+            if (r == Tracker.OK && T.atFinish()) { fin = true; break; }
+        }
+        if (!fin) { System.out.println("[" + id + "] ❌ 中途切入後跑到終點未觸發自動完賽"); fails++; }
+
+        // >50m 偏離偵測與回到 30m 內測試（在第一段中點處垂直偏移）
+        Tracker T2 = new Tracker(C, 0);
+        double sRef = Math.min(400.0, 0.125 * R.TOTAL);
+        double[] pA = lonlat(R, sRef), pB = lonlat(R, sRef + 20);
+        double dx = (pB[0] - pA[0]) * R.CX * 111320, dy = (pB[1] - pA[1]) * 110574;
+        double len = Math.max(1e-6, Math.hypot(dx, dy));
+        double nx = -dy / len, ny = dx / len;
+        T2.fix(t0, pA[0], pA[1], 8, 0.1);
+        int rOff = T2.fix(t0 + 5000, pA[0] + (65 * nx) / (R.CX * 111320), pA[1] + (65 * ny) / 110574, 8, 0.2);
+        if (rOff != Tracker.OK || !(T2.dev > 50 && T2.dev < 85)) {
+            System.out.println("[" + id + "] ❌ 65m 偏離偵測失敗: r=" + rOff + " dev=" + T2.dev);
+            fails++;
+        }
+        int rBack = T2.fix(t0 + 10000, pA[0] + (15 * nx) / (R.CX * 111320), pA[1] + (15 * ny) / 110574, 8, 0.3);
+        if (rBack != Tracker.OK || !(T2.dev <= 30)) {
+            System.out.println("[" + id + "] ❌ 15m 回到路線偵測失敗: r=" + rBack + " dev=" + T2.dev);
+            fails++;
+        }
+        if (fails == 0) System.out.println("[" + id + " 自訂路線] 中途切入、完賽與 >50m 偏離偵測 ✅");
+        return fails;
     }
 
     static int checkZones(String js) {

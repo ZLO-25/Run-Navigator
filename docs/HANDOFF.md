@@ -99,10 +99,11 @@ PR #6（分支 `claude/project-thread-suscot`，v0.8：訓練紀錄、Garmin／S
 
 | 網址 | 畫面 | 說明 |
 | --- | --- | --- |
-| `#home` | 首頁 | 日常訓練（節拍器）置頂 → 目標賽事卡片（依比賽日排序、可篩選、可收合）→ 更多工具（自由跑、匯入路線：尚未實作，只有「即將推出」） |
+| `#home` | 首頁 | 日常訓練（節拍器）置頂 → 目標賽事卡片（依比賽日排序、可篩選、可收合）→ 自訂練習路線（地圖繪製多條儲存）→ 更多工具 |
 | `#metro` | 跑步節拍器 | 練習模式；APK 用原生 AudioTrack 計時 |
+| `#custom` / `#custom=<id>` | 自訂路線編輯器 | 純 JS 地圖點選繪製／拖曳／復原／閉合路線（線上載入 OSM 街道圖磚，離線自動改繪格線） |
 | `#log` | 訓練紀錄 | **只在 PR #6**。匯入 CSV、月曆、近 28 天趨勢、列表 |
-| `#race=<id>` | 賽事頁 | 底部四分頁：準備（`pgPrep`）、賽道（`pgRace`）、計畫（`pgPlan`）、地圖（`pgMap`）；另有完賽頁（`pgFinish`）與「全程剖面・分段紀錄・設定」（`pgMore`） |
+| `#race=<id>` | 賽事頁 | 底部四分頁：準備（`pgPrep`）、賽道（`pgRace`）、計畫（`pgPlan`）、地圖（`pgMap`，自訂路線用離線 Canvas 動態路線圖）；另有完賽頁（`pgFinish`）與「全程剖面・分段紀錄・設定」（`pgMore`） |
 | `#race=<id>&page=review` | 回顧 | 已完賽 → 完賽頁；否則 → `pgMore` |
 | 加 `&selftest` | 自測模式 | 不寫入任何儲存；示範模式快轉跑完全程，結果放在 `window.__selftest` |
 
@@ -127,6 +128,7 @@ PR #6（分支 `claude/project-thread-suscot`，v0.8：訓練紀錄、Garmin／S
 | --- | --- |
 | `app/src/main/assets/index.html` | 所有畫面、節拍器、配速計畫（`buildPlan`）、關門保護、示範模式、自測（`selfTest`） |
 | `app/src/main/assets/races.js` | 由 `tools/build_races.py` 產生，**不要手改** |
+| `app/src/main/assets/custom.js` | 自訂練習路線（`window.CUSTOM`）：OSM／離線格線地圖繪製編輯器、等距重採樣、多路線存取與離線動態路線圖 |
 | `app/src/main/assets/training.js` | PR #6：訓練紀錄（`window.TL`），不碰定位與賽事包 |
 | `Route.java` | 路線幾何、坡度、GPS 對位（折返段用「預期里程」分去程／回程） |
 | `Tracker.java` | GPS 一點 → 路線里程、完賽判定。純 Java，CI 可直接模擬 |
@@ -189,6 +191,7 @@ PR #6 另有獨立的 "store"（網頁 rn_tlog、rn_tgoal）：訓練紀錄與�
 | v0.15 | 15 | 11/15 | 修正陽明山半馬／全馬跨卡片組別切換（切換前重置目標 `regCat`、在首頁切換並展開對應卡片），並修正 42K／半馬篩選不誤列入跨場連結與 5K 副組 | PR #14 |
 | v0.16 | 16 | 11/15 | 統一首頁一賽一卡（10 場賽事）並為所有多距離賽事建立獨立路線包（共 22 包：新增陽明山 5K、日月潭 42K/6K、京都 接力1棒/接力2棒/輪椅、波士頓 5K、紐約 5K、柏林 5K、芝加哥 5K、雪梨 10K），首頁點距離標籤與準備頁換組別皆即時切換對應路線、海拔高度、關門水站、配速計畫與專屬 `map.png` | PR #15 |
 | v0.17 | 17 | 11/20 | 節拍器獨立前景服務 `MetroService`（`mediaPlayback` 鎖屏／背景不斷拍＋一鍵停止通知＋省電預合成波形與純震動免開音效＋賽事語音自動降音）與 `GpsService` 省電最佳化（熄屏停繪通知列點陣圖、無畫面不序列化 JSON、`FUSED_PROVIDER` 斷訊備援） | PR #16 |
+| v0.18 | 18 | 12/07 | 自訂練習路線（`custom.js`）：首頁自訂路線卡＋OSM／離線格線地圖繪製編輯器（東海大學等快速定位、拖曳微調、復原／清空／閉合）、100% 離線動態 `pgMap`、按「開始定位」立即 `0:00` 起跑、中途切入自動對齊不補發分段、>50m 偏離路線語音與通知列提醒 | PR #17 |
 
 接下來的三件事建議用 v0.9、v0.10、v0.11（versionCode 9、10、11），把 0.8 留給 PR #6。`versionCode` 在 `main` 上必須一直變大；哪個 PR 比較晚合併，就由它在合併前改成比 `main` 大的號碼。
 

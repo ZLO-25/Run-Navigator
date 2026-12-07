@@ -22,6 +22,8 @@ final class Course {
     double[] cutKm, cutMin; String[] cutName;
     int[] aidN; double[] aidKm; String[] aidName, aidSay;
     double[] gelK; String[] gelT; int[] gelAt;
+    boolean custom = false;
+    double offWarnM = 80;
     boolean ok;
 
     static double[] arr(JSONArray a) throws org.json.JSONException { double[] r = new double[a.length()]; for (int i = 0; i < r.length; i++) r[i] = a.getDouble(i); return r; }
@@ -34,6 +36,8 @@ final class Course {
             c.id = o.getString("id"); c.name = o.optString("name"); c.shortName = o.optString("short"); c.tzShort = o.optString("tzShort");
             c.gun = o.getLong("gun"); c.tzOff = o.getLong("tzOff") * 60_000L; c.limit = o.getDouble("limit");
             c.finR = o.optDouble("finR", 100); c.finFrac = o.optDouble("finFrac", 0.98);
+            c.custom = o.optBoolean("custom", false);
+            c.offWarnM = o.optDouble("offWarnM", c.custom ? 50 : 80);
             JSONObject r = o.getJSONObject("route");
             c.R = new Route(arr(r.getJSONArray("lat")), arr(r.getJSONArray("lon")), arr(r.getJSONArray("elev")), r.getDouble("total"), r.getDouble("lat0"), r.getDouble("lon0"));
             c.target = o.optInt("target", 330); c.target2 = o.optInt("target2", 0); c.delay = o.optInt("delay", 0);
