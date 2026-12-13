@@ -78,6 +78,7 @@ public class GpsService extends Service implements LocationListener {
     };
     String lastAlert = ""; long lastAlertAt = 0;
     double lastSplitS = 0; int lastKm = -1, lastSec = -1; boolean stopped = false;
+    private double lastTurnAnnouncedS = -1;
     private double lastLat = Double.NaN, lastLon = Double.NaN;
     private float lastBearing = -1f;
     private double brgLat = Double.NaN, brgLon = Double.NaN;
@@ -123,7 +124,7 @@ public class GpsService extends Service implements LocationListener {
         if (System.currentTimeMillis() - pt > 2 * 3600_000L) s = 0;
         C = Course.parse(rs.getString("course", "")); courseDirty = false;
         T = new Tracker(C, s);
-        lastSplitS = s; lastKm = -1; lastSec = -1; stopped = false; lastAlert = "";
+        lastSplitS = s; lastKm = -1; lastSec = -1; stopped = false; lastAlert = ""; lastTurnAnnouncedS = -1;
         lastLat = Double.NaN; lastLon = Double.NaN;
         lastBearing = -1f; brgLat = Double.NaN; brgLon = Double.NaN;
         offWarnActive = false; wasOnCourse = false; splitInit = false;
@@ -140,7 +141,7 @@ public class GpsService extends Service implements LocationListener {
             if (!running || rs == null) { stopSelf(); return START_NOT_STICKY; }
             if (ACT_TIMER.equals(a)) {          // 通知列「我過線了」：以現在為起跑
                 rs.edit().putLong("start", System.currentTimeMillis()).remove("splits").remove("finished").remove("pos").remove("posT").remove("entryS").apply();
-                finished = false; splitInit = false; entryS = -1; offWarnActive = false; offWarnStreak = 0; wasOnCourse = false;
+                finished = false; splitInit = false; entryS = -1; offWarnActive = false; offWarnStreak = 0; wasOnCourse = false; lastTurnAnnouncedS = -1;
                 lastBearing = -1f; brgLat = Double.NaN; brgLon = Double.NaN;
                 buzz(new long[]{0, 300, 100, 300}); speak("開始計時，加油", true);
             } else finish("manual");           // 畫面「我完賽了」
@@ -286,7 +287,7 @@ public class GpsService extends Service implements LocationListener {
         if (now - lastSave > 20_000) { rs.edit().putFloat("pos", (float) T.curS).putLong("posT", now).apply(); lastSave = now; }
         checkSplits(now);
         if (elapsedMin() >= 0 && T.atFinish()) { finish("auto"); pushState(); return; }
-        checkVoice(now); checkAlerts(now);
+        checkVoice(now); checkTurnVoice(now); checkAlerts(now);
         pushState();
     }
     @Override public void onProviderDisabled(String p) { push("{\"err\":\"gpsoff\"}"); }
@@ -360,6 +361,30 @@ public class GpsService extends Service implements LocationListener {
         if (k > lastKm) {
             if (pref.getBoolean("kmv", true) && k >= 1 && k <= C.totalKm()) speak(kmSay(k, el), false);
             lastKm = k;
+        }
+    }
+
+    /** Google Maps 導航風格：轉彎前 30 公尺提前語音＋差異化震動提醒（左轉 1 下、右轉 2 下、迴轉 3 下） */
+    void checkTurnVoice(long now) {
+        if (!C.ok || C.R == null || finished || offWarnActive || !pref.getBoolean("turnv", true)) return;
+        if (elapsedMin() < 0) return;
+        double s = curS();
+        Route.Turn t = C.R.nextTurn(s);
+        if (t == null) return;
+        if (t.distM <= 36.0 && t.distM >= 4.0 && Math.abs(t.turnS - lastTurnAnnouncedS) > 25.0) {
+            lastTurnAnnouncedS = t.turnS;
+            Route.Turn nxt = C.R.nextTurn(Math.max(t.endS + 20.0, t.turnS + 32.0));
+            double gap = nxt != null ? (nxt.turnS - t.turnS) : 9999.0;
+            boolean validThen = nxt != null && gap <= 120.0 && (gap >= 45.0 || !nxt.kind.equals(t.kind));
+            String thenPart = validThen ? "，接著" + nxt.dirWord : "";
+            String msg = (t.distM <= 15.0 ? "前方即將" : "前方30公尺") + t.dirWord + thenPart;
+            long[] pat = "uturn".equals(t.kind)
+                ? new long[]{0, 140, 80, 140, 80, 140}
+                : t.kind.endsWith("right")
+                    ? new long[]{0, 110, 80, 110}
+                    : new long[]{0, 220};
+            buzz(pat);
+            speak(msg, t.distM <= 18.0);
         }
     }
     String vsPlan(double diffSec) { return Math.abs(diffSec) < 5 ? "跟計畫一樣" : (diffSec >= 0 ? "比計畫快" : "比計畫慢") + sayMS(diffSec); }

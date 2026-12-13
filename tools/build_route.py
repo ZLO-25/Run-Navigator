@@ -16,7 +16,7 @@ def dist(p, q):
                                        math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2))
 
 
-def build(pack_dir):
+def build(pack_dir, step_m=100):
     race = json.load(open(os.path.join(pack_dir, 'race.json'), encoding='utf8'))
     if race.get('route', {}).get('no_rebuild'):
         print(f'{race["id"]}: 跳過（{race["route"]["no_rebuild"]}）')
@@ -31,7 +31,7 @@ def build(pack_dir):
     for i in range(len(P) - 1):
         cum.append(cum[-1] + dist(P[i], P[i + 1]))
     K = total / cum[-1]
-    N = int(round(total / 100)) + 1
+    N = int(round(total / float(step_m))) + 1
     STEP = total / (N - 1)
     lat, lon, ele = [], [], []
     j = 0

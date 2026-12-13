@@ -282,9 +282,12 @@ button.linkish{background:transparent;border:none;color:var(--sub);font-size:15p
 .cmap-scale{position:absolute;left:8px;bottom:24px;font-size:11px;font-weight:700;color:var(--fg);border-bottom:2px solid var(--fg);padding:1px 4px;background:color-mix(in srgb,var(--card) 82%,transparent);pointer-events:none}
 .cmap-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .cmap-zoom button{min-width:42px;min-height:42px;padding:4px 8px;font-size:18px;opacity:.92}
-.cmap-overlay{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:2}
-.cmap-overlay button{min-width:42px;min-height:42px;padding:4px 8px;font-size:16px;opacity:.92}
-.cmap-overlay button.nav-pill{padding:6px 10px;font-size:13px}
+.cmap-overlay{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:2}
+.cmap-overlay button{min-width:40px;min-height:40px;padding:4px 8px;font-size:15px;opacity:.94}
+.cmap-overlay button.nav-pill{padding:5px 10px;font-size:12.5px}
+.map-layers{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--btn);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:8px}
+.map-layers button{min-height:36px;padding:5px 6px;font-size:clamp(12px,3.6vw,14px);border:none;border-radius:9px;background:transparent;color:var(--sub);white-space:nowrap}
+.map-layers button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.22)}
 .mapwrap.custom{background:var(--bg)}
 #customRaceMap{width:100%;height:100%;display:block}
 .ced-row{display:flex;gap:6px;align-items:center;min-width:0}
@@ -301,41 +304,63 @@ button.linkish{background:transparent;border:none;color:var(--sub);font-size:15p
 #customTplBar{padding:10px 12px;gap:6px}
 #customTplBar .note{font-size:13px}
 table.nocut th:last-child,table.nocut td:last-child{display:none}
-/* ---------- 自訂練習路線「導航＋數據合一」儀表板（僅 IS_CUSTOM） ---------- */
+/* ---------- 第一性原理跑步導航介面：高對比三層視覺重心（方向 → 地圖 → 三項關鍵數據） ---------- */
 :root.is-custom #alert{display:none!important}
-:root.is-custom #glanceCard,:root.is-custom #secCard,:root.is-custom #stripCard,:root.is-custom #lmCard,:root.is-custom #timeCard{display:none!important}
-.nav-banner{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
-.nav-banner.turn-soon{border-color:var(--aid);background:color-mix(in srgb,var(--aid) 12%,var(--card))}
-.nav-banner.off{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 20%,var(--card))}
-.nav-turn-ico{flex:none;width:44px;height:44px;border-radius:12px;background:var(--btn);display:grid;place-items:center;font-size:26px;font-weight:900;line-height:1}
-.nav-banner.turn-soon .nav-turn-ico{background:var(--aid);color:#04121f}
-.nav-banner.off .nav-turn-ico{background:var(--bad);color:#fff}
+:root.is-custom #glanceCard,:root.is-custom #secCard,:root.is-custom #stripCard,:root.is-custom #lmCard,:root.is-custom #timeCard,:root.is-custom #raceTurnBar{display:none!important}
+.pg-race-quiet{border-color:color-mix(in srgb,var(--line) 72%,transparent)}
+#pgRace .top{padding:2px 2px 0}
+#pgRace .chip{font-size:13px;padding:4px 10px}
+#pgRace .right{font-size:13.5px}
+/* 官方賽事緊湊轉彎導引列（一點直達即時導航地圖） */
+.race-turn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#0c6845;color:#fff;border:none;border-radius:14px;padding:9px 12px;min-height:52px;box-shadow:0 3px 10px rgba(0,0,0,.22)}
+.race-turn.turn-soon{background:#0d5ea8}
+.race-turn.off{background:#b92b24}
+.race-turn-ico{flex:none;width:30px;height:30px;display:grid;place-items:center}
+.race-turn-ico svg{width:26px;height:26px;display:block}
+.race-turn-txt{min-width:0;flex:1}
+.race-turn-main{font-size:clamp(16px,4.8vw,19px);font-weight:900;line-height:1.15;overflow-wrap:anywhere}
+.race-turn-sub{font-size:12px;color:rgba(255,255,255,.84);line-height:1.2;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.race-turn-go{flex:none;font-size:12px;font-weight:800;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.18);color:#fff;white-space:nowrap}
+/* Google Maps 風格頂部導航橫幅（高對比實色底，烈日下 0.5 秒一眼辨識方向） */
+.nav-banner{display:flex;align-items:center;gap:11px;background:#0c6845;color:#fff;border:none;border-radius:16px;padding:11px 13px;min-width:0;box-shadow:0 4px 14px rgba(0,0,0,.26)}
+.nav-banner.wait{background:var(--card);color:var(--fg);border:1.5px solid var(--line);box-shadow:none}
+.nav-banner.turn-soon{background:#0d5ea8;box-shadow:0 4px 16px rgba(13,94,168,.38)}
+.nav-banner.off{background:#c42b23;box-shadow:0 4px 16px rgba(196,43,35,.4)}
+.nav-turn-ico{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:900;line-height:1}
+.nav-turn-ico svg{width:28px;height:28px;display:block}
+.nav-banner.wait .nav-turn-ico{background:var(--btn);color:var(--aid)}
 .nav-turn-body{min-width:0;flex:1}
-.nav-turn-main{font-size:clamp(19px,5.6vw,24px);font-weight:900;line-height:1.18;overflow-wrap:anywhere}
-.nav-turn-sub{font-size:13px;color:var(--sub);margin-top:2px;line-height:1.25;overflow-wrap:anywhere}
-.nav-banner.off .nav-turn-sub{color:var(--fg);font-weight:700}
-.nav-mapwrap{position:relative;overflow:hidden;border-radius:14px;border:1px solid var(--line);background:var(--btn);height:clamp(285px,43vh,370px);touch-action:none}
+.nav-turn-main{font-size:clamp(21px,6.2vw,27px);font-weight:900;line-height:1.14;letter-spacing:-.3px;overflow-wrap:anywhere}
+.nav-turn-sub{font-size:13px;color:rgba(255,255,255,.86);margin-top:3px;line-height:1.25;overflow-wrap:anywhere;font-weight:600}
+.nav-banner.wait .nav-turn-sub{color:var(--sub);font-weight:500}
+.nav-banner.off .nav-turn-sub{color:#fff;font-weight:700}
+.nav-mapwrap{position:relative;overflow:hidden;border-radius:16px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:var(--btn);height:clamp(305px,47vh,420px);touch-action:none}
 #navMapCanvas{display:block;width:100%;height:100%}
 .nav-tl{position:absolute;left:8px;top:8px;z-index:2}
-.nav-tr{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:2}
+.nav-tr{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:2}
 .nav-br{position:absolute;right:8px;bottom:8px;z-index:2}
-.nav-pill{min-height:42px;padding:6px 10px;font-size:13px;font-weight:800;border-radius:99px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);color:var(--fg);white-space:nowrap}
+.nav-pill{min-height:38px;padding:5px 10px;font-size:12.5px;font-weight:800;border-radius:99px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);color:var(--fg);white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.22)}
 .nav-pill.on{background:var(--ok);color:#06251a;border-color:var(--ok)}
-.nav-pill.recenter{background:var(--aid);color:#04121f;border-color:var(--aid);box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.nav-zbtn{min-width:42px;min-height:42px;padding:4px 8px;font-size:18px;border-radius:10px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);color:var(--fg)}
-.nav-dcard{display:flex;flex-direction:column;gap:8px}
+.nav-pill.recenter{background:#1a73e8;color:#fff;border-color:#1a73e8;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.nav-zbtn{min-width:40px;min-height:40px;padding:4px 8px;font-size:17px;border-radius:12px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);color:var(--fg);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.nav-zbtn.muted{color:var(--sub);opacity:.78}
+/* 跑步數據卡：去冗餘、高對比核心三指標 */
+.nav-dcard{display:flex;flex-direction:column;gap:9px;padding:12px 13px;border-radius:16px}
 .nav-drow1{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
 .nav-drow1>div:first-child{flex:none}
 .nav-drow1>div:last-child{min-width:0;flex:1}
-.nav-km{font-size:clamp(30px,10vw,48px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1.5px;white-space:nowrap}
-.nav-km small{font-size:.44em;margin-left:2px;letter-spacing:0;color:var(--sub)}
-.nav-rem{font-size:13.5px;font-weight:700;color:var(--sub);margin-top:3px;font-variant-numeric:tabular-nums}
-.nav-diff{font-size:clamp(20px,6.8vw,32px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.nav-dsub{font-size:13px;color:var(--sub);text-align:right;margin-top:3px;font-variant-numeric:tabular-nums}
-.nav-drow2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.nav-drow2>div{background:var(--btn);border-radius:10px;padding:7px 8px;min-width:0;text-align:center}
-.nav-drow2 .t{font-size:12px;color:var(--sub);font-weight:700}
-.nav-drow2 .v{font-size:clamp(18px,5.8vw,24px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.nav-km{font-size:clamp(34px,11vw,50px);font-weight:900;line-height:.98;font-variant-numeric:tabular-nums;letter-spacing:-1.8px;white-space:nowrap}
+.nav-km small{font-size:.4em;margin-left:2px;letter-spacing:0;color:var(--sub);font-weight:700}
+.nav-rem{font-size:13px;font-weight:700;color:var(--sub);margin-top:4px;font-variant-numeric:tabular-nums}
+.nav-diff{font-size:clamp(22px,7vw,34px);font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.nav-dsub{font-size:12.5px;color:var(--sub);text-align:right;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-drow2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.nav-drow2>div{background:var(--btn);border-radius:11px;padding:7px 4px;min-width:0;text-align:center}
+.nav-drow2 .t{font-size:11px;color:var(--sub);font-weight:700;line-height:1.2}
+.nav-drow2 .v{font-size:clamp(14px,4.5vw,20px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.25;margin-top:1px}
+#timerCard.compact{padding:8px 12px;border-color:color-mix(in srgb,var(--line) 65%,transparent)}
+#timerCard.compact #tLine{font-size:14px;color:var(--sub)}
+#timerCard.compact #bFix{min-height:34px;padding:4px 10px;font-size:13px}
 @media (prefers-reduced-motion:no-preference){#alert.show{animation:pop .25s ease-out}}
 @keyframes pop{from{transform:scale(.97);opacity:.6}to{transform:none;opacity:1}}
 </style>
@@ -508,6 +533,7 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
       </div>
       <div class="nav-tr">
         <button type="button" class="small nav-pill" id="bNavKeep" aria-pressed="false">💡 恆亮</button>
+        <button type="button" class="small nav-zbtn" id="bNavTts" aria-label="語音提醒開關" title="語音提醒開關">🔊</button>
         <button type="button" class="small nav-zbtn" id="bNavZoomIn" aria-label="放大">＋</button>
         <button type="button" class="small nav-zbtn" id="bNavZoomOut" aria-label="縮小">－</button>
       </div>
@@ -531,9 +557,20 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
       <div class="nav-drow2">
         <div><div class="t">已跑時間</div><div class="v" id="navTimer">0:00:00</div></div>
         <div><div class="t">目前配速</div><div class="v" id="navPace">—</div></div>
+        <div><div class="t">即時坡度</div><div class="v" id="navGrade">0%</div></div>
       </div>
     </section>
   </div>
+
+  <!-- 官方賽事緊湊轉彎預告列：一點直接進入即時導航地圖 -->
+  <button type="button" id="raceTurnBar" class="race-turn" hidden>
+    <span id="rtIcon" class="race-turn-ico" aria-hidden="true"></span>
+    <span class="race-turn-txt">
+      <span id="rtMain" class="race-turn-main">順路直行</span>
+      <span id="rtSub" class="race-turn-sub">轉彎前 30m 語音提醒</span>
+    </span>
+    <span class="race-turn-go">地圖 ›</span>
+  </button>
 
   <section class="card" id="timerCard">
     <div id="tPre" hidden>
@@ -609,13 +646,13 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
     <div class="cut" id="cut">—</div>
   </section>
 
-  <section class="card" id="zoomCard">
+  <section class="card pg-race-quiet" id="zoomCard">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0" id="zoomTitle">前方 2.5K</h2><div class="chips" id="zoomSel"></div></div>
     <div class="note" id="zoomNote" style="margin:4px 0 2px">上方數字＝每 250 m 平均坡度 %</div>
     <canvas id="cvZoom"></canvas>
   </section>
 
-  <section class="card ctl" id="raceMetroCard">
+  <section class="card ctl pg-race-quiet" id="raceMetroCard">
     <div class="kv">
       <div style="min-width:0"><b>跑步節拍</b> <span class="note" id="rmInfo">180 BPM</span></div>
       <div style="display:flex;align-items:center;gap:8px;flex:none"><span class="mpulse" id="rmPulse"></span><button class="small" id="bRmToggle">開啟</button></div>
@@ -629,7 +666,7 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
     <div class="chips" id="rmChips"></div>
   </section>
 
-  <section class="card ctl">
+  <section class="card ctl pg-race-quiet">
     <div class="grid2" id="finRow" hidden><button id="bFinish" style="background:var(--fg);color:var(--bg);border:none;font-size:19px">🏁 我完賽了</button><button id="bStopRun">停止定位</button></div>
     <button class="small wide" id="bMore">全程剖面・分段紀錄・設定</button>
     <div class="seg">
@@ -686,6 +723,10 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
 
  <div class="page" id="pgMap" hidden>
   <section class="card" style="padding:8px">
+   <div id="mapLayerBar" class="map-layers" hidden>
+    <button type="button" id="bMapLive" class="on">🧭 即時導航圖</button>
+    <button type="button" id="bMapStatic">🖼 官方路線圖</button>
+   </div>
    <div id="cmapStatus" class="warnbox" hidden></div>
    <div class="mapwrap" id="mapwrap">
     <img id="mapimg" alt="路線地圖與坡度">
@@ -695,6 +736,7 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
     </div>
     <div class="cmap-overlay" id="cmapOverlay" hidden>
      <button type="button" class="small nav-pill" id="bCmapKeep" aria-pressed="false">💡 恆亮</button>
+     <button type="button" class="small nav-zbtn" id="bCmapTts" aria-label="語音提醒開關" title="語音提醒開關">🔊</button>
      <button type="button" class="small nav-zbtn" id="bCmapIn" aria-label="放大">＋</button>
      <button type="button" class="small nav-zbtn" id="bCmapOut" aria-label="縮小">－</button>
      <button type="button" class="small nav-zbtn" id="bCmapCenter" aria-label="回我位置">🎯</button>
@@ -728,6 +770,7 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
         <div class="kv"><span>語音提醒（口袋裡也聽得到）</span><button class="small" id="bTts">開</button></div>
         <div class="kv"><span>每 1K 語音報告</span><button class="small" id="bKmv">開</button></div>
         <div class="kv"><span>停下 10 秒自動報告位置與計畫</span><button class="small" id="bStopv">開</button></div>
+        <div class="kv"><span>轉彎前 30 公尺語音提醒</span><button class="small" id="bTurnv">開</button></div>
         <div class="kv"><label for="sMsnd">節拍器音色</label><select id="sMsnd"><option value="wood">清脆木魚</option><option value="beep">電子嗶聲</option><option value="soft">柔和滴答</option><option value="off">靜音</option></select></div>
         <div class="kv"><label for="sMacc">節拍器強拍</label><select id="sMacc"><option value="2">每 2 拍</option><option value="4">每 4 拍</option><option value="1">平拍</option></select></div>
         <div class="kv"><span>節拍器震動</span><button class="small" id="bMvib">關</button></div>
@@ -779,7 +822,7 @@ const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');      // 賽事�
 const Q = new URLSearchParams(location.hash.slice(1));
 const SELFTEST = Q.has('selftest'), SAID = [];
 /* 儲存：個人偏好全 App 共用；其他（目標、延遲、起跑時間、分段、完賽、比賽步頻）每場賽事各存一格 */
-const SHARED = new Set(['name', 'vib', 'tts', 'kmv', 'stopv', 'keepOn', 'theme', 'win', 'mbpm', 'macc', 'msnd', 'mvib', 'mdur', 'pbs', 'cseed']);
+const SHARED = new Set(['name', 'vib', 'tts', 'kmv', 'stopv', 'turnv', 'keepOn', 'theme', 'win', 'mbpm', 'macc', 'msnd', 'mvib', 'mdur', 'pbs', 'cseed']);
 function lget(k) { try { return localStorage.getItem('rn_' + k); } catch (e) { return null; } }
 function lset(k, v) { try { if (v == null) localStorage.removeItem('rn_' + k); else localStorage.setItem('rn_' + k, v); } catch (e) { } }
 function gset(id, k, v) {
@@ -796,7 +839,7 @@ function racePrefs(id) {
   const sn = (k, d) => { const v = lget(k); return v == null ? d : Number(v); };
   const b = (k, d) => { const v = lget(k); return v == null ? d : v !== '0'; };
   return { target: n('target'), target2: n('target2') || 0, delay: n('delay'), start: n('start') || 0, entryS: n('entryS'), splits: j('splits') || {}, finished: j('finished'), raceBpm: n('raceBpm') || 0, regCat: lget(id + '.regCat') || '', cycle: j('cycle'), pbs: jp('pbs'), cseed: lget('cseed') || '',
-    name: lget('name') || '', vib: b('vib', true), tts: b('tts', true), kmv: b('kmv', true), stopv: b('stopv', true), keepOn: b('keepOn', false), theme: lget('theme') || '', win: lget('win') || '',
+    name: lget('name') || '', vib: b('vib', true), tts: b('tts', true), kmv: b('kmv', true), stopv: b('stopv', true), turnv: b('turnv', true), keepOn: b('keepOn', false), theme: lget('theme') || '', win: lget('win') || '',
     mbpm: sn('mbpm', 180), macc: sn('macc', 2), msnd: lget('msnd') || 'wood', mvib: b('mvib', false), mdur: sn('mdur', 0) };
 }
 function getPbs() {
@@ -1572,7 +1615,7 @@ const NP = racePrefs(RID);
 if (!SELFTEST) NP.pbs = harvestAllPbs();
 const S = {
   target: NP.target || R.params.target.default, target2: NP.target2 || 0, delay: NP.delay != null ? NP.delay : R.params.delay.default,
-  name: NP.name || '', vib: NP.vib !== false, tts: NP.tts !== false, kmv: NP.kmv !== false, stopv: NP.stopv !== false, keepOn: !!NP.keepOn,
+  name: NP.name || '', vib: NP.vib !== false, tts: NP.tts !== false, kmv: NP.kmv !== false, stopv: NP.stopv !== false, turnv: NP.turnv !== false, keepOn: !!NP.keepOn,
   theme: NP.theme || '', win: NP.win || '', splits: NP.splits || {},
   mbpm: NP.mbpm || 180, macc: NP.macc || 2, msnd: NP.msnd || 'wood', mvib: !!NP.mvib, raceBpm: NP.raceBpm || 0,
   cycle: NP.cycle || null, pbs: Array.isArray(NP.pbs) ? NP.pbs : []
@@ -1910,8 +1953,26 @@ function stopSay(sM, el, gm) {
   const cutPart = (IS_CUSTOM || CUT.length === 0) ? '' : '，底線' + sayClock(dl);
   return '你在' + km.toFixed(1) + '公里，往' + sc.to.replace(/（.*?）/g, '') + '。' + diffTxt + '。到' + sc.to.replace(/（.*?）/g, '') + '計畫' + sayClock(bMs + Math.max(0, planMin(sc.b) - entryPlanMin()) * 60000) + cutPart + '。' + sc.act;
 }
-let vKm = -1, vSec = -1, vStopAt = 0, vStopped = false, vMoveRef = null;
-function voiceReset() { vKm = -1; vSec = -1; vStopped = false; vMoveRef = null; splitInit = false; offWarnActive = false; offWarnStreak = 0; }
+let vKm = -1, vSec = -1, vStopAt = 0, vStopped = false, vMoveRef = null, vLastTurnS = -1;
+function voiceReset() { vKm = -1; vSec = -1; vStopped = false; vMoveRef = null; vLastTurnS = -1; splitInit = false; offWarnActive = false; offWarnStreak = 0; }
+function checkTurnVoice(sM) {
+  if (!S.turnv || !window.CUSTOM || !CUSTOM.nextTurn) return;
+  if (mode !== 'gps' && mode !== 'demo') return;
+  const t = CUSTOM.nextTurn(PX, PY, TOTAL, sM);
+  if (!t || t.turnKind === 'finish') return;
+  if (t.distM >= 4 && t.distM <= 36 && Math.abs(t.turnS - vLastTurnS) > 25) {
+    vLastTurnS = t.turnS;
+    const lead = t.distM <= 15 ? '前方即將' : '前方30公尺';
+    const word = t.voiceWord || t.dirWord || '轉彎';
+    const thenPart = (t.thenTurn && t.thenTurn.distM <= 120) ? ('，接著' + t.thenTurn.dirWord) : '';
+    say(lead + word + thenPart);
+    if (!NATIVE && S.vib) {
+      if (t.turnKind === 'uturn') buzz([120, 70, 120, 70, 120]);
+      else if (t.turnKind === 'right') buzz([90, 70, 90]);
+      else buzz([120]);
+    }
+  }
+}
 function checkVoice(sM, el) {
   if (NATIVE && mode === 'gps') return;
   if (el == null || el < 0 || mode === 'idle' || mode === 'manual') { vKm = Math.floor(sM / 1000); vSec = SEC.indexOf(secAt(sM / 1000)); return; }
@@ -1919,6 +1980,7 @@ function checkVoice(sM, el) {
   if (vKm < 0) { vKm = k; vSec = si; return; }
   if (si !== vSec && si > vSec) { const s = SEC[si]; say('進入區段' + (si + 1) + '，' + s.from + '到' + s.to.replace(/（.*?）/g, '') + '。' + s.act); vSec = si; }
   if (k > vKm) { if (S.kmv && k >= 1 && k <= TOTAL_KM) say(kmSay(k, el, gm, km)); vKm = k; }
+  checkTurnVoice(sM);
   // 停下 10 秒：自動報告
   if (mode === 'gps' && S.stopv && hist.length) {
     const now = Date.now(), recent = hist.filter(h => now - h.t <= 12000);
@@ -2139,6 +2201,7 @@ function renderClock(now) {
 function renderTimer(now) {
   const s0 = mode === 'demo' ? null : effStart(now), pre = s0 != null && now < s0, run = s0 != null && now >= s0;
   $('tPre').hidden = !pre; $('tRun').hidden = !run || mode === 'demo'; $('timerCard').hidden = mode === 'demo' || s0 == null;
+  $('timerCard').classList.toggle('compact', run && !pre);
   if (pre) { $('tCount').textContent = fmtHMS((GUN - now) / 1000); $('preNote').textContent = (R.text.pre_start ? R.text.pre_start + ' ' : '') + '沒按的話，App 假設你在鳴槍後 ' + S.delay + ' 分過線（準備頁可改）。關門一律以鳴槍計。'; }
   if (run) { const manual = startMs != null; $('tLine').textContent = '計時中｜過線 ' + clk(s0) + (manual ? '（你按的）' : '（鳴槍＋' + S.delay + ' 分，預估）'); }
 }
@@ -2155,12 +2218,42 @@ function blank(msgDo, msgSub) {
   $('etaPlan').textContent = '—'; $('etaPred').textContent = '—'; $('etaDiff').textContent = ''; setCls($('pred'), '');
   $('cut').textContent = '—'; $('arrive').className = '';
 }
+let mapLayer = 'live';
+function isLiveMapActive() { return IS_CUSTOM || mapLayer === 'live'; }
 function navMapOpts(canvas, extra) {
   return Object.assign({
     canvas, PX, PY, LAT: D.lat, LON: D.lon, TOTAL, sM: 0,
     rawLat, rawLon, acc, bearing: rawBearing, LON0, LAT0, CX,
-    dev, offWarnActive, mode, TH, LM, keepOn: S.keepOn
+    dev, offWarnActive, mode, TH, LM, AID, keepOn: S.keepOn
   }, extra || {});
+}
+function drawPgMapLive(sM) {
+  if (!window.CUSTOM || $('pgMap').hidden || !isLiveMapActive()) return;
+  CUSTOM.drawRaceMap(navMapOpts($('customRaceMap'), {
+    sM, statusEl: $('cmapStatus'), zoomInBtn: $('bCmapIn'), zoomOutBtn: $('bCmapOut'),
+    centerBtn: $('bCmapCenter'), viewModeBtn: $('bCmapMode'), keepBtn: $('bCmapKeep')
+  }));
+}
+function renderRaceTurnBar(sM, now) {
+  const bar = $('raceTurnBar');
+  if (!bar || IS_CUSTOM || !window.CUSTOM || !CUSTOM.nextTurn) { if (bar) bar.hidden = true; return; }
+  const wait = waitingFix(now) && !offCourse(now);
+  const isOff = mode === 'gps' && dev != null && dev > 80;
+  if (mode === 'idle' || wait) { bar.hidden = true; return; }
+  bar.hidden = false;
+  if (isOff) {
+    bar.className = 'race-turn off';
+    $('rtIcon').innerHTML = CUSTOM.turnSvg('off');
+    $('rtMain').textContent = '偏離賽道 ' + Math.round(dev) + 'm';
+    $('rtSub').textContent = '點此開啟導航地圖確認方向';
+  } else {
+    const t = CUSTOM.nextTurn(PX, PY, TOTAL, sM);
+    const soon = (t.kind === 'left' || t.kind === 'right' || t.kind === 'uturn') && t.distM <= 120;
+    bar.className = 'race-turn' + (soon ? ' turn-soon' : '');
+    $('rtIcon').innerHTML = CUSTOM.turnSvg(t.kind);
+    $('rtMain').textContent = t.text;
+    $('rtSub').textContent = t.thenTurn ? ('接著 ' + (t.thenTurn.distM >= 1000 ? (t.thenTurn.distM / 1000).toFixed(1) + 'K' : t.thenTurn.distM + 'm') + ' 後' + t.thenTurn.dirWord) : t.subText;
+  }
 }
 function renderCustomNav(sM, now, running, el, pace) {
   if (!IS_CUSTOM || !window.CUSTOM) return;
@@ -2168,44 +2261,55 @@ function renderCustomNav(sM, now, running, el, pace) {
   const isOffAlert = mode === 'gps' && (offWarnActive || (dev != null && dev > 50));
   const bn = $('navBanner'), ico = $('navTurnIcon'), main = $('navTurnMain'), sub = $('navTurnSub');
   if (wait) {
-    bn.className = 'nav-banner';
-    ico.textContent = '🛰';
+    bn.className = 'nav-banner wait';
+    ico.innerHTML = CUSTOM.turnSvg('gps');
     main.textContent = '正在搜尋 GPS 定位…';
-    sub.textContent = '衛星鎖定後自動導航，目前顯示路線起點';
+    sub.textContent = '鎖定後自動導航，雙指可旋轉地圖確認方向';
   } else if (isOffAlert) {
     bn.className = 'nav-banner off';
-    ico.textContent = '⚠';
+    ico.innerHTML = CUSTOM.turnSvg('off');
     main.textContent = '偏離路線 ' + Math.round(dev || 0) + 'm';
     sub.textContent = '請往虛線方向返回（回到 30m 內解除）';
   } else {
     const t = CUSTOM.nextTurn(PX, PY, TOTAL, sM);
     const soon = (t.kind === 'left' || t.kind === 'right' || t.kind === 'uturn') && t.distM <= 120;
     bn.className = 'nav-banner' + (soon ? ' turn-soon' : '');
-    ico.textContent = t.icon;
+    ico.innerHTML = CUSTOM.turnSvg(t.kind);
     main.textContent = t.text;
-    sub.textContent = t.subText;
+    const subTxt = t.thenTurn
+      ? ('接著 ' + (t.thenTurn.distM >= 1000 ? (t.thenTurn.distM / 1000).toFixed(1) + 'K' : t.thenTurn.distM + 'm') + ' 後' + t.thenTurn.dirWord)
+      : (t.kind === 'straight' ? t.subText : (t.distM <= 36 ? '準備' + t.dirWord : '30m 前語音提醒'));
+    sub.textContent = subTxt;
   }
   $('navKm').textContent = (sM / 1000).toFixed(2);
   $('navRem').textContent = '剩 ' + Math.max(0, (TOTAL - sM) / 1000).toFixed(2) + ' K';
   $('navTimer').textContent = el == null ? '0:00:00' : fmtHMS(el);
   $('navPace').textContent = pace == null ? '—' : pace === 0 ? '停' : fmtMS(pace * 60) + '/K';
+  const gNow = G(sM), gR = Math.round(gNow);
+  const ng = $('navGrade');
+  if (ng) {
+    ng.textContent = (gR > 0 ? '+' : gR < 0 ? '−' : '') + Math.abs(gR) + '%';
+    ng.style.color = Math.abs(gNow) < 2 ? TH.fg : TH[gradeKey(gNow)];
+  }
   const nd = $('navDiff'), nds = $('navDiffSub'), ndl = $('navDiffLab');
   ndl.textContent = $('dLab').textContent || '對照目標';
   nd.textContent = $('dbig').textContent || '—';
   nd.className = 'nav-diff' + ($('dbig').classList.contains('pos') ? ' pos' : $('dbig').classList.contains('mid') ? ' mid' : $('dbig').classList.contains('neg') ? ' neg' : '');
-  nds.textContent = $('dsub').textContent || '—';
+  // 去除重複的「剩餘 XX K」，改顯示對跑者有價值的預估完賽時間或目標均速
+  if (running) {
+    const pEff = pace > 0 ? pace : planPace(sM / 1000);
+    const estFin = el / 60 + Math.max(0, TOTAL_KM - sM / 1000) * pEff;
+    nds.textContent = '預估完賽 ' + fmtHMS(estFin * 60);
+  } else {
+    nds.textContent = '目標 ' + fmtHM(S.target) + '・均速 ' + fmtMS(S.target * 60 / Math.max(0.1, TOTAL_KM));
+  }
   if (!$('pgRace').hidden) {
     CUSTOM.drawRaceMap(navMapOpts($('navMapCanvas'), {
       sM, zoomInBtn: $('bNavZoomIn'), zoomOutBtn: $('bNavZoomOut'),
       centerBtn: $('bNavRecenter'), viewModeBtn: $('bNavViewMode'), keepBtn: $('bNavKeep')
     }));
   }
-  if (!$('pgMap').hidden) {
-    CUSTOM.drawRaceMap(navMapOpts($('customRaceMap'), {
-      sM, statusEl: $('cmapStatus'), zoomInBtn: $('bCmapIn'), zoomOutBtn: $('bCmapOut'),
-      centerBtn: $('bCmapCenter'), viewModeBtn: $('bCmapMode'), keepBtn: $('bCmapKeep')
-    }));
-  }
+  drawPgMapLive(sM);
 }
 function renderWait(now) {
   const s = NS || {}; let diag;
@@ -2218,6 +2322,7 @@ function renderWait(now) {
   $('aidrow').className = 'aidrow'; $('aidrow').innerHTML = AID.length ? '<span class="drop">💧</span><span class="an">第一個水站：' + AID[0].km + 'K ' + esc(AID[0].name) + '</span>' : '';
   $('alert').className = ''; lastAlertKey = ''; $('gpsNote').textContent = gpsMsg; idleChart();
   if (IS_CUSTOM) renderCustomNav(0, now, false, elapsedSec(), null);
+  else { renderRaceTurnBar(0, now); drawPgMapLive(0); }
 }
 function renderOff(now) {
   if (IS_CUSTOM && offWarnActive) {
@@ -2231,6 +2336,7 @@ function renderOff(now) {
   }
   $('gpsNote').textContent = ''; idleChart();
   if (IS_CUSTOM) { const el = elapsedSec(); renderCustomNav(curS, now, el != null && el >= 0, el, null); }
+  else { renderRaceTurnBar(curS, now); drawPgMapLive(curS); }
 }
 function curPace(now, km) {
   if (mode === 'demo') return planPace(km);
@@ -2280,6 +2386,7 @@ function render() {
     }
   } else { dl.textContent = hasRange() ? '對照目標' : '對照計畫'; db.textContent = '—'; setCls(db, ''); ds.textContent = IS_CUSTOM ? '按「開始定位」立即從 0:00 起跑' : (el != null && el < 0 ? '尚未起跑' : '比賽日 ' + clk(GUN) + ' 自動計時'); }
   if (IS_CUSTOM) renderCustomNav(sM, now, running, el, pace);
+  else { renderRaceTurnBar(sM, now); drawPgMapLive(sM); }
 
   /* ② 區段 */
   const sc = secAt(km), si = SEC.indexOf(sc), g = G(sM);
@@ -2536,12 +2643,43 @@ $('sMsnd').onchange = e => { Metro.snd = S.msnd = e.target.value; pset('msnd', S
 $('sMacc').onchange = e => { Metro.acc = S.macc = Number(e.target.value); pset('macc', S.macc); Metro.syncNative(); syncRaceMetro(); };
 $('bMvib').onclick = () => { Metro.vib = S.mvib = !Metro.vib; pset('mvib', S.mvib ? '1' : '0'); Metro.syncNative(); syncRaceMetro(); };
 syncRaceMetro();
-function toggles() { for (const [id, k] of [['bVib', 'vib'], ['bTts', 'tts'], ['bKmv', 'kmv'], ['bStopv', 'stopv']]) { $(id).textContent = S[k] ? '開' : '關'; $(id).classList.toggle('on', !!S[k]); } syncKeepOn(); }
-for (const [id, k] of [['bVib', 'vib'], ['bTts', 'tts'], ['bKmv', 'kmv'], ['bStopv', 'stopv']]) $(id).onclick = () => { S[k] = !S[k]; pset(k, S[k] ? '1' : '0'); toggles(); if (k === 'vib' && S.vib && !NATIVE) buzz([100]); };
+function toggles() {
+  for (const [id, k] of [['bVib', 'vib'], ['bTts', 'tts'], ['bKmv', 'kmv'], ['bStopv', 'stopv'], ['bTurnv', 'turnv']]) {
+    if (!$(id)) continue;
+    $(id).textContent = S[k] ? '開' : '關';
+    $(id).classList.toggle('on', !!S[k]);
+  }
+  for (const id of ['bNavTts', 'bCmapTts']) {
+    if (!$(id)) continue;
+    $(id).textContent = S.tts ? '🔊' : '🔇';
+    $(id).classList.toggle('muted', !S.tts);
+    $(id).setAttribute('aria-pressed', S.tts ? 'true' : 'false');
+  }
+  syncKeepOn();
+}
+for (const [id, k] of [['bVib', 'vib'], ['bTts', 'tts'], ['bKmv', 'kmv'], ['bStopv', 'stopv'], ['bTurnv', 'turnv']]) {
+  if ($(id)) $(id).onclick = () => { S[k] = !S[k]; pset(k, S[k] ? '1' : '0'); toggles(); if (k === 'vib' && S.vib && !NATIVE) buzz([100]); };
+}
+for (const id of ['bNavTts', 'bCmapTts']) {
+  if ($(id)) $(id).onclick = () => { S.tts = !S.tts; pset('tts', S.tts ? '1' : '0'); toggles(); };
+}
 for (const id of ['bKeep', 'bNavKeep', 'bCmapKeep']) if ($(id)) $(id).onclick = toggleKeepOn;
+if ($('raceTurnBar')) $('raceTurnBar').onclick = () => { mapLayer = 'live'; showPage('pgMap'); };
 toggles();
+/* 即時裝置羅盤：原生走 Android SensorManager → window.onCompass(deg)，網頁走 deviceorientationabsolute 備援 */
+window.onCompass = deg => { if (window.CUSTOM && CUSTOM.setCompassHeading) CUSTOM.setCompassHeading(deg); };
+if (!NATIVE && !SELFTEST && typeof window.addEventListener === 'function') {
+  const onOrient = e => {
+    let h = null;
+    if (typeof e.webkitCompassHeading === 'number' && Number.isFinite(e.webkitCompassHeading)) h = e.webkitCompassHeading;
+    else if (e.absolute && typeof e.alpha === 'number' && Number.isFinite(e.alpha)) h = (360 - e.alpha) % 360;
+    if (h != null && window.CUSTOM && CUSTOM.setCompassHeading) CUSTOM.setCompassHeading(h);
+  };
+  window.addEventListener('deviceorientationabsolute', onOrient, true);
+  window.addEventListener('deviceorientation', onOrient, true);
+}
 $('bTestVib').onclick = () => { if (NATIVE) Android.testVibrate(); else { try { navigator.vibrate([200, 100, 200]); } catch (e) { } } };
-$('bTestTts').onclick = () => { if (NATIVE) Android.testSpeak(); else if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance('語音測試，18公里，比計畫快2分10秒'); u.lang = 'zh-TW'; if (zhVoice) u.voice = zhVoice; speechSynthesis.speak(u); } };
+$('bTestTts').onclick = () => { if (NATIVE) Android.testSpeak(); else if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance('語音測試，前方30公尺右轉，18公里比計畫快2分10秒'); u.lang = 'zh-TW'; if (zhVoice) u.voice = zhVoice; speechSynthesis.speak(u); } };
 if (NATIVE || ('wakeLock' in navigator)) $('rowKeep').hidden = false;
 if (S.keepOn) wake();
 if (NATIVE) { $('bGps').textContent = '開始定位'; Metro.onSync = syncRaceMetro; Metro.pullNative(); if (Android.activeRace() === RID) { mode = 'gps'; gpsMsg = ''; if (S.raceBpm > 0 && !Metro.on) { Metro.start(S.raceBpm); syncRaceMetro(); } } }
@@ -2557,27 +2695,37 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 
 /* ---------- 分頁 ---------- */
 const PAGES = { tPrep: 'pgPrep', tRace: 'pgRace', tPlan: 'pgPlan', tMap: 'pgMap' };
+function applyMapLayer() {
+  const hasStatic = !IS_CUSTOM;
+  if ($('mapLayerBar')) $('mapLayerBar').hidden = !hasStatic;
+  if (hasStatic && !$('mapimg').src) $('mapimg').src = 'races/' + RID + '/map.png';
+  const live = isLiveMapActive() && !!window.CUSTOM;
+  if ($('bMapLive')) $('bMapLive').classList.toggle('on', live);
+  if ($('bMapStatic')) $('bMapStatic').classList.toggle('on', !live);
+  if (live) {
+    $('mapwrap').classList.add('custom');
+    $('mapimg').hidden = true;
+    $('customRaceMap').hidden = false;
+    $('cmapStatus').hidden = false;
+    $('cmapOverlay').hidden = false;
+    if ($('cmapTopLeft')) $('cmapTopLeft').hidden = false;
+    CUSTOM.initRaceMap({ canvas: $('customRaceMap'), statusEl: $('cmapStatus'), zoomInBtn: $('bCmapIn'), zoomOutBtn: $('bCmapOut'), centerBtn: $('bCmapCenter'), viewModeBtn: $('bCmapMode'), keepBtn: $('bCmapKeep') });
+    $('mapNote').textContent = '即時街道導航圖：跑向朝上即時跟著面向旋轉，雙指可縮放與旋轉地圖，點指北針回正北；有網路自動疊加街道圖，離線也能全功能導航。';
+  } else {
+    $('mapwrap').classList.remove('custom');
+    $('mapimg').hidden = false;
+    $('customRaceMap').hidden = true;
+    $('cmapStatus').hidden = true;
+    $('cmapOverlay').hidden = true;
+    if ($('cmapTopLeft')) $('cmapTopLeft').hidden = true;
+    $('mapNote').textContent = '官方離線路線與坡度圖：兩指縮放、單指拖曳、連點兩下復原。';
+  }
+}
+if ($('bMapLive')) $('bMapLive').onclick = () => { mapLayer = 'live'; applyMapLayer(); schedule(); };
+if ($('bMapStatic')) $('bMapStatic').onclick = () => { mapLayer = 'static'; applyMapLayer(); schedule(); };
 function showPage(id) {
   for (const p of ['pgPrep', 'pgRace', 'pgPlan', 'pgMap', 'pgMore', 'pgFinish']) $(p).hidden = p !== id;
-  if (id === 'pgMap') {
-    if (IS_CUSTOM && window.CUSTOM) {
-      $('mapwrap').classList.add('custom');
-      $('mapimg').hidden = true;
-      $('customRaceMap').hidden = false;
-      $('cmapStatus').hidden = false;
-      $('cmapOverlay').hidden = false;
-      if ($('cmapTopLeft')) $('cmapTopLeft').hidden = false;
-      CUSTOM.initRaceMap({ canvas: $('customRaceMap'), statusEl: $('cmapStatus'), zoomInBtn: $('bCmapIn'), zoomOutBtn: $('bCmapOut'), centerBtn: $('bCmapCenter'), viewModeBtn: $('bCmapMode'), keepBtn: $('bCmapKeep') });
-    } else {
-      $('mapwrap').classList.remove('custom');
-      $('mapimg').hidden = false;
-      $('customRaceMap').hidden = true;
-      $('cmapStatus').hidden = true;
-      $('cmapOverlay').hidden = true;
-      if ($('cmapTopLeft')) $('cmapTopLeft').hidden = true;
-      if (!$('mapimg').src) $('mapimg').src = 'races/' + RID + '/map.png';
-    }
-  }
+  if (id === 'pgMap') applyMapLayer();
   for (const t in PAGES) $(t).classList.toggle('on', PAGES[t] === id);
   if (id === 'pgMore') $('tRace').classList.add('on');
   lastDrawS = -1e9; window.scrollTo(0, 0); schedule();
@@ -2613,21 +2761,21 @@ $('tgtLab').textContent = fmtHM(S.target);
 $('tgtLab2').textContent = hasRange() ? fmtHM(S.target) + '–' + fmtHM(S.target2) : fmtHM(S.target);
 $('dlyLab').textContent = S.delay; $('legFloor').hidden = !hasRange(); renderStatic(); renderPlan();
 
-/* ---------- 地圖：兩指縮放、單指拖曳 ---------- */
+/* ---------- 地圖：官方靜態圖兩指縮放、單指拖曳（即時導航圖走 custom.js 手勢引擎） ---------- */
 (function () {
   const w = $('mapwrap'), im = $('mapimg'); let sc = 1, tx = 0, ty = 0, pts = new Map(), pd = 0, pm = null;
   const apply = () => { im.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`; };
   const clamp = () => { const W = w.clientWidth, H = w.clientHeight, iw = im.clientWidth * sc, ih = im.clientHeight * sc; tx = Math.min(0, Math.max(W - iw, tx)); ty = Math.min(0, Math.max(Math.min(0, H - ih), ty)); };
-  w.addEventListener('pointerdown', e => { if (IS_CUSTOM) return; pts.set(e.pointerId, [e.clientX, e.clientY]); w.setPointerCapture(e.pointerId); if (pts.size === 2) { const a = [...pts.values()]; pd = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); pm = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; } });
+  w.addEventListener('pointerdown', e => { if (isLiveMapActive()) return; pts.set(e.pointerId, [e.clientX, e.clientY]); w.setPointerCapture(e.pointerId); if (pts.size === 2) { const a = [...pts.values()]; pd = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); pm = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; } });
   w.addEventListener('pointermove', e => {
-    if (IS_CUSTOM || !pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (isLiveMapActive() || !pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 1) { tx += e.clientX - prev[0]; ty += e.clientY - prev[1]; }
     else if (pts.size === 2) { const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), m = [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2]; const r = w.getBoundingClientRect(), f = Math.max(1, Math.min(5, sc * d / pd)) / sc; tx = (m[0] - r.left) - ((pm[0] - r.left) - tx) * f; ty = (m[1] - r.top) - ((pm[1] - r.top) - ty) * f; sc *= f; pd = d; pm = m; }
     clamp(); apply();
   });
   const up = e => { pts.delete(e.pointerId); };
   w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up);
-  w.addEventListener('dblclick', () => { if (IS_CUSTOM) return; sc = 1; tx = ty = 0; apply(); });
+  w.addEventListener('dblclick', () => { if (isLiveMapActive()) return; sc = 1; tx = ty = 0; apply(); });
   im.addEventListener('load', () => { sc = 1; tx = ty = 0; apply(); });
 })();
 

@@ -38,6 +38,71 @@ final class Route {
     /** 平面座標 (x,y) 到終點的直線距離（公尺），完賽判定用 */
     double distToFinish(double x, double y) { return Math.hypot(x - PX[N - 1], y - PY[N - 1]); }
 
+    /** 路線轉彎點資訊（供 GpsService 提前 30 公尺語音導航，與 custom.js nextTurn 同演算法） */
+    static final class Turn {
+        final String kind;     // left | right | sharp_left | sharp_right | uturn | finish
+        final String dirWord;  // 左轉 | 右轉 | 大左轉 | 大右轉 | 迴轉 | 抵達終點
+        final double turnS;    // 轉彎所在里程 (m)
+        final double endS;     // 同一彎道群組結束里程 (m)
+        final double distM;    // 距目前位置的距離 (m)
+        final double deg;      // 轉向角 (+左 / -右)
+        Turn(String kind, String dirWord, double turnS, double endS, double distM, double deg) {
+            this.kind = kind; this.dirWord = dirWord; this.turnS = turnS; this.endS = endS; this.distM = distM; this.deg = deg;
+        }
+    }
+
+    private double[] ptAt(double s) {
+        double sc = Math.max(0, Math.min(TOTAL, s));
+        double f = sc / STEP;
+        int i = Math.min(N - 2, (int) Math.floor(f));
+        double t = f - i;
+        return new double[]{PX[i] + (PX[i + 1] - PX[i]) * t, PY[i] + (PY[i + 1] - PY[i]) * t};
+    }
+
+    private double vertexDeg(int i, double arm) {
+        double si = i * STEP;
+        if (si < 15 || si > TOTAL - 15) return 0;
+        double sIn = Math.max(0, si - arm), sOut = Math.min(TOTAL, si + arm);
+        if (si - sIn < 10 || sOut - si < 10) return 0;
+        double[] p0 = ptAt(sIn), p1 = ptAt(sOut);
+        double v1x = PX[i] - p0[0], v1y = PY[i] - p0[1];
+        double v2x = p1[0] - PX[i], v2y = p1[1] - PY[i];
+        if (Math.hypot(v1x, v1y) < 2 || Math.hypot(v2x, v2y) < 2) return 0;
+        return Math.toDegrees(Math.atan2(v1x * v2y - v1y * v2x, v1x * v2x + v1y * v2y));
+    }
+
+    /** 找出 sM 前方最近的一個顯著轉彎（>= 30°），沒有則回傳 null */
+    Turn nextTurn(double sM) {
+        if (N < 3 || TOTAL <= 0) return null;
+        double sCur = Math.max(0, Math.min(TOTAL, sM));
+        double arm = Math.max(22, Math.min(40, STEP * 1.1));
+        int startIdx = Math.max(1, (int) Math.ceil((sCur + 4) / STEP));
+        for (int i = startIdx; i <= N - 2; i++) {
+            double d0 = vertexDeg(i, arm);
+            if (Math.abs(d0) < 30) continue;
+            int iPeak = i, iEnd = i;
+            double peakDeg = d0;
+            for (int j = i + 1; j <= N - 2 && (j - i) * STEP <= 55; j++) {
+                double dj = vertexDeg(j, arm);
+                if (Math.abs(dj) >= 22 && dj * d0 > 0) {
+                    iEnd = j;
+                    if (Math.abs(dj) > Math.abs(peakDeg)) { iPeak = j; peakDeg = dj; }
+                } else break;
+            }
+            double turnS = iPeak * STEP;
+            double endS = iEnd * STEP;
+            double distM = Math.max(0, turnS - sCur);
+            if (TOTAL - sCur <= 35 && TOTAL - sCur < distM) return null;
+            double absDeg = Math.abs(peakDeg);
+            String kind, word;
+            if (absDeg >= 135) { kind = "uturn"; word = "迴轉"; }
+            else if (absDeg >= 105) { kind = peakDeg > 0 ? "sharp_left" : "sharp_right"; word = peakDeg > 0 ? "大左轉" : "大右轉"; }
+            else { kind = peakDeg > 0 ? "left" : "right"; word = peakDeg > 0 ? "左轉" : "右轉"; }
+            return new Turn(kind, word, turnS, endS, distM, peakDeg);
+        }
+        return null;
+    }
+
     /**
      * 在路線片段 [i0,i1] 找「離得近、又接近預期里程 sExp」的點；回傳 {距離 m, 路線里程 m}。
      * 折返段（例如京都北山通、丸太町、今出川）去程回程只隔一條馬路，所以用預期里程（w＝每偏離 1 m 加幾分）來分辨。

@@ -356,7 +356,7 @@ const { chromium } = require('playwright');
     const expDiff = {
       'tokyo-marathon': 1.002, 'nyc-marathon-2027': 1.011, 'kyoto-2027': 1.013,
       'sunmoonlake-29k-2026': 1.042, 'yangmingshan-42k-2026': 1.073, 'yangmingshan-21k-2026': 1.081,
-      'tunghai-21k-2027': 1.035, 'tunghai-8k-2027': 1.034, 'tunghai-4k-2027': 1.032
+      'tunghai-21k-2027': 1.043, 'tunghai-8k-2027': 1.042, 'tunghai-4k-2027': 1.042
     };
     for (const r of races) {
       const d = globalThis.PREP.difficulty(r);
@@ -691,7 +691,7 @@ const { chromium } = require('playwright');
         const { p, ctx, errs } = await open('home', w);
         await p.waitForTimeout(200);
         const listTxt = await p.textContent('#customList');
-        if (!listTxt.includes('東海故事盃 4.2K（單圈練習）') || !listTxt.includes('4.20 km')) {
+        if (!listTxt.includes('東海故事盃 4.2K（單圈練習）') || !listTxt.includes('4.19 km')) {
           cErrs.push(`全新 #home(${w}px) 未自動預載東海故事盃 4.2K：${listTxt}`);
         }
         (await overflow(p)).forEach(x => cErrs.push(`首頁範本列(${w}px): ${x}`));
@@ -705,7 +705,7 @@ const { chromium } = require('playwright');
             cErrs.push('刪除預載東海 4.2K 後重新整理不應再自動出現');
           }
           // 測試一鍵範本載入 21K / 8.4K / 4.2K
-          for (const [k, label, dist] of [['21k', '21K（5圈模擬）', '21.00 km'], ['8k', '8.4K（2圈練習）', '8.40 km'], ['4k', '4.2K（單圈練習）', '4.20 km']]) {
+          for (const [k, label, dist] of [['21k', '21K（5圈模擬）', '20.94 km'], ['8k', '8.4K（2圈練習）', '8.37 km'], ['4k', '4.2K（單圈練習）', '4.19 km']]) {
             await p.click(`[data-ctpl="${k}"]`);
             await p.waitForTimeout(100);
             const lt = await p.textContent('#customList');
@@ -716,7 +716,7 @@ const { chromium } = require('playwright');
           await p.waitForTimeout(150);
           await p.click('[data-edtpl="4k"]');
           await p.waitForTimeout(100);
-          if ((await p.textContent('#cEdNodeCount')) !== '57 點' || (await p.textContent('#cEdDist')) !== '4.20 km') {
+          if ((await p.textContent('#cEdNodeCount')) !== '112 點' || (await p.textContent('#cEdDist')) !== '4.19 km') {
             cErrs.push('編輯器一鍵載入東海 4.2K 點數或距離不符：' + (await p.textContent('#cEdNodeCount')) + ' / ' + (await p.textContent('#cEdDist')));
           }
           await p.setViewportSize({ width: 300, height: 844 });
@@ -808,8 +808,8 @@ const { chromium } = require('playwright');
       const res = await p.evaluate(() => window.__selftest);
       crErrs.push(...errs, ...res.errs);
       const elev = res.course && res.course.route && res.course.route.elev || [];
-      if (elev.length < 50 || Math.max(...elev) < 175 || Math.min(...elev) > 125) {
-        crErrs.push(`custom_tunghai_4k(${w}) 應帶真實大肚山海拔 122–181 m，實為 ${Math.min(...elev)}–${Math.max(...elev)}`);
+      if (elev.length < 50 || Math.max(...elev) < 184 || Math.min(...elev) > 126) {
+        crErrs.push(`custom_tunghai_4k(${w}) 應帶真實大肚山海拔 124–188 m，實為 ${Math.min(...elev)}–${Math.max(...elev)}`);
       }
       if (w === 390) fs.writeFileSync(path.join(out, 'course-custom_tunghai_4k.json'), JSON.stringify(res.course));
       for (const t of ['tPrep', 'tRace', 'tPlan', 'tMap']) {
@@ -1052,14 +1052,14 @@ const { chromium } = require('playwright');
       });
       await p.waitForTimeout(150);
 
-      for (const id of ['customNavCockpit', 'navBanner', 'navMapCanvas', 'navDataCard', 'bNavViewMode', 'bNavKeep', 'bNavZoomIn', 'bNavZoomOut']) {
+      for (const id of ['customNavCockpit', 'navBanner', 'navMapCanvas', 'navDataCard', 'navGrade', 'bNavViewMode', 'bNavKeep', 'bNavTts', 'bNavZoomIn', 'bNavZoomOut']) {
         if (!(await p.isVisible('#' + id))) nvErrs.push(`${rid}(${w}/${th}) #${id} 未顯示`);
       }
       for (const hiddenId of ['glanceCard', 'secCard', 'stripCard', 'lmCard', 'timeCard']) {
         if (await p.isVisible('#' + hiddenId)) nvErrs.push(`${rid}(${w}/${th}) 官方卡片 #${hiddenId} 應隱藏`);
       }
       (await overflow(p)).forEach(x => nvErrs.push(`${rid}(${w}/${th}/pgRace) ${x}`));
-      await checkNoOverlap(p, ['bNavViewMode', 'bNavKeep', 'bNavZoomIn', 'bNavZoomOut', 'bNavRecenter'], `${rid}(${w}/${th}/pgRace)`);
+      await checkNoOverlap(p, ['bNavViewMode', 'bNavKeep', 'bNavTts', 'bNavZoomIn', 'bNavZoomOut', 'bNavRecenter'], `${rid}(${w}/${th}/pgRace)`);
       const raceTxt = await p.textContent('#pgRace');
       if (/NaN|undefined/.test(raceTxt)) nvErrs.push(`${rid}(${w}/${th}) #pgRace 出現 NaN/undefined`);
 
@@ -1083,7 +1083,7 @@ const { chromium } = require('playwright');
       await p.mouse.up();
       await p.waitForTimeout(80);
       if (!(await p.isVisible('#bNavRecenter'))) nvErrs.push(`${rid}(${w}) 拖曳地圖後應顯示 #bNavRecenter`);
-      await checkNoOverlap(p, ['bNavViewMode', 'bNavKeep', 'bNavZoomIn', 'bNavZoomOut', 'bNavRecenter'], `${rid}(${w}/${th}/recenter)`);
+      await checkNoOverlap(p, ['bNavViewMode', 'bNavKeep', 'bNavTts', 'bNavZoomIn', 'bNavZoomOut', 'bNavRecenter'], `${rid}(${w}/${th}/recenter)`);
       await p.click('#bNavRecenter');
       await p.waitForTimeout(80);
       if (await p.isVisible('#bNavRecenter')) nvErrs.push(`${rid}(${w}) 點擊 🎯 回我位置後應恢復跟隨並隱藏按鈕`);
@@ -1092,7 +1092,7 @@ const { chromium } = require('playwright');
       await p.click('#tMap');
       await p.waitForTimeout(120);
       (await overflow(p)).forEach(x => nvErrs.push(`${rid}(${w}/${th}/pgMap) ${x}`));
-      await checkNoOverlap(p, ['bCmapMode', 'bCmapKeep', 'bCmapIn', 'bCmapOut', 'bCmapCenter'], `${rid}(${w}/${th}/pgMap)`);
+      await checkNoOverlap(p, ['bCmapMode', 'bCmapKeep', 'bCmapTts', 'bCmapIn', 'bCmapOut', 'bCmapCenter'], `${rid}(${w}/${th}/pgMap)`);
 
       if (extReqs.length) nvErrs.push(`${rid}(${w}/${th}) &selftest 不得發出外部圖磚請求: ${extReqs[0]}`);
       nvErrs.push(...errs);
@@ -1200,8 +1200,111 @@ const { chromium } = require('playwright');
       await ctx.close();
     }
 
-    if (nvErrs.length) { fails++; console.log('❌ v0.20 自訂路線即時導航儀表板：\n   - ' + nvErrs.join('\n   - ')); }
-    else console.log('✅ v0.20 自訂路線即時導航儀表板：nextTurn、三視角切換、拖曳回位、💡 恆亮持久化、GPS 航向與偏離警示全過');
+    // 5. v0.21：官方賽事統一即時互動地圖＋圖層切換、起跑靜止羅盤朝向、resetNorth、轉彎前 30m 語音提醒與一鍵靜音同步
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await ctx.route('https://**/*', route => route.abort());
+      await ctx.addInitScript(() => {
+        let fakeNow = 1700000000000;
+        Date.now = () => fakeNow;
+        window.__advTime = ms => { fakeNow += ms; };
+        window.__v21Said = [];
+        window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+        Object.defineProperty(window, 'speechSynthesis', {
+          value: { getVoices: () => [], speak: u => { window.__v21Said.push(u && u.text ? u.text : String(u)); }, onvoiceschanged: null },
+          configurable: true
+        });
+        let geoCb = null;
+        Object.defineProperty(navigator, 'geolocation', {
+          value: { watchPosition: cb => { geoCb = cb; return 1; }, clearWatch: () => { geoCb = null; }, getCurrentPosition: () => {} },
+          configurable: true
+        });
+        window.__pushGps21 = (lat, lon, acc = 6) => {
+          if (geoCb) geoCb({ coords: { latitude: lat, longitude: lon, accuracy: acc, heading: null, speed: 3.0 } });
+        };
+      });
+      const p = await ctx.newPage(); const errs = [];
+      p.on('pageerror', e => errs.push(String(e)));
+      p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|navigator\.vibrate|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+
+      // 5a. 官方賽事 tunghai-4k-2027：pgMap 預設即時互動地圖＋一鍵切官方圖＋羅盤朝向＋#raceTurnBar
+      await p.goto(page0 + '#race=tunghai-4k-2027');
+      await p.waitForTimeout(200);
+      await p.click('#tMap');
+      await p.waitForTimeout(150);
+      if (!(await p.isVisible('#customRaceMap')) || !(await p.isVisible('#mapLayerBar'))) {
+        nvErrs.push('官方賽事 tunghai-4k-2027 pgMap 應預設顯示統一即時互動地圖與圖層切換列');
+      }
+      await checkNoOverlap(p, ['bCmapMode', 'bCmapKeep', 'bCmapTts', 'bCmapIn', 'bCmapOut', 'bCmapCenter'], 'tunghai-4k-2027(pgMap)');
+      // 模擬靜止起跑時羅盤指向 135° → rotDeg 應旋轉至 -135° (=225°)；resetNorth 應切回正北 0°
+      await p.evaluate(() => window.onCompass(135));
+      await p.waitForTimeout(80);
+      const cst1 = await p.evaluate(() => window.CUSTOM.getNavState(document.getElementById('customRaceMap')));
+      if (cst1.compassDeg == null || Math.abs(cst1.compassDeg - 135) > 2 || Math.abs(((cst1.rotDeg - 225 + 540) % 360) - 180) > 5) {
+        nvErrs.push('靜止羅盤 135° 未驅動地圖旋轉：' + JSON.stringify(cst1));
+      }
+      await p.evaluate(() => window.CUSTOM.resetNorth(document.getElementById('customRaceMap')));
+      await p.waitForTimeout(80);
+      const cst2 = await p.evaluate(() => window.CUSTOM.getNavState(document.getElementById('customRaceMap')));
+      if (cst2.viewMode !== 'north' || Math.abs(cst2.rotDeg) > 1) {
+        nvErrs.push('resetNorth() 未切回正北朝上：' + JSON.stringify(cst2));
+      }
+      await p.evaluate(() => window.CUSTOM.resetNorth(document.getElementById('customRaceMap')));
+      await p.waitForTimeout(80);
+      const cst3 = await p.evaluate(() => window.CUSTOM.getNavState(document.getElementById('customRaceMap')));
+      if (cst3.viewMode !== 'heading') nvErrs.push('正北下再按 resetNorth() 應切回跑向朝上：' + JSON.stringify(cst3));
+      // 切換到官方靜態圖與切回即時導航圖
+      await p.click('#bMapStatic');
+      await p.waitForTimeout(100);
+      if (!(await p.isVisible('#mapimg')) || (await p.isVisible('#customRaceMap'))) {
+        nvErrs.push('點擊官方路線圖後應顯示 #mapimg 並隱藏 #customRaceMap');
+      }
+      await p.click('#bMapLive');
+      await p.waitForTimeout(100);
+      if (!(await p.isVisible('#customRaceMap'))) nvErrs.push('切回即時導航圖失敗');
+
+      // 官方賽道頁手動模式顯示精簡轉彎導引列 #raceTurnBar
+      await p.click('#tRace');
+      await p.click('#bManual');
+      await p.waitForTimeout(100);
+      if (!(await p.isVisible('#raceTurnBar'))) nvErrs.push('官方賽事手動／跑步時應顯示精簡轉彎導引列 #raceTurnBar');
+
+      // 5b. 自訂東海 4.2K：轉彎前 30m 語音提醒（270m 接近 299m 左轉）＋ 一鍵靜音 #bNavTts 同步 #bTts ＋ #bTurnv 開關
+      const p2 = await ctx.newPage();
+      p2.on('pageerror', e => errs.push(String(e)));
+      p2.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|navigator\.vibrate|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await p2.goto(page0 + '#race=custom_tunghai_4k');
+      await p2.waitForTimeout(200);
+      await p2.click('#bPrepGo');
+      await p2.waitForTimeout(120);
+      const pts = await p2.evaluate(() => ({ lat: window.R.route.lat, lon: window.R.route.lon }));
+      // 依序以正常配速（~3 m/s）推送 0m → 120m → 240m → 270m（離 299m 左轉約 29m，應觸發「前方30公尺左轉」）
+      for (const [idx, dtMs] of [[0, 2000], [4, 40000], [8, 40000], [9, 10000]]) {
+        await p2.evaluate(([la, lo, dt]) => { window.__advTime(dt); window.__pushGps21(la, lo, 6); }, [pts.lat[idx], pts.lon[idx], dtMs]);
+        await p2.waitForTimeout(50);
+      }
+      const said21 = await p2.evaluate(() => window.__v21Said.slice());
+      if (!said21.some(t => /前方(30公尺|即將).*左轉/.test(t))) {
+        nvErrs.push('轉彎前 30m 未觸發左轉語音提醒：' + JSON.stringify(said21));
+      }
+      // 一鍵靜音按鈕 #bNavTts ↔ #bTts 同步，且 #bTurnv 預設為開並可切換
+      if ((await p2.textContent('#bNavTts')) !== '🔊') nvErrs.push('初始 #bNavTts 應為 🔊');
+      await p2.click('#bNavTts');
+      await p2.waitForTimeout(60);
+      if ((await p2.textContent('#bNavTts')) !== '🔇') nvErrs.push('點擊靜音後 #bNavTts 應為 🔇');
+      await p2.click('#bMore');
+      await p2.waitForTimeout(80);
+      if ((await p2.textContent('#bTts')) !== '關') nvErrs.push('#bNavTts 靜音後 #bTts 未同步為關');
+      if ((await p2.textContent('#bTurnv')) !== '開') nvErrs.push('#bTurnv 預設應為開');
+      await p2.click('#bTurnv');
+      if ((await p2.textContent('#bTurnv')) !== '關') nvErrs.push('點擊 #bTurnv 未切為關');
+
+      nvErrs.push(...errs);
+      await ctx.close();
+    }
+
+    if (nvErrs.length) { fails++; console.log('❌ v0.20–0.21 統一導航地圖、羅盤旋轉與 30m 轉彎語音：\n   - ' + nvErrs.join('\n   - ')); }
+    else console.log('✅ v0.20–0.21 統一導航地圖、羅盤旋轉、30m 轉彎語音、官方圖層切換與第一性原理介面全過');
   }
   await browser.close();
   if (fails) { console.log(`\n${fails} 項沒過，不發佈。`); process.exit(1); }
