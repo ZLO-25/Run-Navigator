@@ -1278,10 +1278,10 @@ const { chromium } = require('playwright');
       await p2.click('#bPrepGo');
       await p2.waitForTimeout(120);
       const pts = await p2.evaluate(() => ({ lat: window.R.route.lat, lon: window.R.route.lon }));
-      // 依序推送 0m → 120m → 240m → 270m（離 299m 左轉約 29m，應觸發「前方30公尺左轉」）
-      for (const idx of [0, 4, 8, 9]) {
-        await p2.evaluate(([la, lo]) => { window.__advTime(8000); window.__pushGps21(la, lo, 6); }, [pts.lat[idx], pts.lon[idx]]);
-        await p2.waitForTimeout(40);
+      // 依序以正常配速（~3 m/s）推送 0m → 120m → 240m → 270m（離 299m 左轉約 29m，應觸發「前方30公尺左轉」）
+      for (const [idx, dtMs] of [[0, 2000], [4, 40000], [8, 40000], [9, 10000]]) {
+        await p2.evaluate(([la, lo, dt]) => { window.__advTime(dt); window.__pushGps21(la, lo, 6); }, [pts.lat[idx], pts.lon[idx], dtMs]);
+        await p2.waitForTimeout(50);
       }
       const said21 = await p2.evaluate(() => window.__v21Said.slice());
       if (!said21.some(t => /前方(30公尺|即將).*左轉/.test(t))) {

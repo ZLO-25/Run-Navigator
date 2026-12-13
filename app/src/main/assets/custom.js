@@ -1645,13 +1645,15 @@
 
     // 指向角：GPS 移動航向優先 → 靜止／起跑前優先使用手機即時羅盤 → 退回前方路線切線
     const compassFresh = liveCompassDeg != null && (Date.now() - liveCompassTs < 8000);
-    const targetHeading = (mode === 'gps' && bearing != null && bearing >= 0)
+    const useGpsBearing = mode === 'gps' && bearing != null && bearing >= 0;
+    const useCompass = !useGpsBearing && (mode === 'gps' || mode === 'idle') && compassFresh;
+    const targetHeading = useGpsBearing
       ? bearing
-      : ((mode === 'gps' || mode === 'idle') && compassFresh)
+      : useCompass
         ? liveCompassDeg
         : routeForwardDeg(PX, PY, TOTAL, sClamped);
 
-    if (st.headingDeg == null || mode === 'demo' || mode === 'manual' || Math.abs(sClamped - st.lastSM) > 80) {
+    if (st.headingDeg == null || useCompass || mode === 'demo' || mode === 'manual' || Math.abs(sClamped - st.lastSM) > 80) {
       st.headingDeg = targetHeading;
     } else if (st.follow && !st.manualRotActive) {
       const diff = ((targetHeading - st.headingDeg + 540) % 360) - 180;
