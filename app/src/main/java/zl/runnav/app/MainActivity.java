@@ -162,6 +162,20 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void stop() { MetroService.stop(MainActivity.this); GpsService.stop(MainActivity.this); }
         @JavascriptInterface public boolean isRunning() { return GpsService.running; }
+        /** 回傳目前安裝 APK 的真實版本號、Build 編號與套件類型（正式版／測試版） */
+        @JavascriptInterface public String appVersion() {
+            try {
+                android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                long code = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+                String pkg = getPackageName();
+                return new JSONObject()
+                    .put("versionName", pi.versionName == null ? "" : pi.versionName)
+                    .put("versionCode", code)
+                    .put("packageName", pkg)
+                    .put("debug", pkg.endsWith(".debug"))
+                    .toString();
+            } catch (Exception e) { return "{}"; }
+        }
         /** 正在定位的是哪一場（沒有就是空字串） */
         @JavascriptInterface public String activeRace() { return GpsService.running ? sp.getString("active", "") : ""; }
         @JavascriptInterface public String getPrefs(String id) {

@@ -7,8 +7,8 @@ android {
         applicationId 'zl.runnav.app'   // 跟舊的京都、日月潭 App 不同，三支可以並存
         minSdk 29          // Android 10+；Pixel 7 / 8 Pro 都遠高於此
         targetSdk 34
-        versionCode 21
-        versionName '0.21'   // 東海馬拉松 OSM 真實路線與坡度校正、全地圖統一 Google Maps 羅盤旋轉手勢、轉彎前 30m 語音導航與第一性原理介面重設計
+        versionCode 22
+        versionName '0.22'   // 正式軟體發佈規範：CHANGELOG.md 單一來源、GitHub Releases 自動發佈說明與 App 內建版本＆更新日誌頁面
     }
     signingConfigs {
         release {

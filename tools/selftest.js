@@ -229,6 +229,32 @@ const { chromium } = require('playwright');
     await p.screenshot({ path: path.join(out, 'metro.png'), fullPage: true });
     await ctx.close();
   }
+  // 正式發佈版本與更新紀錄頁（#changelog：首頁版本徽章、300px 窄螢幕無溢位、完整歷史版本）
+  {
+    const errs = [];
+    for (const w of [300, 390]) {
+      const { p, ctx, errs: pe } = await open('changelog&selftest', w);
+      await p.waitForTimeout(180);
+      (await overflow(p)).forEach(x => errs.push(`changelog(${w}px): ${x}`));
+      const verTxt = await p.textContent('#clCurVer');
+      const pgTxt = await p.textContent('#pgChangelog');
+      const expVer = await p.evaluate(() => 'v' + (window.APP_RELEASE && window.APP_RELEASE.version || ''));
+      if (verTxt !== expVer) errs.push(`changelog(${w}px) 版本號不符：${verTxt} != ${expVer}`);
+      if (!pgTxt.includes('v0.21') || !pgTxt.includes('東海故事盃')) errs.push(`changelog(${w}px) 未呈現歷史版本更新內容`);
+      if (w === 390) await p.screenshot({ path: path.join(out, 'changelog.png'), fullPage: true });
+      errs.push(...pe);
+      await ctx.close();
+    }
+    const hv = await open('home&selftest', 300);
+    await hv.p.waitForTimeout(180);
+    const pillTxt = await hv.p.textContent('#bHomeVer');
+    if (!/^v\d+\.\d+/.test(pillTxt || '')) errs.push('首頁版本徽章 #bHomeVer 異常：' + pillTxt);
+    (await overflow(hv.p)).forEach(x => errs.push(`home-ver(300px): ${x}`));
+    errs.push(...hv.errs);
+    await hv.ctx.close();
+    if (errs.length) { fails++; console.log('❌ 版本與更新紀錄頁：' + errs.join('；')); }
+    else console.log('✅ 版本與更新紀錄頁：首頁版本徽章、#changelog 內容與 300 px 窄螢幕檢查通過');
+  }
   for (const r of races) {
     // 窄螢幕：示範跑全程，每 0.2 秒量一次，最後每個分頁再量一次
     {

@@ -19,8 +19,10 @@ jobs:
       - uses: actions/checkout@v4
 
       # ---------- 發版保護 ----------
-      - name: ① 賽事包檢查（races.js 必須是最新）
-        run: python3 tools/build_races.py --check
+      - name: ① 賽事包與更新日誌檢查（races.js / changelog.js 必須是最新）
+        run: |
+          python3 tools/build_races.py --check
+          python3 tools/build_changelog.py --check
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - name: 安裝無頭瀏覽器
@@ -78,11 +80,14 @@ jobs:
           echo "::add-mask::$(cat ~/signing/pass.txt)"
           echo "KEYSTORE_PATH=$HOME/signing/release.keystore" >> "$GITHUB_ENV"
           echo "KEYSTORE_PASS=$(cat ~/signing/pass.txt)" >> "$GITHUB_ENV"
-      - name: ④ main：編正式版 APK
+      - name: ④ main：編正式版 APK 與發佈說明
         if: github.event_name != 'pull_request'
         run: |
           gradle assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk "RunNavigator-v${VER}.apk"
+          mkdir -p build
+          SHA256=$(sha256sum "RunNavigator-v${VER}.apk" | awk '{print $1}')
+          python3 tools/build_changelog.py --notes "${VER}" --apk-name "RunNavigator-v${VER}.apk" --sha256 "$SHA256" > build/release-notes.md
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with: { name: "RunNavigator-v${{ env.VER }}", path: "RunNavigator-v${{ env.VER }}.apk" }
@@ -92,6 +97,7 @@ jobs:
         with:
           tag_name: v${{ env.VER }}
           name: Run Navigator v${{ env.VER }}
+          body_path: build/release-notes.md
           files: RunNavigator-v${{ env.VER }}.apk
       - name: 更新「最新版」
         if: github.event_name != 'pull_request'
@@ -99,6 +105,7 @@ jobs:
         with:
           tag_name: latest
           name: Run Navigator 最新版（v${{ env.VER }}）
+          body_path: build/release-notes.md
           files: RunNavigator-v${{ env.VER }}.apk
       - name: 「最新版」只留目前這一個 APK
         if: github.event_name != 'pull_request'

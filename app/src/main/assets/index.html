@@ -361,6 +361,34 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
 #timerCard.compact{padding:8px 12px;border-color:color-mix(in srgb,var(--line) 65%,transparent)}
 #timerCard.compact #tLine{font-size:14px;color:var(--sub)}
 #timerCard.compact #bFix{min-height:34px;padding:4px 10px;font-size:13px}
+/* ---------- 版本徽章與 App 內建「版本與更新紀錄」頁面（#changelog） ---------- */
+.hbrand-wrap{display:flex;align-items:center;gap:6px;min-width:0}
+.ver-pill{min-height:26px;padding:2px 8px;font-size:11.5px;font-weight:800;border-radius:99px;background:color-mix(in srgb,var(--ok) 15%,var(--btn));border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));color:var(--ok);white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.2}
+.ver-row{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;min-height:48px}
+.ver-row-left{min-width:0;display:flex;flex-direction:column;gap:1px}
+.ver-row-title{font-size:15px;font-weight:800;color:var(--fg);font-variant-numeric:tabular-nums}
+.ver-row-sub{font-size:12.5px;color:var(--sub);overflow-wrap:anywhere}
+.ver-row-go{flex:none;font-size:13px;font-weight:800;color:var(--ok);white-space:nowrap}
+.cl-hero{display:flex;flex-direction:column;gap:10px;border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.cl-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.cl-ver{font-size:clamp(30px,9vw,40px);font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.cl-meta{font-size:13px;color:var(--sub);margin-top:4px;font-variant-numeric:tabular-nums}
+.cl-card{display:flex;flex-direction:column;gap:8px}
+.cl-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cl-vtag{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.cl-date{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;margin-left:auto}
+.cl-sec{display:flex;flex-direction:column;gap:5px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
+.cl-sec:first-of-type{border-top:none;padding-top:0}
+.cl-badge{display:inline-flex;align-items:center;align-self:flex-start;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:99px;line-height:1.2}
+.cl-badge.add{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent)}
+.cl-badge.fix{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
+.cl-badge.opt{background:color-mix(in srgb,var(--aid) 18%,transparent);color:var(--aid);border:1px solid color-mix(in srgb,var(--aid) 45%,transparent)}
+.cl-list{margin:0;padding-left:18px;font-size:14.5px;line-height:1.45;color:var(--sub)}
+.cl-list li{margin:3px 0;overflow-wrap:anywhere}
+.cl-list b{color:var(--fg)}
+.cl-link{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:800;font-size:15px;min-height:44px;border-radius:10px;background:var(--btn);border:1px solid var(--line);color:var(--fg);padding:8px 12px}
+details.cl-old>summary{font-size:15px;padding:10px 13px}
+details.cl-old>div{padding:0 13px 12px}
 @media (prefers-reduced-motion:no-preference){#alert.show{animation:pop .25s ease-out}}
 @keyframes pop{from{transform:scale(.97);opacity:.6}to{transform:none;opacity:1}}
 </style>
@@ -369,7 +397,7 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
 <main>
  <!-- 首頁：日常訓練置頂＋高鑑別度賽事卡片（MVP 畫面 1） -->
  <div class="page" id="pgHome" hidden>
-  <div class="hhead"><span class="brand">RUN NAVIGATOR</span><span class="note" id="homeDate"></span></div>
+  <div class="hhead"><div class="hbrand-wrap"><span class="brand">RUN NAVIGATOR</span><button type="button" class="ver-pill" id="bHomeVer" aria-label="查看版本與更新紀錄">v—</button></div><span class="note" id="homeDate"></span></div>
   <h1 class="htitle">今天練跑或備賽？</h1>
   <div class="hsec"><span>🏃 日常訓練（最常用）</span><span>一鍵開跑</span></div>
   <section class="mcard">
@@ -409,11 +437,18 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
    <div class="pcard" style="--rc:var(--aid)"><div class="rhead"><div class="ricon" id="icoFreeRun"></div><b style="font-size:17px">自由跑</b></div><span class="note">不用路線，報距離與配速</span><span class="pill">即將推出</span></div>
    <div class="pcard dashed" style="--rc:var(--plan)"><div class="rhead"><div class="ricon" id="icoImport"></div><b style="font-size:17px">匯入路線</b></div><span class="note">My Maps KML、GPX</span><span class="pill">即將推出</span></div>
   </div>
-  <div class="note" style="text-align:center;margin-top:4px">匯入賽事包（GPX＋賽事設定檔）也會在之後的版本加入。</div>
+  <button type="button" class="ver-row" id="bHomeChangelog">
+   <span class="ver-row-left">
+    <span class="ver-row-title" id="homeVerTitle">Run Navigator</span>
+    <span class="ver-row-sub" id="homeVerSub">查看版本更新紀錄與發佈說明</span>
+   </span>
+   <span class="ver-row-go">更新日誌 ›</span>
+  </button>
  </div>
 
  <div id="topbar" hidden><button class="back" id="bBack">‹ 賽事清單</button><span id="topName"></span></div>
  <div class="page" id="pgCustom" hidden></div>
+ <div class="page" id="pgChangelog" hidden></div>
 
  <!-- 練習模式：可設定的跑步節拍器 -->
  <div class="page" id="pgMetro" hidden>
@@ -794,6 +829,16 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
           <li>GPS 抓不到：按「手動」，點最近看到的地標即可對位。</li>
         </ul>
       </div>
+      <div>
+        <h2>關於與版本更新</h2>
+        <button type="button" class="ver-row" id="bMoreChangelog">
+          <span class="ver-row-left">
+            <span class="ver-row-title" id="moreVerTitle">Run Navigator</span>
+            <span class="ver-row-sub" id="moreVerSub">查看各版本更新內容與發佈說明</span>
+          </span>
+          <span class="ver-row-go">更新日誌 ›</span>
+        </button>
+      </div>
     </div>
   </details>
  </div>
@@ -803,6 +848,7 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
 <script src="races.js"></script>
 <script src="prep.js"></script>
 <script src="custom.js"></script>
+<script src="changelog.js"></script>
 <script>
 "use strict";
 /* ================= 開機：先出現賽事清單，選了哪一場才載入那一場 =================
@@ -1173,9 +1219,91 @@ function raceProfile(r) {
   return { km, limitMin, grp, cats, sel, allCats, st, icon, distBadge, distCat, region, gain, terr, svg };
 }
 
+function getAppVersionInfo() {
+  const rel = window.APP_RELEASE || {};
+  let version = rel.version || '0.0';
+  let build = rel.versionCode || 0;
+  let channel = NATIVE ? '正式版 APK' : '網頁版';
+  let debug = false;
+  if (NATIVE && window.Android && Android.appVersion) {
+    try {
+      const nv = JSON.parse(Android.appVersion() || '{}');
+      if (nv.versionName) version = nv.versionName;
+      if (nv.versionCode) build = nv.versionCode;
+      debug = !!nv.debug || /-test$/i.test(version);
+      channel = debug ? '測試版 APK' : '正式版 APK';
+    } catch (e) { }
+  }
+  const cleanVer = String(version).replace(/^v/i, '');
+  return {
+    version: cleanVer,
+    display: 'v' + cleanVer,
+    build,
+    channel,
+    debug,
+    date: rel.date || '',
+    releasesUrl: rel.releasesUrl || 'https://github.com/ZLO-25/Run-Navigator/releases',
+    releases: Array.isArray(rel.releases) ? rel.releases : []
+  };
+}
+function goChangelog() { if (window.R) Metro.stop(); location.hash = 'changelog' + (SELFTEST ? '&selftest' : ''); location.reload(); }
+function renderReleaseSections(sections) {
+  return (sections || []).map(sec => {
+    const cls = sec.type === '新增' ? 'add' : sec.type === '修正' ? 'fix' : 'opt';
+    const items = (sec.items || []).map(it => `<li>${rich(it).replace(/`([^`]+)`/g, '<code>$1</code>')}</li>`).join('');
+    return `<div class="cl-sec"><span class="cl-badge ${cls}">${esc(sec.type)}</span><ul class="cl-list">${items}</ul></div>`;
+  }).join('');
+}
+function renderChangelogPage() {
+  const P0 = racePrefs(((window.RACES || [])[0] || {}).id || '_');
+  if (P0.theme) document.documentElement.setAttribute('data-theme', P0.theme);
+  const info = getAppVersionInfo();
+  document.title = '版本與更新紀錄｜Run Navigator';
+  $('topbar').hidden = false;
+  $('topName').textContent = '版本與更新紀錄';
+  $('bBack').onclick = () => goRace(null);
+  const pg = $('pgChangelog');
+  pg.hidden = false;
+  const rels = info.releases;
+  const latestHtml = rels.slice(0, 2).map((r, idx) => `
+    <section class="card cl-card">
+      <div class="cl-head">
+        <span class="cl-vtag">v${esc(r.version)}</span>
+        ${idx === 0 ? '<span class="pill ok">最新發佈</span>' : ''}
+        <span class="cl-date">${esc(r.date)}</span>
+      </div>
+      ${renderReleaseSections(r.sections)}
+    </section>
+  `).join('');
+  const olderHtml = rels.slice(2).map(r => `
+    <details class="card cl-old">
+      <summary><span><b>v${esc(r.version)}</b> <span class="note">· ${esc(r.date)}</span></span></summary>
+      <div class="cl-card">${renderReleaseSections(r.sections)}</div>
+    </details>
+  `).join('');
+  pg.innerHTML = `
+    <section class="card cl-hero">
+      <div class="cl-hero-top">
+        <div>
+          <div class="lab">目前安裝版本</div>
+          <div class="cl-ver" id="clCurVer">${esc(info.display)}</div>
+          <div class="cl-meta">${info.build ? 'Build ' + esc(info.build) + ' · ' : ''}${esc(info.channel)}${info.date ? ' · ' + esc(info.date) : ''}</div>
+        </div>
+        <span class="pill ${info.debug ? 'live' : 'ok'}">${esc(info.channel)}</span>
+      </div>
+      <a class="cl-link" href="${esc(info.releasesUrl)}" target="_blank" rel="noopener">📦 前往 GitHub Releases 檢查最新版本 ↗</a>
+      <div class="note">本頁更新紀錄已內建於 App 中，無網路時也能離線查閱完整歷程。</div>
+    </section>
+    <div class="hsec"><span>近期更新內容</span><span>共 ${rels.length} 個正式版本</span></div>
+    ${latestHtml}
+    ${olderHtml ? '<div class="hsec"><span>歷史版本紀錄</span><span>點擊展開</span></div>' + olderHtml : ''}
+  `;
+}
+
 window.R = null;
 (function boot() {
   if (Q.has('metro')) { renderMetroPage(); return; }
+  if (Q.has('changelog')) { renderChangelogPage(); return; }
   if (Q.has('custom') && window.CUSTOM) { CUSTOM.renderEditor(Q.get('custom')); return; }
   let id = Q.get('race');
   if (!id && !Q.has('home')) id = activeRace();
@@ -1183,8 +1311,8 @@ window.R = null;
   if (!window.R) renderHome();
 })();
 
-/* Android 返回鍵：賽事頁／節拍器／自訂路線編輯 → 回清單 */
-window.onBack = () => { if (window.R || Q.has('metro') || Q.has('custom')) { goRace(null); return true; } return false; };
+/* Android 返回鍵：賽事頁／節拍器／自訂路線編輯／版本紀錄 → 回清單 */
+window.onBack = () => { if (window.R || Q.has('metro') || Q.has('custom') || Q.has('changelog')) { goRace(null); return true; } return false; };
 
 function renderHome() {
   if (!SELFTEST) harvestAllPbs();
@@ -1194,6 +1322,11 @@ function renderHome() {
   Metro.onSync = syncHomeMetro;
   Metro.pullNative();
   $('pgHome').hidden = false;
+  const vInfo = getAppVersionInfo();
+  if ($('bHomeVer')) { $('bHomeVer').textContent = vInfo.display; $('bHomeVer').onclick = goChangelog; }
+  if ($('homeVerTitle')) $('homeVerTitle').textContent = '目前版本 ' + vInfo.display + (vInfo.build ? ' (Build ' + vInfo.build + ')' : '');
+  if ($('homeVerSub')) $('homeVerSub').textContent = vInfo.channel + (vInfo.date ? ' · ' + vInfo.date + ' 發佈' : '') + ' · 查看各版更新了什麼';
+  if ($('bHomeChangelog')) $('bHomeChangelog').onclick = goChangelog;
   $('homeMetroIcon').innerHTML = ITEM_ICONS.metro;
   $('icoFreeRun').innerHTML = ITEM_ICONS.freerun;
   $('icoImport').innerHTML = ITEM_ICONS.import;
@@ -2665,6 +2798,12 @@ for (const id of ['bNavTts', 'bCmapTts']) {
 }
 for (const id of ['bKeep', 'bNavKeep', 'bCmapKeep']) if ($(id)) $(id).onclick = toggleKeepOn;
 if ($('raceTurnBar')) $('raceTurnBar').onclick = () => { mapLayer = 'live'; showPage('pgMap'); };
+if ($('bMoreChangelog')) {
+  const vi = getAppVersionInfo();
+  $('moreVerTitle').textContent = '目前版本 ' + vi.display + (vi.build ? ' (Build ' + vi.build + ')' : '');
+  $('moreVerSub').textContent = vi.channel + (vi.date ? ' · ' + vi.date + ' 發佈' : '') + ' · 點此看各版更新紀錄';
+  $('bMoreChangelog').onclick = goChangelog;
+}
 toggles();
 /* 即時裝置羅盤：原生走 Android SensorManager → window.onCompass(deg)，網頁走 deviceorientationabsolute 備援 */
 window.onCompass = deg => { if (window.CUSTOM && CUSTOM.setCompassHeading) CUSTOM.setCompassHeading(deg); };

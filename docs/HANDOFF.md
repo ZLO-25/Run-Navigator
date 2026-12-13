@@ -195,6 +195,7 @@ PR #6 另有獨立的 "store"（網頁 rn_tlog、rn_tgoal）：訓練紀錄與�
 | v0.19 | 19 | 12/07 | 2027 東海大學故事盃馬拉松：首頁統一 11 場賽事、共 25 個獨立賽事包（新增 `tunghai-21k-2027`／`tunghai-8k-2027`／`tunghai-4k-2027` 與 `tools/maps/tunghai.py` 校園賽道 `map.png`）、路思義教堂 SVG 圖示、自動預載東海 4.2K 自訂練習路線（`cseed = 'tunghai_v1'`）＋一鍵載入 4.2K／8.4K／21K 練習範本（含大肚山實測海拔） | PR #18 |
 | v0.20 | 20 | 12/07 | 自訂練習路線「導航＋數據合一」即時街道地圖儀表板（`custom.js` 共用 OSM 圖磚快取與自動離線切換、`CUSTOM.nextTurn` 轉彎偵測、跑向朝上／北朝上／全圖三模式、前方 300m 高亮與箭頭、GPS 精度圈／航向錐／偏離返回虛線、`GpsService.java` 航向角 `bearing`、`#customNavCockpit` 單屏導航儀表板與一鍵 `💡 恆亮`） | PR #19 |
 | v0.21 | 21 | 12/13 | 東海馬拉松 OSM 真實校道與 124–188m 實測坡度全面校正（30m 高密點位重採樣、`cseed = 'tunghai_v2'` 自動升級舊範本）；全地圖統一 Google Maps 風格導航（起跑靜止即時羅盤朝向 `SensorManager`→`onCompass`、雙指旋轉與點指北針回正北、官方賽事 `pgMap` 預設即時導航並可一鍵切官方圖）；轉彎前 30 公尺語音與方向震動提醒（`Route.nextTurn`＋`GpsService`＋Web 同步、`turnv` 開關與一鍵靜音）；第一性原理跑步介面重設計（高對比實色轉彎橫幅、去冗餘三指標 HUD＋即時坡度、官方賽事精簡轉彎導引列） | PR #20 |
+| v0.22 | 22 | 12/13 | 正式軟體發佈與版本日誌機制：`CHANGELOG.md`（Keep a Changelog）單一來源＋`tools/build_changelog.py` 自動編譯離線 `changelog.js` 與驗證版本一致；GitHub Releases 自動附上該版正式 Release Notes 與 APK SHA-256 校驗碼；App 內建「版本與更新紀錄」頁面（`#changelog`，首頁頂部／底部版本徽章與設定頁皆可一鍵進入，`MainActivity.appVersion()` 讀取真實 APK 版本與 Build 編號） | main |
 
 接下來的三件事建議用 v0.9、v0.10、v0.11（versionCode 9、10、11），把 0.8 留給 PR #6。`versionCode` 在 `main` 上必須一直變大；哪個 PR 比較晚合併，就由它在合併前改成比 `main` 大的號碼。
 
