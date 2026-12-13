@@ -9,23 +9,36 @@
     { id: 'sml', name: '日月潭向山', lat: 23.8515, lon: 120.9022, z: 14 }
   ];
 
-  // 2027 東海大學故事盃 1 圈 4.20K 路線（57 點，含大肚山東坡實測海拔 m）
+  // 2027 東海大學故事盃 1 圈 4.19K 實測道路中心線（112 點 OSM 實測路網＋Copernicus DEM 實跑校準海拔 124–188 m）
   const TUNGHAI_4200_1LAP = [
-    [24.179473, 120.609859, 134.6], [24.179564, 120.608781, 138.9], [24.179737, 120.607725, 143.3], [24.179454, 120.607115, 145.8],
-    [24.178694, 120.607220, 145.0], [24.177707, 120.607434, 143.0], [24.176884, 120.607697, 140.2], [24.176597, 120.607694, 139.6],
-    [24.175819, 120.607461, 139.2], [24.175042, 120.607183, 140.4], [24.174347, 120.606862, 142.7], [24.174661, 120.606033, 145.8],
-    [24.174955, 120.605225, 149.1], [24.175495, 120.604489, 152.3], [24.176034, 120.603841, 155.8], [24.176264, 120.603304, 158.9],
-    [24.176435, 120.602405, 163.7], [24.176748, 120.601824, 167.5], [24.176920, 120.600881, 172.9], [24.177154, 120.599849, 179.1],
-    [24.177341, 120.599581, 180.9], [24.177586, 120.599740, 180.5], [24.178097, 120.599948, 180.1], [24.178670, 120.600156, 179.5],
-    [24.179202, 120.600364, 178.7], [24.178930, 120.600991, 175.2], [24.178576, 120.601708, 171.1], [24.178262, 120.602379, 167.4],
-    [24.177989, 120.603232, 162.8], [24.177692, 120.604218, 157.5], [24.177459, 120.605273, 152.1], [24.178175, 120.605482, 152.2],
-    [24.178748, 120.605690, 151.8], [24.179075, 120.605851, 151.2], [24.179072, 120.606256, 149.4], [24.179232, 120.606663, 147.7],
-    [24.179515, 120.607115, 145.8], [24.179819, 120.607703, 143.4], [24.179687, 120.608782, 138.9], [24.179534, 120.609860, 134.6],
-    [24.179424, 120.610804, 131.0], [24.179335, 120.611612, 128.0], [24.179392, 120.612221, 125.9], [24.179593, 120.612718, 124.3],
-    [24.179918, 120.613081, 123.2], [24.180429, 120.613355, 122.5], [24.179629, 120.613280, 122.4], [24.178932, 120.613206, 122.4],
-    [24.178522, 120.613112, 122.5], [24.178217, 120.612884, 123.0], [24.178076, 120.612477, 124.2], [24.178081, 120.611960, 126.0],
-    [24.178168, 120.611241, 128.6], [24.178258, 120.610343, 132.0], [24.178324, 120.609736, 134.4], [24.178919, 120.609809, 134.5],
-    [24.179473, 120.609859, 134.6]
+    [24.179889, 120.609685, 134.0], [24.179968, 120.609175, 136.1], [24.180029, 120.608778, 138.3], [24.180089, 120.608380, 140.8],
+    [24.180150, 120.607983, 143.3], [24.180184, 120.607535, 145.3], [24.179999, 120.607073, 145.9], [24.179862, 120.606897, 145.9],
+    [24.179751, 120.606902, 145.9], [24.179631, 120.606939, 145.8], [24.179156, 120.607012, 145.5], [24.178682, 120.607086, 145.1],
+    [24.178207, 120.607160, 144.8], [24.177920, 120.607304, 144.3], [24.177570, 120.607428, 143.4], [24.177221, 120.607553, 142.6],
+    [24.177146, 120.607550, 142.5], [24.176799, 120.607416, 142.3], [24.176453, 120.607282, 142.0], [24.176106, 120.607148, 141.1],
+    [24.175861, 120.607077, 140.4], [24.175743, 120.607068, 140.0], [24.175704, 120.607036, 139.9], [24.175247, 120.606871, 138.9],
+    [24.175147, 120.606874, 138.8], [24.174750, 120.606704, 139.6], [24.174845, 120.606398, 141.1], [24.175013, 120.606030, 143.7],
+    [24.175165, 120.605578, 146.3], [24.175317, 120.605127, 147.9], [24.175376, 120.605034, 148.3], [24.175638, 120.604824, 149.9],
+    [24.176056, 120.604323, 154.9], [24.176266, 120.604032, 156.7], [24.176476, 120.603741, 158.5], [24.176629, 120.603415, 161.3],
+    [24.176734, 120.602922, 165.1], [24.176741, 120.602712, 166.1], [24.176711, 120.602679, 166.3], [24.176718, 120.602608, 166.5],
+    [24.176876, 120.601958, 168.8], [24.177127, 120.601619, 170.1], [24.177203, 120.601356, 170.9], [24.177264, 120.600943, 173.2],
+    [24.177326, 120.600531, 177.2], [24.177383, 120.600369, 179.3], [24.177470, 120.599962, 183.8], [24.177510, 120.599660, 185.9],
+    [24.177560, 120.599580, 186.4], [24.177666, 120.599548, 186.8], [24.177711, 120.599614, 187.1], [24.177995, 120.599768, 187.5],
+    [24.178279, 120.599921, 187.4], [24.178694, 120.600061, 186.6], [24.179109, 120.600201, 185.5], [24.179525, 120.600340, 184.2],
+    [24.179498, 120.600387, 184.0], [24.179212, 120.600913, 181.1], [24.179171, 120.601053, 180.3], [24.179012, 120.601290, 178.5],
+    [24.178800, 120.601750, 174.9], [24.178557, 120.602200, 172.3], [24.178436, 120.602618, 171.0], [24.178316, 120.603036, 169.6],
+    [24.178195, 120.603454, 167.7], [24.178096, 120.603884, 165.5], [24.177997, 120.604314, 162.9], [24.177898, 120.604744, 159.9],
+    [24.177799, 120.605174, 157.0], [24.178123, 120.605241, 155.5], [24.178446, 120.605308, 154.6], [24.178783, 120.605435, 154.1],
+    [24.179120, 120.605562, 153.7], [24.179458, 120.605689, 152.9], [24.179395, 120.606154, 151.0], [24.179573, 120.606528, 148.9],
+    [24.179751, 120.606902, 147.3], [24.179862, 120.606897, 147.0], [24.179999, 120.607073, 146.5], [24.180184, 120.607535, 145.4],
+    [24.180150, 120.607983, 143.5], [24.180085, 120.608408, 140.8], [24.180019, 120.608834, 137.8], [24.179954, 120.609259, 134.8],
+    [24.179889, 120.609685, 131.7], [24.179852, 120.610048, 129.2], [24.179816, 120.610411, 127.6], [24.179780, 120.610774, 126.9],
+    [24.179772, 120.611065, 126.4], [24.179780, 120.611298, 126.2], [24.179905, 120.611840, 125.5], [24.180163, 120.612296, 125.0],
+    [24.180349, 120.612506, 124.9], [24.180507, 120.612673, 124.8], [24.180927, 120.612957, 124.8], [24.180520, 120.612894, 124.6],
+    [24.180113, 120.612832, 124.3], [24.179706, 120.612769, 124.0], [24.179299, 120.612706, 124.3], [24.178892, 120.612643, 125.3],
+    [24.178662, 120.612461, 126.0], [24.178522, 120.612258, 126.3], [24.178464, 120.612124, 126.4], [24.178430, 120.611897, 126.4],
+    [24.178485, 120.611417, 125.9], [24.178541, 120.610937, 125.7], [24.178596, 120.610457, 126.7], [24.178652, 120.609977, 127.8],
+    [24.178707, 120.609497, 129.2], [24.179101, 120.609559, 130.7], [24.179495, 120.609622, 132.4], [24.179889, 120.609685, 134.0]
   ];
 
   const TUNGHAI_TEMPLATES = {
@@ -44,7 +57,7 @@
   }
 
   const STORE_KEY = 'rn_custom_routes';
-  const SEED_VERSION = 'tunghai_v1';
+  const SEED_VERSION = 'tunghai_v2';
   const RACE_PREF_KEYS = ['target', 'target2', 'delay', 'start', 'splits', 'finished', 'raceBpm', 'cycle', 'pos', 'posT', 'entryS'];
   const SELFTEST_FIXTURE = {
     id: 'custom_selftest',
@@ -296,18 +309,38 @@
 
   function ensureSeeded() {
     if (isSelftest()) return;
-    if (getSeedMarker() === SEED_VERSION) return;
+    const prevSeed = getSeedMarker();
+    if (prevSeed === SEED_VERSION) return;
     const cur = listRecordsRaw();
-    if (!cur.some(r => r && r.id === 'custom_tunghai_4k')) {
-      const t = TUNGHAI_TEMPLATES['4k'];
-      saveRecord({
-        id: t.id,
-        name: t.name,
-        targetMin: t.targetMin,
-        waypoints: buildTunghaiWaypoints(t.laps),
-        createdAt: 1730000000000,
-        updatedAt: 1730000000000
-      });
+    if (!prevSeed) {
+      // 全新安裝（或 v0.18 升級）：若尚無預載東海 4.2K 則自動加入
+      if (!cur.some(r => r && r.id === 'custom_tunghai_4k')) {
+        const t = TUNGHAI_TEMPLATES['4k'];
+        saveRecord({
+          id: t.id,
+          name: t.name,
+          targetMin: t.targetMin,
+          waypoints: buildTunghaiWaypoints(t.laps),
+          createdAt: 1730000000000,
+          updatedAt: 1730000000000
+        });
+      }
+    } else if (prevSeed === 'tunghai_v1') {
+      // v0.19/v0.20 升級至 v0.21：若使用者留有舊 57 點偏離版範本，就地升級為 112 點 OSM 實測道路版；已刪除則不復活
+      const oldCounts = { custom_tunghai_4k: 57, custom_tunghai_8k: 113, custom_tunghai_21k: 281 };
+      for (const key of Object.keys(TUNGHAI_TEMPLATES)) {
+        const t = TUNGHAI_TEMPLATES[key];
+        const rec = cur.find(r => r && r.id === t.id);
+        if (rec && Array.isArray(rec.waypoints) && rec.waypoints.length === oldCounts[t.id]) {
+          saveRecord({
+            id: t.id,
+            name: rec.name || t.name,
+            targetMin: rec.targetMin || t.targetMin,
+            waypoints: buildTunghaiWaypoints(t.laps),
+            createdAt: rec.createdAt || 1730000000000
+          });
+        }
+      }
     }
     setSeedMarker(SEED_VERSION);
   }
@@ -599,6 +632,7 @@
       if (undoStack.length > 50) undoStack.shift();
     }
     let centerLat = PRESETS[0].lat, centerLon = PRESETS[0].lon, zoom = PRESETS[0].z;
+    let mapRotDeg = 0; // 地圖手動旋轉角（度，順時針為正；0=北朝上）
     if (waypoints.length) {
       let minLa = 90, maxLa = -90, minLo = 180, maxLo = -180;
       for (const [la, lo] of waypoints) {
@@ -632,7 +666,7 @@
         `</div>` +
         `<div class="grid2"><button type="button" class="small on" id="bModeDraw">📍 點地圖畫點</button><button type="button" class="small" id="bModePan">✋ 只移地圖</button></div>` +
         `<div class="ced-act3"><button type="button" class="small" id="bEdUndo">↶ 復原</button><button type="button" class="small" id="bEdDelPt">✕ 刪選取點</button><button type="button" class="small" id="bEdClear">🗑 清空</button></div>` +
-        `<div class="ced-hint-row"><span class="note">點地圖新增節點；拖曳節點微調</span><button type="button" class="small" id="bEdClose">↺ 閉合起終點</button></div>` +
+        `<div class="ced-hint-row"><span class="note">點地圖畫點；雙指縮放或旋轉地圖；點指北針回正北</span><button type="button" class="small" id="bEdClose">↺ 閉合起終點</button></div>` +
       `</section>` +
       `<section class="card ctl">` +
         `<div class="kv"><label for="cName">路線名稱</label><input id="cName" type="text" maxlength="30" placeholder="例如：東海馬拉松練習" value="${esc(existing ? existing.name : '')}"></div>` +
@@ -667,10 +701,19 @@
       $('bEdUndo').disabled = undoStack.length === 0;
     }
 
+    function edRotTrig() {
+      const r = mapRotDeg * Math.PI / 180;
+      return { rotRad: r, cosR: Math.cos(r), sinR: Math.sin(r) };
+    }
+
     function screenToLatLon(sx, sy) {
       const w = cv.clientWidth || 300, h = cv.clientHeight || 300;
       const cx = lon2px(centerLon, zoom), cy = lat2py(centerLat, zoom);
-      const px = cx - w / 2 + sx, py = cy - h / 2 + sy;
+      const { cosR, sinR } = edRotTrig();
+      const dsx = sx - w / 2, dsy = sy - h / 2;
+      const dwx = dsx * cosR + dsy * sinR;
+      const dwy = -dsx * sinR + dsy * cosR;
+      const px = cx + dwx, py = cy + dwy;
       return [
         Math.max(-85, Math.min(85, Math.round(py2lat(py, zoom) * 1e6) / 1e6)),
         Math.max(-180, Math.min(180, Math.round(px2lon(px, zoom) * 1e6) / 1e6))
@@ -680,7 +723,9 @@
     function latLonToScreen(lat, lon) {
       const w = cv.clientWidth || 300, h = cv.clientHeight || 300;
       const cx = lon2px(centerLon, zoom), cy = lat2py(centerLat, zoom);
-      return [lon2px(lon, zoom) - cx + w / 2, lat2py(lat, zoom) - cy + h / 2];
+      const { cosR, sinR } = edRotTrig();
+      const dx = lon2px(lon, zoom) - cx, dy = lat2py(lat, zoom) - cy;
+      return [w / 2 + dx * cosR - dy * sinR, h / 2 + dx * sinR + dy * cosR];
     }
 
     function drawEditor() {
@@ -693,8 +738,11 @@
       const c = cv.getContext('2d');
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       const TH = readThemeColors();
+      const { rotRad, cosR, sinR } = edRotTrig();
+      const ax = w / 2, ay = h / 2;
+      const rad = Math.hypot(ax, ay);
 
-      // 底圖格線（離線與載圖磚前永遠先畫好，保證立即可看）
+      // 底圖格線（旋轉感知，離線與載圖磚前永遠先畫好）
       c.fillStyle = TH.btn;
       c.fillRect(0, 0, w, h);
       const mpp = 156543.03392 * Math.cos(centerLat * Math.PI / 180) / Math.pow(2, zoom);
@@ -704,34 +752,41 @@
       const stepM = steps.find(s => s >= rawStepM) || 50000;
       const gridPx = stepM / mpp;
       const cxPx = lon2px(centerLon, zoom), cyPx = lat2py(centerLat, zoom);
+      c.save();
+      c.translate(ax, ay);
+      c.rotate(rotRad);
       const offX = ((-cxPx % gridPx) + gridPx) % gridPx;
       const offY = ((-cyPx % gridPx) + gridPx) % gridPx;
+      const gx0 = Math.floor(-rad / gridPx) * gridPx + offX;
+      const gy0 = Math.floor(-rad / gridPx) * gridPx + offY;
       c.strokeStyle = TH.line; c.lineWidth = 1;
-      for (let x = offX; x < w; x += gridPx) { c.beginPath(); c.moveTo(x + 0.5, 0); c.lineTo(x + 0.5, h); c.stroke(); }
-      for (let y = offY; y < h; y += gridPx) { c.beginPath(); c.moveTo(0, y + 0.5); c.lineTo(w, y + 0.5); c.stroke(); }
+      for (let x = gx0; x <= rad; x += gridPx) { c.beginPath(); c.moveTo(x, -rad); c.lineTo(x, rad); c.stroke(); }
+      for (let y = gy0; y <= rad; y += gridPx) { c.beginPath(); c.moveTo(-rad, y); c.lineTo(rad, y); c.stroke(); }
+      c.restore();
       c.fillStyle = TH.sub; c.font = '11px system-ui,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'bottom';
       c.fillText(`${centerLat.toFixed(4)}, ${centerLon.toFixed(4)}`, 8, h - 8);
 
-      // 線上 OSM 圖磚（&selftest 或離線未快取時絕不發起請求）
+      // 線上 OSM 圖磚（支援旋轉；&selftest 或離線未快取時絕不發起請求）
       const online = !isSelftest() && g.navigator.onLine;
       let tileDrawn = false;
       if (!isSelftest()) {
         const tz = Math.max(4, Math.min(19, Math.round(zoom)));
         const scale = Math.pow(2, zoom - tz);
         const tileScr = 256 * scale;
-        const cTx = lon2px(centerLon, tz) / 256;
-        const cTy = lat2py(centerLat, tz) / 256;
-        const x0 = Math.floor(cTx - w / (2 * tileScr));
-        const x1 = Math.floor(cTx + w / (2 * tileScr));
-        const y0 = Math.floor(cTy - h / (2 * tileScr));
-        const y1 = Math.floor(cTy + h / (2 * tileScr));
+        const cTx = cxPx / tileScr, cTy = cyPx / tileScr;
+        const tileRad = Math.ceil(rad / tileScr) + 1;
+        const x0 = Math.floor(cTx - tileRad), x1 = Math.ceil(cTx + tileRad);
+        const y0 = Math.floor(cTy - tileRad), y1 = Math.ceil(cTy + tileRad);
+        c.save();
+        c.translate(ax, ay);
+        c.rotate(rotRad);
         for (let ty = y0; ty <= y1; ty++) {
           for (let tx = x0; tx <= x1; tx++) {
-            const dx = w / 2 + (tx - cTx) * tileScr;
-            const dy = h / 2 + (ty - cTy) * tileScr;
+            const dx = (tx - cTx) * tileScr, dy = (ty - cTy) * tileScr;
             if (drawTileWithFallback(c, tz, tx, ty, dx, dy, tileScr, queueDraw)) tileDrawn = true;
           }
         }
+        c.restore();
       }
       $('cTileStatus').textContent = (tileDrawn || (online && anyTileLoaded)) ? 'OSM 街道圖（© OpenStreetMap）' : '離線格線';
       $('cScaleBar').textContent = stepM >= 1000 ? (stepM / 1000) + ' km' : stepM + ' m';
@@ -776,6 +831,22 @@
         c.font = '800 10px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.fillText(isStart ? 'S' : isEnd ? 'F' : String(i + 1), sx, sy + 0.5);
       });
+
+      // 可點擊指北針（旋轉時提示、點擊一鍵回正北）
+      const cxN = w - 28, cyN = h - 28;
+      c.fillStyle = TH.card; c.globalAlpha = 0.92;
+      c.beginPath(); c.arc(cxN, cyN, 17, 0, Math.PI * 2); c.fill();
+      c.globalAlpha = 1;
+      c.strokeStyle = Math.abs(((mapRotDeg + 180) % 360) - 180) > 2 ? TH.aid : TH.line; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(cxN, cyN, 17, 0, Math.PI * 2); c.stroke();
+      c.save(); c.translate(cxN, cyN); c.rotate(rotRad);
+      c.fillStyle = TH.bad;
+      c.beginPath(); c.moveTo(0, -13); c.lineTo(-4, -5); c.lineTo(4, -5); c.closePath(); c.fill();
+      c.fillStyle = TH.sub;
+      c.beginPath(); c.moveTo(0, 13); c.lineTo(-3, 5); c.lineTo(3, 5); c.closePath(); c.fill();
+      c.restore();
+      c.fillStyle = TH.fg; c.font = '800 9px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('N', cxN, cyN + 0.5);
     }
 
     function setZoom(nz, anchorX, anchorY) {
@@ -785,19 +856,22 @@
       if (anchorX != null && anchorY != null) {
         const [la, lo] = screenToLatLon(anchorX, anchorY);
         zoom = next;
-        const nPx = lon2px(lo, zoom) - (anchorX - w / 2);
-        const nPy = lat2py(la, zoom) - (anchorY - h / 2);
-        centerLon = px2lon(nPx, zoom);
-        centerLat = Math.max(-85, Math.min(85, py2lat(nPy, zoom)));
+        const { cosR, sinR } = edRotTrig();
+        const dsx = anchorX - w / 2, dsy = anchorY - h / 2;
+        const dwx = dsx * cosR + dsy * sinR;
+        const dwy = -dsx * sinR + dsy * cosR;
+        centerLon = px2lon(lon2px(lo, zoom) - dwx, zoom);
+        centerLat = Math.max(-85, Math.min(85, py2lat(lat2py(la, zoom) - dwy, zoom)));
       } else {
         zoom = next;
       }
       queueDraw();
     }
 
-    // ---------- 無衝突單手手勢狀態機 ----------
+    // ---------- 無衝突單手／雙指手勢狀態機（支援雙指縮放＋雙指旋轉） ----------
     const pts = new Map();
     let downState = null, pinchStartDist = 0, pinchStartZoom = zoom, pinchLastMid = null;
+    let pinchStartAng = 0, pinchStartRot = 0, pinchRotActive = false;
 
     function hitNode(sx, sy) {
       let bestIdx = -1, bestD = 24;
@@ -823,6 +897,9 @@
         const arr = [...pts.values()];
         pinchStartDist = Math.max(10, Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y));
         pinchStartZoom = zoom;
+        pinchStartAng = Math.atan2(arr[1].y - arr[0].y, arr[1].x - arr[0].x);
+        pinchStartRot = mapRotDeg;
+        pinchRotActive = false;
         pinchLastMid = [(arr[0].x + arr[1].x) / 2, (arr[0].y + arr[1].y) / 2];
       }
     });
@@ -836,12 +913,21 @@
         const arr = [...pts.values()];
         const d = Math.max(10, Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y));
         const mid = [(arr[0].x + arr[1].x) / 2, (arr[0].y + arr[1].y) / 2];
-        const dx = mid[0] - pinchLastMid[0], dy = mid[1] - pinchLastMid[1];
-        const cx = lon2px(centerLon, zoom) - dx, cy = lat2py(centerLat, zoom) - dy;
-        centerLon = px2lon(cx, zoom);
-        centerLat = Math.max(-85, Math.min(85, py2lat(cy, zoom)));
+        const ang = Math.atan2(arr[1].y - arr[0].y, arr[1].x - arr[0].x);
+        let dAng = (ang - pinchStartAng) * 180 / Math.PI;
+        if (dAng > 180) dAng -= 360;
+        if (dAng < -180) dAng += 360;
+        if (!pinchRotActive && Math.abs(dAng) >= 6) pinchRotActive = true;
+        if (pinchRotActive) mapRotDeg = ((pinchStartRot + dAng) % 360 + 360) % 360;
+        const { cosR, sinR } = edRotTrig();
+        const dsx = mid[0] - pinchLastMid[0], dsy = mid[1] - pinchLastMid[1];
+        const dwx = -(dsx * cosR + dsy * sinR);
+        const dwy = -(-dsx * sinR + dsy * cosR);
+        centerLon = px2lon(lon2px(centerLon, zoom) + dwx, zoom);
+        centerLat = Math.max(-85, Math.min(85, py2lat(lat2py(centerLat, zoom) + dwy, zoom)));
         setZoom(pinchStartZoom + Math.log2(d / pinchStartDist), mid[0], mid[1]);
         pinchLastMid = mid;
+        queueDraw();
         return;
       }
       if (pts.size === 1 && downState && downState.id === e.pointerId) {
@@ -854,10 +940,12 @@
             waypoints[downState.hitIdx] = (old && old.length >= 3) ? [np[0], np[1], old[2]] : np;
             updateStats();
           } else {
-            const dx = x - downState.lx, dy = y - downState.ly;
-            const cx = lon2px(centerLon, zoom) - dx, cy = lat2py(centerLat, zoom) - dy;
-            centerLon = px2lon(cx, zoom);
-            centerLat = Math.max(-85, Math.min(85, py2lat(cy, zoom)));
+            const { cosR, sinR } = edRotTrig();
+            const dsx = x - downState.lx, dsy = y - downState.ly;
+            const dwx = -(dsx * cosR + dsy * sinR);
+            const dwy = -(-dsx * sinR + dsy * cosR);
+            centerLon = px2lon(lon2px(centerLon, zoom) + dwx, zoom);
+            centerLat = Math.max(-85, Math.min(85, py2lat(lat2py(centerLat, zoom) + dwy, zoom)));
           }
           queueDraw();
         }
@@ -867,17 +955,22 @@
 
     const onPtrUp = e => {
       if (downState && downState.id === e.pointerId && !downState.moved && e.type === 'pointerup') {
-        if (downState.hitIdx >= 0) {
+        const w = cv.clientWidth || 300, h = cv.clientHeight || 300;
+        if (Math.hypot(downState.sx - (w - 28), downState.sy - (h - 28)) <= 22) {
+          mapRotDeg = 0;
+          queueDraw();
+        } else if (downState.hitIdx >= 0) {
           selectedIdx = downState.hitIdx;
+          updateStats(); queueDraw();
         } else if (!panOnly) {
           pushUndo();
           waypoints.push(screenToLatLon(downState.sx, downState.sy));
           selectedIdx = waypoints.length - 1;
+          updateStats(); queueDraw();
         }
-        updateStats(); queueDraw();
       }
       pts.delete(e.pointerId);
-      if (pts.size < 2) pinchLastMid = null;
+      if (pts.size < 2) { pinchLastMid = null; pinchRotActive = false; }
       if (pts.size === 0) downState = null;
     };
     cv.addEventListener('pointerup', onPtrUp);
@@ -1033,18 +1126,36 @@
     g.requestAnimationFrame(drawEditor);
   }
 
-  // ---------- 純計算轉彎導航偵測（PX=東+, PY=北+） ----------
+  // ---------- 純計算轉彎導航偵測（PX=東+, PY=北+；支援連續轉彎「接著…」預告與銳角分類） ----------
   function fmtTurnDist(m) {
     return m >= 1000 ? (m / 1000).toFixed(1) + 'K' : Math.max(15, Math.round(m / 5) * 5) + 'm';
   }
 
-  function nextTurn(PX, PY, TOTAL, sM) {
-    if (!PX || !PY || PX.length < 2 || !(TOTAL > 0)) {
-      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: 0, deg: 0, turnS: 0, text: '即將抵達終點', subText: '最後 0m' };
+  function turnSvg(kind) {
+    if (kind === 'left' || kind === 'sharp_left') {
+      return '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 23V12a2 2 0 0 0-2-2H7"/><path d="M11 6l-4 4 4 4"/></svg>';
     }
+    if (kind === 'right' || kind === 'sharp_right') {
+      return '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 23V12a2 2 0 0 1 2-2h9"/><path d="M17 6l4 4-4 4"/></svg>';
+    }
+    if (kind === 'uturn') {
+      return '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 23V11a5 5 0 0 0-10 0v7"/><path d="M5 14l4 4 4-4"/></svg>';
+    }
+    if (kind === 'finish') {
+      return '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 23V5"/><path d="M7 6h13l-2.5 4.5L20 15H7"/></svg>';
+    }
+    if (kind === 'off') {
+      return '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4L3 23h22L14 4z"/><path d="M14 11v5"/><circle cx="14" cy="19.5" r="1" fill="currentColor" stroke="none"/></svg>';
+    }
+    if (kind === 'gps') {
+      return '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="5"/><path d="M14 3v4M14 21v4M3 14h4M21 14h4"/></svg>';
+    }
+    return '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 23V6"/><path d="M8.5 11.5L14 6l5.5 5.5"/></svg>';
+  }
+
+  function findNextTurnRaw(PX, PY, TOTAL, sCur, minDeg) {
     const N = PX.length;
     const STEP = TOTAL / (N - 1);
-    const sCur = Math.max(0, Math.min(TOTAL, Number(sM) || 0));
     const arm = Math.max(22, Math.min(40, STEP * 1.1));
     const ptAt = s => {
       const sc = Math.max(0, Math.min(TOTAL, s));
@@ -1061,52 +1172,93 @@
       const p0 = ptAt(sIn), pc = [PX[i], PY[i]], p1 = ptAt(sOut);
       const v1x = pc[0] - p0[0], v1y = pc[1] - p0[1];
       const v2x = p1[0] - pc[0], v2y = p1[1] - pc[1];
-      if (Math.hypot(v1x, v1y) < 8 || Math.hypot(v2x, v2y) < 8) return 0;
+      if (Math.hypot(v1x, v1y) < 2 || Math.hypot(v2x, v2y) < 2) return 0;
       return Math.atan2(v1x * v2y - v1y * v2x, v1x * v2x + v1y * v2y) * 180 / Math.PI;
     };
     const startIdx = Math.max(1, Math.ceil((sCur + 4) / STEP));
     for (let i = startIdx; i <= N - 2; i++) {
       const d0 = vertexDeg(i);
-      if (Math.abs(d0) < 28) continue;
-      let iPeak = i, peakDeg = d0;
-      for (let j = i + 1; j <= N - 2 && (j - i) * STEP <= 45; j++) {
+      if (Math.abs(d0) < minDeg) continue;
+      let iPeak = i, peakDeg = d0, iEnd = i;
+      for (let j = i + 1; j <= N - 2 && (j - i) * STEP <= 55; j++) {
         const dj = vertexDeg(j);
         if (Math.abs(dj) >= 22 && dj * d0 > 0) {
+          iEnd = j;
           if (Math.abs(dj) > Math.abs(peakDeg)) { iPeak = j; peakDeg = dj; }
         } else {
           break;
         }
       }
       const turnS = iPeak * STEP;
+      const endS = iEnd * STEP;
       const distM = Math.max(0, turnS - sCur);
-      if (TOTAL - sCur <= 35 && TOTAL - sCur < distM) break;
+      if (TOTAL - sCur <= 35 && TOTAL - sCur < distM) return null;
       const absDeg = Math.abs(peakDeg);
       const turnKind = absDeg >= 135 ? 'uturn' : peakDeg > 0 ? 'left' : 'right';
       const turnIcon = turnKind === 'uturn' ? '↶' : turnKind === 'left' ? '↰' : '↱';
-      const dirWord = turnKind === 'uturn' ? '折返' : turnKind === 'left' ? '左轉' : '右轉';
-      if (distM <= 15) {
-        return { kind: turnKind, turnKind, icon: turnIcon, dirWord, distM, deg: peakDeg, turnS, text: '前方' + dirWord, subText: '約 ' + Math.max(0, Math.round(distM)) + 'm · 準備' + dirWord };
+      const dirWord = turnKind === 'uturn' ? '迴轉' : (absDeg >= 105 ? (peakDeg > 0 ? '大左轉' : '大右轉') : (peakDeg > 0 ? '左轉' : '右轉'));
+      const shortWord = turnKind === 'uturn' ? '折返' : turnKind === 'left' ? '左轉' : '右轉';
+      return { turnKind, icon: turnIcon, dirWord, shortWord, distM, deg: peakDeg, turnS, endS };
+    }
+    return null;
+  }
+
+  function nextTurn(PX, PY, TOTAL, sM) {
+    if (!PX || !PY || PX.length < 2 || !(TOTAL > 0)) {
+      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: 0, deg: 0, turnS: 0, text: '即將抵達終點', subText: '最後 0m', thenTurn: null };
+    }
+    const sCur = Math.max(0, Math.min(TOTAL, Number(sM) || 0));
+    const t0 = findNextTurnRaw(PX, PY, TOTAL, sCur, 28);
+    if (t0) {
+      const t1 = findNextTurnRaw(PX, PY, TOTAL, Math.max(t0.endS + 20, t0.turnS + 32), 30);
+      const gap = t1 ? (t1.turnS - t0.turnS) : 9999;
+      const validThen = t1 && gap <= 160 && (gap >= 45 || t1.turnKind !== t0.turnKind);
+      const thenTurn = validThen
+        ? { turnKind: t1.turnKind, icon: t1.icon, dirWord: t1.shortWord, distM: Math.round(gap) }
+        : null;
+      const thenTxt = thenTurn ? ('接著 ' + fmtTurnDist(thenTurn.distM) + ' 後' + thenTurn.dirWord) : '';
+      if (t0.distM <= 15) {
+        return { kind: t0.turnKind, turnKind: t0.turnKind, icon: t0.icon, dirWord: t0.shortWord, voiceWord: t0.dirWord, distM: t0.distM, deg: t0.deg, turnS: t0.turnS, text: '前方' + t0.shortWord, subText: thenTxt || ('約 ' + Math.max(0, Math.round(t0.distM)) + 'm · 準備' + t0.shortWord), thenTurn };
       }
-      if (distM <= 300) {
-        return { kind: turnKind, turnKind, icon: turnIcon, dirWord, distM, deg: peakDeg, turnS, text: fmtTurnDist(distM) + ' 後' + dirWord, subText: '沿前方高亮路線前進' };
+      if (t0.distM <= 300) {
+        return { kind: t0.turnKind, turnKind: t0.turnKind, icon: t0.icon, dirWord: t0.shortWord, voiceWord: t0.dirWord, distM: t0.distM, deg: t0.deg, turnS: t0.turnS, text: fmtTurnDist(t0.distM) + ' 後' + t0.shortWord, subText: thenTxt || ('轉彎前 30m 語音提醒'), thenTurn };
       }
-      return { kind: 'straight', turnKind, icon: '⬆', dirWord, distM, deg: peakDeg, turnS, text: '順路直行 ' + fmtTurnDist(distM), subText: '前方 ' + fmtTurnDist(distM) + ' 後' + dirWord };
+      return { kind: 'straight', turnKind: t0.turnKind, icon: '⬆', dirWord: t0.shortWord, voiceWord: t0.dirWord, distM: t0.distM, deg: t0.deg, turnS: t0.turnS, text: '順路直行 ' + fmtTurnDist(t0.distM), subText: '前方 ' + fmtTurnDist(t0.distM) + ' 後' + t0.shortWord, thenTurn };
     }
     const remM = Math.max(0, TOTAL - sCur);
     if (remM <= 15) {
-      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: remM, deg: 0, turnS: TOTAL, text: '即將抵達終點', subText: '最後 ' + Math.max(0, Math.round(remM)) + 'm' };
+      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: remM, deg: 0, turnS: TOTAL, text: '即將抵達終點', subText: '最後 ' + Math.max(0, Math.round(remM)) + 'm', thenTurn: null };
     }
     if (remM <= 300) {
-      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: remM, deg: 0, turnS: TOTAL, text: fmtTurnDist(remM) + ' 後抵達終點', subText: '終點就在前方' };
+      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: remM, deg: 0, turnS: TOTAL, text: fmtTurnDist(remM) + ' 後抵達終點', subText: '終點就在前方', thenTurn: null };
     }
-    return { kind: 'straight', turnKind: 'finish', icon: '⬆', dirWord: '抵達終點', distM: remM, deg: 0, turnS: TOTAL, text: '順路直行 ' + fmtTurnDist(remM), subText: '直達終點' };
+    return { kind: 'straight', turnKind: 'finish', icon: '⬆', dirWord: '抵達終點', distM: remM, deg: 0, turnS: TOTAL, text: '順路直行 ' + fmtTurnDist(remM), subText: '直達終點', thenTurn: null };
   }
 
-  // ---------- 多畫布即時街道導航地圖（#navMapCanvas / #pgMap） ----------
+  // ---------- 多畫布即時街道導航地圖（所有賽事與自訂路線共用，Google Maps 風格手勢＋羅盤） ----------
   let navViewMode = 'heading';
+  let liveCompassDeg = null;
+  let liveCompassTs = 0;
   const VIEW_MODE_LABEL = { heading: '🧭 跑向朝上', north: '⬆ 北朝上', overview: '🗺 全圖' };
   const rmMap = new WeakMap();
   const rmCanvases = new Set();
+
+  function setCompassHeading(deg) {
+    if (deg == null || !Number.isFinite(Number(deg))) return;
+    const norm = ((Number(deg) % 360) + 360) % 360;
+    if (liveCompassDeg == null) liveCompassDeg = norm;
+    else {
+      const diff = ((norm - liveCompassDeg + 540) % 360) - 180;
+      liveCompassDeg = (liveCompassDeg + diff * 0.35 + 360) % 360;
+    }
+    liveCompassTs = Date.now();
+    for (const cv of rmCanvases) {
+      const st = rmMap.get(cv);
+      if (st && st.lastOpts && cv.clientWidth > 0 && cv.clientHeight > 0 && st.follow && !st.manualRotActive) {
+        queueRaceDraw(st);
+      }
+    }
+  }
 
   function routeForwardDeg(PX, PY, TOTAL, sM) {
     const N = PX.length;
@@ -1136,10 +1288,16 @@
     });
   }
 
+  function effectiveRotDeg(st) {
+    if (st && st.manualRotActive) return st.manualRotDeg || 0;
+    if (navViewMode === 'heading' && st && st.headingDeg != null) return (-st.headingDeg + 360) % 360;
+    return 0;
+  }
+
   function syncNavButtons(st) {
     if (!st) return;
     if (st.viewModeBtn) st.viewModeBtn.textContent = VIEW_MODE_LABEL[navViewMode] || VIEW_MODE_LABEL.heading;
-    if (st.centerBtn) st.centerBtn.hidden = (st.follow && navViewMode !== 'overview');
+    if (st.centerBtn) st.centerBtn.hidden = (st.follow && !st.manualRotActive && navViewMode !== 'overview');
   }
 
   function setNavViewMode(m) {
@@ -1151,6 +1309,9 @@
       if (!st) continue;
       st.follow = (m !== 'overview');
       st.overviewManual = false;
+      st.manualRotActive = false;
+      st.manualRotDeg = 0;
+      st.userZoomed = false;
       if (prev === 'overview' && m !== 'overview') st.zoom = 16.5;
       st.lastInteractAt = 0;
       syncNavButtons(st);
@@ -1172,8 +1333,36 @@
       if (!st) continue;
       st.follow = true;
       st.overviewManual = false;
+      st.manualRotActive = false;
+      st.manualRotDeg = 0;
+      st.userZoomed = false;
       st.zoom = 16.5;
       st.lastInteractAt = 0;
+      syncNavButtons(st);
+      if (st.lastOpts && c.clientWidth > 0 && c.clientHeight > 0) drawRaceMap(st.lastOpts);
+    }
+  }
+
+  function resetNorth(cv) {
+    const targets = cv ? [cv] : [...rmCanvases];
+    for (const c of targets) {
+      const st = rmMap.get(c);
+      if (!st) continue;
+      const curRot = effectiveRotDeg(st);
+      const offNorth = Math.abs(((curRot + 180) % 360) - 180) > 2;
+      if (offNorth) {
+        st.manualRotActive = false;
+        st.manualRotDeg = 0;
+        if (navViewMode === 'heading') navViewMode = 'north';
+        st.lastInteractAt = st.follow ? 0 : Date.now();
+      } else {
+        // 已朝正北時點指北針 → 回到「跑向朝上」並跟隨（Google Maps 雙態切換）
+        navViewMode = 'heading';
+        st.manualRotActive = false;
+        st.manualRotDeg = 0;
+        st.follow = true;
+        st.lastInteractAt = 0;
+      }
       syncNavButtons(st);
       if (st.lastOpts && c.clientWidth > 0 && c.clientHeight > 0) drawRaceMap(st.lastOpts);
     }
@@ -1190,17 +1379,20 @@
       viewMode: navViewMode,
       follow: st ? st.follow : true,
       zoom: st ? st.zoom : 16.5,
-      headingDeg: st ? st.headingDeg : null
+      headingDeg: st ? st.headingDeg : null,
+      rotDeg: st ? effectiveRotDeg(st) : 0,
+      manualRotActive: st ? !!st.manualRotActive : false,
+      compassDeg: liveCompassDeg
     };
   }
 
   function detachFollowCenter(st, cv) {
     if (!st.follow || st.camLat == null || st.camLon == null) return;
     const h = cv.clientHeight || 300;
-    const oldAy = navViewMode === 'heading' ? h * 0.68 : h * 0.52;
+    const oldAy = navViewMode === 'heading' ? h * 0.66 : h * 0.52;
     const dAy = h * 0.5 - oldAy;
     if (Math.abs(dAy) > 0.5) {
-      const rotRad = (navViewMode === 'heading' && st.headingDeg != null) ? (-st.headingDeg * Math.PI / 180) : 0;
+      const rotRad = effectiveRotDeg(st) * Math.PI / 180;
       const sinR = Math.sin(rotRad), cosR = Math.cos(rotRad);
       const dwx = dAy * sinR, dwy = dAy * cosR;
       const camWx = lon2px(st.camLon, st.zoom) + dwx;
@@ -1227,6 +1419,9 @@
         zoom: 16.5,
         follow: navViewMode !== 'overview',
         overviewManual: false,
+        userZoomed: false,
+        manualRotActive: false,
+        manualRotDeg: 0,
         camLat: null,
         camLon: null,
         headingDeg: null,
@@ -1234,6 +1429,7 @@
         lastInteractAt: 0,
         drawQueued: false,
         lastOpts: null,
+        compassHit: null,
         zoomInBtn: opts.zoomInBtn || null,
         zoomOutBtn: opts.zoomOutBtn || null,
         centerBtn: opts.centerBtn || null,
@@ -1245,9 +1441,11 @@
 
       const pts = new Map();
       let pd = 0, pm = null, dragMoved = false;
+      let pStartAng = 0, pStartRot = 0, pRotEngaged = false;
+      let lastTapT = 0, lastTapX = 0, lastTapY = 0;
 
       const rotTrig = () => {
-        const rotRad = (navViewMode === 'heading' && st.headingDeg != null) ? (-st.headingDeg * Math.PI / 180) : 0;
+        const rotRad = effectiveRotDeg(st) * Math.PI / 180;
         return { cosR: Math.cos(rotRad), sinR: Math.sin(rotRad) };
       };
 
@@ -1263,7 +1461,7 @@
       };
 
       const setZoomAt = (nz, anchorX, anchorY) => {
-        const next = Math.max(11, Math.min(19, nz));
+        const next = Math.max(10, Math.min(19, nz));
         if (Math.abs(next - st.zoom) < 1e-4) return;
         const w = cv.clientWidth || 300, h = cv.clientHeight || 300;
         if (anchorX != null && anchorY != null && st.camLat != null && st.camLon != null) {
@@ -1292,6 +1490,9 @@
           const a = [...pts.values()];
           pd = Math.max(10, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y));
           pm = [(a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2];
+          pStartAng = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x);
+          pStartRot = effectiveRotDeg(st);
+          pRotEngaged = false;
         }
       });
 
@@ -1314,9 +1515,19 @@
           const a = [...pts.values()];
           const d = Math.max(10, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y));
           const m = [(a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2];
+          const ang = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x);
+          let dAng = (ang - pStartAng) * 180 / Math.PI;
+          if (dAng > 180) dAng -= 360;
+          if (dAng < -180) dAng += 360;
           detachFollowCenter(st, cv);
           if (navViewMode === 'overview') st.overviewManual = true;
+          st.userZoomed = true;
           st.lastInteractAt = Date.now();
+          if (!pRotEngaged && Math.abs(dAng) >= 6) pRotEngaged = true;
+          if (pRotEngaged) {
+            st.manualRotActive = true;
+            st.manualRotDeg = ((pStartRot + dAng) % 360 + 360) % 360;
+          }
           panScreen(m[0] - pm[0], m[1] - pm[1]);
           setZoomAt(st.zoom + Math.log2(d / pd), m[0], m[1]);
           pd = d; pm = m;
@@ -1324,7 +1535,33 @@
         }
       });
 
-      const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pm = null; };
+      const up = e => {
+        if (e.type === 'pointerup' && pts.size === 1 && !dragMoved) {
+          const pt = pts.get(e.pointerId);
+          if (pt) {
+            // 1. 點擊畫布上的指北針 → 回正北或切回跑向朝上（Google Maps 邏輯）
+            if (st.compassHit && Math.hypot(pt.sx - st.compassHit.x, pt.sy - st.compassHit.y) <= st.compassHit.r + 8) {
+              resetNorth(cv);
+              pts.delete(e.pointerId);
+              return;
+            }
+            // 2. 雙擊放大（Google Maps 單手手勢）
+            const now = Date.now();
+            if (now - lastTapT < 300 && Math.hypot(pt.sx - lastTapX, pt.sy - lastTapY) < 30) {
+              lastTapT = 0;
+              detachFollowCenter(st, cv);
+              st.userZoomed = true;
+              st.lastInteractAt = now;
+              setZoomAt(st.zoom + 1.0, pt.sx, pt.sy);
+              if (st.lastOpts) drawRaceMap(st.lastOpts);
+            } else {
+              lastTapT = now; lastTapX = pt.sx; lastTapY = pt.sy;
+            }
+          }
+        }
+        pts.delete(e.pointerId);
+        if (pts.size < 2) { pm = null; pRotEngaged = false; }
+      };
       cv.addEventListener('pointerup', up);
       cv.addEventListener('pointercancel', up);
 
@@ -1333,6 +1570,7 @@
         const r = cv.getBoundingClientRect();
         detachFollowCenter(st, cv);
         if (navViewMode === 'overview') st.overviewManual = true;
+        st.userZoomed = true;
         st.lastInteractAt = Date.now();
         setZoomAt(st.zoom + (e.deltaY < 0 ? 0.6 : -0.6), e.clientX - r.left, e.clientY - r.top);
         if (st.lastOpts) drawRaceMap(st.lastOpts);
@@ -1340,7 +1578,8 @@
     }
 
     if (st.zoomInBtn) st.zoomInBtn.onclick = () => {
-      st.zoom = Math.max(11, Math.min(19, st.zoom + 0.75));
+      st.zoom = Math.max(10, Math.min(19, st.zoom + 0.75));
+      st.userZoomed = true;
       if (navViewMode === 'overview') {
         navViewMode = 'north';
         st.follow = false;
@@ -1351,7 +1590,8 @@
       if (st.lastOpts) drawRaceMap(st.lastOpts);
     };
     if (st.zoomOutBtn) st.zoomOutBtn.onclick = () => {
-      st.zoom = Math.max(11, Math.min(19, st.zoom - 0.75));
+      st.zoom = Math.max(10, Math.min(19, st.zoom - 0.75));
+      st.userZoomed = true;
       if (navViewMode === 'overview') {
         navViewMode = 'north';
         st.follow = false;
@@ -1379,7 +1619,7 @@
     const st = rmMap.get(cv);
     st.lastOpts = opts;
 
-    const { statusEl, PX, PY, TOTAL, sM, rawLat, rawLon, acc, bearing, LON0, LAT0, CX, dev, offWarnActive, mode, LM } = opts;
+    const { statusEl, PX, PY, TOTAL, sM, rawLat, rawLon, acc, bearing, LON0, LAT0, CX, dev, offWarnActive, mode, LM, AID } = opts;
     const N = PX.length;
     if (N < 2) return;
     const LAT = Array.isArray(opts.LAT) && opts.LAT.length === N ? opts.LAT : PY.map(y => LAT0 + y / 110574);
@@ -1403,22 +1643,36 @@
     const curLat = LAT[iEnd] + (LAT[iEnd + 1] - LAT[iEnd]) * tEnd;
     const curLon = LON[iEnd] + (LON[iEnd + 1] - LON[iEnd]) * tEnd;
 
-    // 跑向角平滑（僅跟隨模式更新；拖曳凍結不旋轉）
+    // 指向角：GPS 移動航向優先 → 靜止／起跑前優先使用手機即時羅盤 → 退回前方路線切線
+    const compassFresh = liveCompassDeg != null && (Date.now() - liveCompassTs < 8000);
     const targetHeading = (mode === 'gps' && bearing != null && bearing >= 0)
       ? bearing
-      : routeForwardDeg(PX, PY, TOTAL, sClamped);
+      : ((mode === 'gps' || mode === 'idle') && compassFresh)
+        ? liveCompassDeg
+        : routeForwardDeg(PX, PY, TOTAL, sClamped);
+
     if (st.headingDeg == null || mode === 'demo' || mode === 'manual' || Math.abs(sClamped - st.lastSM) > 80) {
       st.headingDeg = targetHeading;
-    } else if (st.follow) {
+    } else if (st.follow && !st.manualRotActive) {
       const diff = ((targetHeading - st.headingDeg + 540) % 360) - 180;
       if (Math.abs(diff) > 0.5) st.headingDeg = (st.headingDeg + diff * 0.35 + 360) % 360;
     }
     st.lastSM = sClamped;
 
-    // 10 秒無操作自動回我位置
-    if (!st.follow && navViewMode !== 'overview' && (mode === 'gps' || mode === 'demo') && st.lastInteractAt > 0 && (Date.now() - st.lastInteractAt >= 10000)) {
+    // 10 秒無操作自動回我位置（僅在跑動中且非全圖）
+    if ((!st.follow || st.manualRotActive) && navViewMode !== 'overview' && (mode === 'gps' || mode === 'demo') && st.lastInteractAt > 0 && (Date.now() - st.lastInteractAt >= 10000)) {
       st.follow = true;
+      st.manualRotActive = false;
+      st.manualRotDeg = 0;
       st.lastInteractAt = 0;
+    }
+
+    const turn = nextTurn(PX, PY, TOTAL, sClamped);
+
+    // Google Maps 轉彎動態自動縮放：靠近轉彎（≤80m）微放大看清路口，直路放寬視野
+    if (st.follow && !st.userZoomed && navViewMode === 'heading' && !st.manualRotActive) {
+      const targetZ = (turn && turn.turnKind !== 'finish' && turn.distM <= 80) ? 17.1 : 16.5;
+      st.zoom += (targetZ - st.zoom) * 0.25;
     }
 
     // 視角中心與旋轉角計算
@@ -1444,22 +1698,23 @@
         st.camLon = px2lon((bx0 + bx1) / 2, 15);
       }
       effZoom = st.zoom;
-      ax = w / 2; ay = h / 2; rotRad = 0;
+      ax = w / 2; ay = h / 2;
+      rotRad = st.manualRotActive ? (st.manualRotDeg * Math.PI / 180) : 0;
     } else {
-      effZoom = Math.max(11, Math.min(19, st.zoom));
+      effZoom = Math.max(10, Math.min(19, st.zoom));
       if (st.follow || st.camLat == null || st.camLon == null) {
         const useRaw = mode === 'gps' && rawLat != null && rawLon != null && dev != null && dev > 35;
         st.camLat = useRaw ? rawLat : curLat;
         st.camLon = useRaw ? rawLon : curLon;
       }
-      if (st.follow) {
+      if (st.follow && !st.manualRotActive) {
         ax = w / 2;
-        ay = navViewMode === 'heading' ? h * 0.68 : h * 0.52;
+        ay = navViewMode === 'heading' ? h * 0.66 : h * 0.52;
       } else {
         ax = w / 2;
         ay = h / 2;
       }
-      rotRad = navViewMode === 'heading' ? (-st.headingDeg * Math.PI / 180) : 0;
+      rotRad = effectiveRotDeg(st) * Math.PI / 180;
     }
 
     syncNavButtons(st);
@@ -1499,7 +1754,7 @@
     }
     c.restore();
 
-    // 2. OSM 街道圖磚（&selftest 不發請求；離線保留記憶體快取；縮放支援父層圖磚補位）
+    // 2. OSM 街道圖磚（深色主題自動壓暗降低刺眼、提高賽道對比度）
     let tileDrawn = false;
     if (!isSelftest()) {
       const tz = Math.max(4, Math.min(19, Math.round(effZoom)));
@@ -1527,7 +1782,7 @@
       const isDark = docEl.getAttribute('data-theme') === 'dark' ||
         (docEl.getAttribute('data-theme') !== 'light' && g.matchMedia && g.matchMedia('(prefers-color-scheme: dark)').matches);
       if (tileDrawn && isDark) {
-        c.fillStyle = 'rgba(11, 15, 17, 0.22)';
+        c.fillStyle = 'rgba(11, 15, 17, 0.30)';
         c.fillRect(0, 0, w, h);
       }
     }
@@ -1536,13 +1791,13 @@
     for (let i = 0; i < N; i++) scrPts[i] = latLonToScreen(LAT[i], LON[i]);
     const [snapSx, snapSy] = latLonToScreen(curLat, curLon);
 
-    // 3. 未跑路線底線（深色描邊 + 計畫紫）
+    // 3. 未跑路線底線（Google Maps 高對比深色描邊 + 柔紫主線）
     c.lineCap = 'round'; c.lineJoin = 'round';
-    c.strokeStyle = 'rgba(6, 14, 20, 0.85)'; c.lineWidth = 9;
+    c.strokeStyle = 'rgba(6, 14, 20, 0.82)'; c.lineWidth = 9;
     c.beginPath();
     for (let i = 0; i < N; i++) { if (i === 0) c.moveTo(scrPts[i][0], scrPts[i][1]); else c.lineTo(scrPts[i][0], scrPts[i][1]); }
     c.stroke();
-    c.strokeStyle = CT.plan; c.lineWidth = 5; c.globalAlpha = 0.78;
+    c.strokeStyle = CT.plan; c.lineWidth = 5; c.globalAlpha = 0.72;
     c.beginPath();
     for (let i = 0; i < N; i++) { if (i === 0) c.moveTo(scrPts[i][0], scrPts[i][1]); else c.lineTo(scrPts[i][0], scrPts[i][1]); }
     c.stroke();
@@ -1557,14 +1812,14 @@
         c.lineTo(snapSx, snapSy);
         c.stroke();
       };
-      c.strokeStyle = 'rgba(6, 14, 20, 0.82)'; c.lineWidth = 9;
+      c.strokeStyle = 'rgba(6, 14, 20, 0.75)'; c.lineWidth = 8.5;
       drawDone();
-      c.strokeStyle = CT.ok; c.lineWidth = 5; c.globalAlpha = 0.58;
+      c.strokeStyle = CT.ok; c.lineWidth = 4.5; c.globalAlpha = 0.52;
       drawDone();
       c.globalAlpha = 1;
     }
 
-    // 5. 前方 300m 高亮引導段與轉彎點位標記
+    // 5. 前方 300m 高亮引導段（Google Maps 亮青導航線＋行進箭頭）
     const sHiEnd = Math.min(TOTAL, sClamped + 300);
     if (sHiEnd > sClamped + 1) {
       const hiPts = [[snapSx, snapSy]];
@@ -1582,20 +1837,19 @@
         for (let i = 0; i < hiPts.length; i++) { if (i === 0) c.moveTo(hiPts[i][0], hiPts[i][1]); else c.lineTo(hiPts[i][0], hiPts[i][1]); }
         c.stroke();
       };
-      c.strokeStyle = 'rgba(0, 229, 255, 0.30)'; c.lineWidth = 15; drawHi();
-      c.strokeStyle = '#04131c'; c.lineWidth = 12; drawHi();
-      c.strokeStyle = '#00e5ff'; c.lineWidth = 7; drawHi();
+      c.strokeStyle = 'rgba(0, 229, 255, 0.28)'; c.lineWidth = 15; drawHi();
+      c.strokeStyle = '#04131c'; c.lineWidth = 11.5; drawHi();
+      c.strokeStyle = '#00e5ff'; c.lineWidth = 6.5; drawHi();
 
-      // 沿前方高亮段繪製方向箭頭（每 ~42px）
-      let accPx = 22;
+      let accPx = 24;
       for (let i = 1; i < hiPts.length; i++) {
         const x0 = hiPts[i - 1][0], y0 = hiPts[i - 1][1], x1 = hiPts[i][0], y1 = hiPts[i][1];
         const seg = Math.hypot(x1 - x0, y1 - y0);
         if (seg < 1) continue;
         const ang = Math.atan2(y1 - y0, x1 - x0);
         let d = 0;
-        while (d + (42 - accPx) <= seg) {
-          d += (42 - accPx);
+        while (d + (44 - accPx) <= seg) {
+          d += (44 - accPx);
           accPx = 0;
           const r = d / seg;
           const mx = x0 + (x1 - x0) * r, my = y0 + (y1 - y0) * r;
@@ -1609,41 +1863,57 @@
       }
     }
 
-    const turn = nextTurn(PX, PY, TOTAL, sClamped);
     if (turn && turn.turnKind !== 'finish' && turn.distM <= 300) {
       const tf = turn.turnS / STEP, ti = Math.min(N - 2, Math.floor(tf)), tt = tf - ti;
       const tLat = LAT[ti] + (LAT[ti + 1] - LAT[ti]) * tt;
       const tLon = LON[ti] + (LON[ti + 1] - LON[ti]) * tt;
       const [tsx, tsy] = latLonToScreen(tLat, tLon);
-      c.fillStyle = '#04131c';
-      c.strokeStyle = turn.distM <= 120 ? CT.warn : '#00e5ff';
+      c.fillStyle = turn.distM <= 45 ? CT.warn : '#04131c';
+      c.strokeStyle = turn.distM <= 45 ? '#04131c' : '#00e5ff';
       c.lineWidth = 3;
-      c.beginPath(); c.arc(tsx, tsy, 11, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.fillStyle = '#ffffff';
-      c.font = '900 12px system-ui,sans-serif';
+      c.beginPath(); c.arc(tsx, tsy, 12, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = turn.distM <= 45 ? '#04131c' : '#ffffff';
+      c.font = '900 13px system-ui,sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(turn.icon, tsx, tsy + 0.5);
     }
 
-    // 6. 直立里程碑標籤（1K, 2K...）與起終點徽章
+    // 6. 水站藍點（正式賽事）＋直立里程碑標籤＋起終點徽章
+    if (Array.isArray(AID) && AID.length) {
+      const drawnAid = [];
+      for (const a of AID) {
+        if (a.km < 0 || a.km * 1000 > TOTAL) continue;
+        const af = (a.km * 1000) / STEP, ai = Math.min(N - 2, Math.floor(af)), at = af - ai;
+        const [asx, asy] = latLonToScreen(LAT[ai] + (LAT[ai + 1] - LAT[ai]) * at, LON[ai] + (LON[ai + 1] - LON[ai]) * at);
+        if (asx < -20 || asx > w + 20 || asy < -20 || asy > h + 20) continue;
+        if (drawnAid.some(([px, py]) => Math.hypot(asx - px, asy - py) < 18)) continue;
+        drawnAid.push([asx, asy]);
+        c.fillStyle = '#0ea5e9'; c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+        c.beginPath(); c.arc(asx, asy, 6.5, 0, Math.PI * 2); c.fill(); c.stroke();
+      }
+    }
+
     if (Array.isArray(LM)) {
-      c.font = '700 11px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '700 10.5px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const drawnLm = [];
       for (const l of LM) {
         if (l.km <= 0 || l.km * 1000 >= TOTAL - 50) continue;
         const lf = (l.km * 1000) / STEP, li = Math.min(N - 2, Math.floor(lf)), lt = lf - li;
-        const lLat = LAT[li] + (LAT[li + 1] - LAT[li]) * lt;
-        const lLon = LON[li] + (LON[li + 1] - LON[li]) * lt;
-        const [sx, sy] = latLonToScreen(lLat, lLon);
-        c.fillStyle = CT.card; c.strokeStyle = CT.sub; c.lineWidth = 1.5;
+        const [sx, sy] = latLonToScreen(LAT[li] + (LAT[li + 1] - LAT[li]) * lt, LON[li] + (LON[li + 1] - LON[li]) * lt);
+        if (sx < -30 || sx > w + 30 || sy < -30 || sy > h + 30) continue;
+        if (drawnLm.some(([px, py]) => Math.hypot(sx - px, sy - py) < 42)) continue;
+        drawnLm.push([sx, sy]);
+        c.fillStyle = l.cut ? CT.bad : CT.card; c.strokeStyle = l.cut ? '#ffffff' : CT.sub; c.lineWidth = 1.5;
         c.beginPath(); c.arc(sx, sy, 4, 0, Math.PI * 2); c.fill(); c.stroke();
-        const tw = c.measureText(l.name).width + 8;
-        c.fillStyle = CT.card; c.globalAlpha = 0.90;
-        c.fillRect(sx - tw / 2, sy - 22, tw, 15);
+        const labelTxt = String(l.name || '').length > 9 ? (l.km + 'K') : l.name;
+        const tw = c.measureText(labelTxt).width + 8;
+        c.fillStyle = CT.card; c.globalAlpha = 0.88;
+        c.fillRect(sx - tw / 2, sy - 21, tw, 15);
         c.globalAlpha = 1;
-        c.strokeStyle = CT.line; c.lineWidth = 1;
-        c.strokeRect(sx - tw / 2, sy - 22, tw, 15);
+        c.strokeStyle = l.cut ? CT.bad : CT.line; c.lineWidth = 1;
+        c.strokeRect(sx - tw / 2, sy - 21, tw, 15);
         c.fillStyle = CT.fg;
-        c.fillText(l.name, sx, sy - 14.5);
+        c.fillText(labelTxt, sx, sy - 13.5);
       }
     }
 
@@ -1658,15 +1928,18 @@
     drawBadge(sPt[0] + (sfClose ? -8 : 0), sPt[1] + (sfClose ? -5 : 0), '#3ddc97', 'S');
     drawBadge(fPt[0] + (sfClose ? 8 : 0), fPt[1] + (sfClose ? 5 : 0), '#ff6b5e', 'F');
 
-    // 7. GPS 精度圈、偏離虛線、航向錐與方向圓點
-    const screenHeadingAng = ((st.headingDeg || 0) * Math.PI / 180) + rotRad - Math.PI / 2;
+    // 7. GPS 精度圈、偏離虛線、即時指向光錐與 Google Maps 導航箭頭
+    const coneHeadingDeg = (compassFresh && (mode === 'idle' || (mode === 'gps' && (bearing == null || bearing < 0))))
+      ? liveCompassDeg
+      : (st.headingDeg || 0);
+    const screenHeadingAng = (coneHeadingDeg * Math.PI / 180) + rotRad - Math.PI / 2;
     if (mode === 'gps' && rawLat != null && rawLon != null) {
       const [gsx, gsy] = latLonToScreen(rawLat, rawLon);
       const pxPerM = Math.pow(2, effZoom) / (156543.03392 * Math.cos(rawLat * Math.PI / 180));
       if (acc > 0) {
         const rAcc = Math.max(8, Math.min(w * 0.45, acc * pxPerM));
-        c.fillStyle = 'rgba(56, 189, 248, 0.16)';
-        c.strokeStyle = 'rgba(56, 189, 248, 0.50)';
+        c.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        c.strokeStyle = 'rgba(56, 189, 248, 0.45)';
         c.lineWidth = 1.5;
         c.beginPath(); c.arc(gsx, gsy, rAcc, 0, Math.PI * 2); c.fill(); c.stroke();
       }
@@ -1679,81 +1952,81 @@
         c.strokeStyle = isBadDev ? CT.bad : CT.warn; c.lineWidth = 2;
         c.beginPath(); c.arc(snapSx, snapSy, 5, 0, Math.PI * 2); c.stroke();
       }
-      const coneGrad = c.createRadialGradient(gsx, gsy, 4, gsx, gsy, 38);
-      coneGrad.addColorStop(0, isBadDev ? 'rgba(255, 107, 94, 0.48)' : 'rgba(56, 189, 248, 0.48)');
+      const coneGrad = c.createRadialGradient(gsx, gsy, 4, gsx, gsy, 42);
+      coneGrad.addColorStop(0, isBadDev ? 'rgba(255, 107, 94, 0.50)' : 'rgba(56, 189, 248, 0.50)');
       coneGrad.addColorStop(1, isBadDev ? 'rgba(255, 107, 94, 0)' : 'rgba(56, 189, 248, 0)');
       c.fillStyle = coneGrad;
       c.beginPath();
       c.moveTo(gsx, gsy);
-      c.arc(gsx, gsy, 38, screenHeadingAng - 0.42, screenHeadingAng + 0.42);
+      c.arc(gsx, gsy, 42, screenHeadingAng - 0.45, screenHeadingAng + 0.45);
       c.closePath();
       c.fill();
 
-      c.fillStyle = isBadDev ? CT.bad : '#0ea5e9';
+      c.fillStyle = isBadDev ? CT.bad : '#1a73e8';
       c.strokeStyle = '#ffffff'; c.lineWidth = 3;
-      c.beginPath(); c.arc(gsx, gsy, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(gsx, gsy, 9.5, 0, Math.PI * 2); c.fill(); c.stroke();
 
       c.save(); c.translate(gsx, gsy); c.rotate(screenHeadingAng);
       c.fillStyle = '#ffffff';
-      c.beginPath(); c.moveTo(6.5, 0); c.lineTo(-2, -3.5); c.lineTo(-0.5, 0); c.lineTo(-2, 3.5); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(6.8, 0); c.lineTo(-2.2, -3.8); c.lineTo(-0.5, 0); c.lineTo(-2.2, 3.8); c.closePath(); c.fill();
       c.restore();
     } else {
-      const coneGrad = c.createRadialGradient(snapSx, snapSy, 4, snapSx, snapSy, 34);
-      coneGrad.addColorStop(0, 'rgba(61, 220, 151, 0.40)');
+      const coneGrad = c.createRadialGradient(snapSx, snapSy, 4, snapSx, snapSy, 38);
+      coneGrad.addColorStop(0, 'rgba(61, 220, 151, 0.44)');
       coneGrad.addColorStop(1, 'rgba(61, 220, 151, 0)');
       c.fillStyle = coneGrad;
       c.beginPath();
       c.moveTo(snapSx, snapSy);
-      c.arc(snapSx, snapSy, 34, screenHeadingAng - 0.38, screenHeadingAng + 0.38);
+      c.arc(snapSx, snapSy, 38, screenHeadingAng - 0.42, screenHeadingAng + 0.42);
       c.closePath();
       c.fill();
 
-      c.fillStyle = CT.fg; c.strokeStyle = CT.card; c.lineWidth = 3;
-      c.beginPath(); c.arc(snapSx, snapSy, 8.5, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#1a73e8'; c.strokeStyle = '#ffffff'; c.lineWidth = 3;
+      c.beginPath(); c.arc(snapSx, snapSy, 9, 0, Math.PI * 2); c.fill(); c.stroke();
 
       c.save(); c.translate(snapSx, snapSy); c.rotate(screenHeadingAng);
-      c.fillStyle = CT.bg;
-      c.beginPath(); c.moveTo(5.8, 0); c.lineTo(-1.8, -3.2); c.lineTo(-0.4, 0); c.lineTo(-1.8, 3.2); c.closePath(); c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.moveTo(6.2, 0); c.lineTo(-2, -3.4); c.lineTo(-0.4, 0); c.lineTo(-2, 3.4); c.closePath(); c.fill();
       c.restore();
     }
 
-    // 8. 直立比例尺與指北針徽章
-    const scaleM = gSteps.find(s => s / Math.max(1e-6, mpp) >= 36 && s / Math.max(1e-6, mpp) <= 100) || gSteps.find(s => s / Math.max(1e-6, mpp) >= 36) || 5000;
-    const barW = Math.max(32, Math.min(110, Math.round(scaleM / Math.max(1e-6, mpp))));
-    const scaleTxt = (scaleM >= 1000 ? (scaleM / 1000) + ' km' : scaleM + ' m') + ' · ' + (tileDrawn ? 'OSM' : '離線');
-    c.font = '700 10.5px system-ui,sans-serif';
-    const boxW = Math.max(barW + 14, c.measureText(scaleTxt).width + 14);
-    c.fillStyle = CT.card; c.globalAlpha = 0.88;
-    c.fillRect(8, h - 30, boxW, 22);
+    // 8. 極簡比例尺（左下）與可點擊指北針（左下上方，點擊回正北／切換跑向朝上）
+    const scaleM = gSteps.find(s => s / Math.max(1e-6, mpp) >= 34 && s / Math.max(1e-6, mpp) <= 95) || gSteps.find(s => s / Math.max(1e-6, mpp) >= 34) || 5000;
+    const barW = Math.max(30, Math.min(100, Math.round(scaleM / Math.max(1e-6, mpp))));
+    const scaleTxt = (scaleM >= 1000 ? (scaleM / 1000) + ' km' : scaleM + ' m') + (tileDrawn ? '' : ' · 離線');
+    c.font = '700 10px system-ui,sans-serif';
+    const boxW = Math.max(barW + 12, c.measureText(scaleTxt).width + 12);
+    c.fillStyle = CT.card; c.globalAlpha = 0.80;
+    c.fillRect(8, h - 26, boxW, 18);
     c.globalAlpha = 1;
-    c.strokeStyle = CT.line; c.lineWidth = 1;
-    c.strokeRect(8, h - 30, boxW, 22);
-    c.strokeStyle = CT.fg; c.lineWidth = 2;
+    c.strokeStyle = CT.fg; c.lineWidth = 1.6;
     c.beginPath();
-    c.moveTo(15, h - 16); c.lineTo(15, h - 13); c.lineTo(15 + barW, h - 13); c.lineTo(15 + barW, h - 16);
+    c.moveTo(13, h - 14); c.lineTo(13, h - 11); c.lineTo(13 + barW, h - 11); c.lineTo(13 + barW, h - 14);
     c.stroke();
     c.fillStyle = CT.fg; c.textAlign = 'left'; c.textBaseline = 'bottom';
-    c.fillText(scaleTxt, 15, h - 15);
+    c.fillText(scaleTxt, 13, h - 13);
 
-    // 指北針（隨 rotRad 轉動，N 保持正立）
-    const cxN = 24, cyN = h - 48;
-    c.fillStyle = CT.card; c.globalAlpha = 0.90;
-    c.beginPath(); c.arc(cxN, cyN, 14, 0, Math.PI * 2); c.fill();
+    // 可點擊指北針（旋轉時高亮相框，點擊一鍵回正北／跑向朝上）
+    const cxN = 26, cyN = h - 50, rN = 16;
+    st.compassHit = { x: cxN, y: cyN, r: rN };
+    const isRotOffNorth = Math.abs(((effectiveRotDeg(st) + 180) % 360) - 180) > 2;
+    c.fillStyle = CT.card; c.globalAlpha = 0.92;
+    c.beginPath(); c.arc(cxN, cyN, rN, 0, Math.PI * 2); c.fill();
     c.globalAlpha = 1;
-    c.strokeStyle = CT.line; c.lineWidth = 1.2;
-    c.beginPath(); c.arc(cxN, cyN, 14, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = st.manualRotActive ? CT.warn : (isRotOffNorth ? CT.aid : CT.line); c.lineWidth = 1.6;
+    c.beginPath(); c.arc(cxN, cyN, rN, 0, Math.PI * 2); c.stroke();
     c.save(); c.translate(cxN, cyN); c.rotate(rotRad);
     c.fillStyle = CT.bad;
-    c.beginPath(); c.moveTo(0, -12); c.lineTo(-3.5, -5.5); c.lineTo(3.5, -5.5); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(0, -12.5); c.lineTo(-3.8, -5); c.lineTo(3.8, -5); c.closePath(); c.fill();
     c.fillStyle = CT.sub;
-    c.beginPath(); c.moveTo(0, 12); c.lineTo(-2.5, 6); c.lineTo(2.5, 6); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(0, 12.5); c.lineTo(-2.8, 5); c.lineTo(2.8, 5); c.closePath(); c.fill();
     c.restore();
     c.fillStyle = CT.fg; c.font = '800 9px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText('N', cxN, cyN + 0.5);
 
     // 狀態條（#pgMap #cmapStatus）
     if (statusEl) {
-      const curK = (sClamped / 1000).toFixed(1), remK = Math.max(0, (TOTAL - sClamped) / 1000).toFixed(1);
+      const curK = (sClamped / 1000).toFixed(2), remK = Math.max(0, (TOTAL - sClamped) / 1000).toFixed(2);
       let part = '';
       if (mode === 'gps') {
         if (offWarnActive || (dev != null && dev > 50)) {
@@ -1768,9 +2041,9 @@
         }
       } else {
         statusEl.classList.remove('bad');
-        part = mode === 'demo' ? '示範模式' : mode === 'manual' ? '手動模式' : '待命中';
+        part = mode === 'demo' ? '示範模式' : mode === 'manual' ? '手動模式' : (compassFresh ? '羅盤已啟用・雙指可旋轉' : '雙指可縮放旋轉');
       }
-      statusEl.innerHTML = `目前 ${curK}K｜剩餘 ${remK}K<br>${part}`;
+      statusEl.innerHTML = `目前 ${curK}K｜剩餘 ${remK}K · ${part}`;
     }
   }
 
@@ -1792,10 +2065,13 @@
     miniSvg,
     renderEditor,
     nextTurn,
+    turnSvg,
+    setCompassHeading,
     getNavViewMode,
     setNavViewMode,
     cycleNavViewMode,
     recenterRaceMap,
+    resetNorth,
     getNavState,
     initRaceMap,
     drawRaceMap

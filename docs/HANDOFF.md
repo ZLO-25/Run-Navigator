@@ -152,7 +152,7 @@ PR #6（分支 `claude/project-thread-suscot`，v0.8：訓練紀錄、Garmin／S
 APK：SharedPreferences "pref"      APK：SharedPreferences "race_<id>"
 網頁：localStorage rn_<k>          網頁：localStorage rn_<id>.<k>
 
-name vib tts kmv stopv keepOn       target（目標，分鐘） delay（起跑延遲，分鐘）
+name vib tts kmv stopv turnv keepOn target（目標，分鐘） delay（起跑延遲，分鐘）
 theme win                           start（起跑時刻） splits（分段） finished（完賽）
 mbpm macc msnd mvib mdur（節拍器）   raceBpm（比賽步頻） regCat（報名組別）
                                     course（畫面算好的計畫，給背景服務）
@@ -194,6 +194,7 @@ PR #6 另有獨立的 "store"（網頁 rn_tlog、rn_tgoal）：訓練紀錄與�
 | v0.18 | 18 | 12/07 | 自訂練習路線（`custom.js`）：首頁自訂路線卡＋OSM／離線格線地圖繪製編輯器（東海大學等快速定位、拖曳微調、復原／清空／閉合）、100% 離線動態 `pgMap`、按「開始定位」立即 `0:00` 起跑、中途切入自動對齊不補發分段、>50m 偏離路線語音與通知列提醒 | PR #17 |
 | v0.19 | 19 | 12/07 | 2027 東海大學故事盃馬拉松：首頁統一 11 場賽事、共 25 個獨立賽事包（新增 `tunghai-21k-2027`／`tunghai-8k-2027`／`tunghai-4k-2027` 與 `tools/maps/tunghai.py` 校園賽道 `map.png`）、路思義教堂 SVG 圖示、自動預載東海 4.2K 自訂練習路線（`cseed = 'tunghai_v1'`）＋一鍵載入 4.2K／8.4K／21K 練習範本（含大肚山實測海拔） | PR #18 |
 | v0.20 | 20 | 12/07 | 自訂練習路線「導航＋數據合一」即時街道地圖儀表板（`custom.js` 共用 OSM 圖磚快取與自動離線切換、`CUSTOM.nextTurn` 轉彎偵測、跑向朝上／北朝上／全圖三模式、前方 300m 高亮與箭頭、GPS 精度圈／航向錐／偏離返回虛線、`GpsService.java` 航向角 `bearing`、`#customNavCockpit` 單屏導航儀表板與一鍵 `💡 恆亮`） | PR #19 |
+| v0.21 | 21 | 12/13 | 東海馬拉松 OSM 真實校道與 124–188m 實測坡度全面校正（30m 高密點位重採樣、`cseed = 'tunghai_v2'` 自動升級舊範本）；全地圖統一 Google Maps 風格導航（起跑靜止即時羅盤朝向 `SensorManager`→`onCompass`、雙指旋轉與點指北針回正北、官方賽事 `pgMap` 預設即時導航並可一鍵切官方圖）；轉彎前 30 公尺語音與方向震動提醒（`Route.nextTurn`＋`GpsService`＋Web 同步、`turnv` 開關與一鍵靜音）；第一性原理跑步介面重設計（高對比實色轉彎橫幅、去冗餘三指標 HUD＋即時坡度、官方賽事精簡轉彎導引列） | PR #20 |
 
 接下來的三件事建議用 v0.9、v0.10、v0.11（versionCode 9、10、11），把 0.8 留給 PR #6。`versionCode` 在 `main` 上必須一直變大；哪個 PR 比較晚合併，就由它在合併前改成比 `main` 大的號碼。
 

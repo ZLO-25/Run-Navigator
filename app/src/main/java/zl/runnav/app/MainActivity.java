@@ -5,11 +5,16 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.view.Surface;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -26,11 +31,52 @@ public class MainActivity extends Activity {
     private static final int REQ_LOC = 1, REQ_NOTIF = 2;
     private boolean pendingStart = false;
     private String pendingRace = "";
+    private SensorManager sm;
+    private Sensor rotSensor;
+    private final float[] rotMat = new float[9], remapMat = new float[9], orient = new float[3];
+    private float compassDeg = -1f, lastSentCompass = -1f;
+    private long lastCompassMs = 0L;
+    private final SensorEventListener compassCb = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent e) {
+            if (e.values == null || e.values.length < 3) return;
+            SensorManager.getRotationMatrixFromVector(rotMat, e.values);
+            int rot = Surface.ROTATION_0;
+            try {
+                if (Build.VERSION.SDK_INT >= 30 && getDisplay() != null) rot = getDisplay().getRotation();
+            } catch (Exception ignored) { }
+            int ax = SensorManager.AXIS_X, ay = SensorManager.AXIS_Y;
+            if (rot == Surface.ROTATION_90) { ax = SensorManager.AXIS_Y; ay = SensorManager.AXIS_MINUS_X; }
+            else if (rot == Surface.ROTATION_180) { ax = SensorManager.AXIS_MINUS_X; ay = SensorManager.AXIS_MINUS_Y; }
+            else if (rot == Surface.ROTATION_270) { ax = SensorManager.AXIS_MINUS_Y; ay = SensorManager.AXIS_X; }
+            SensorManager.remapCoordinateSystem(rotMat, ax, ay, remapMat);
+            SensorManager.getOrientation(remapMat, orient);
+            float deg = (float) ((Math.toDegrees(orient[0]) + 360.0) % 360.0);
+            if (compassDeg < 0f) compassDeg = deg;
+            else {
+                float diff = ((deg - compassDeg + 540f) % 360f) - 180f;
+                compassDeg = (compassDeg + diff * 0.25f + 360f) % 360f;
+            }
+            long now = System.currentTimeMillis();
+            float delta = lastSentCompass < 0f ? 999f : Math.abs(((compassDeg - lastSentCompass + 540f) % 360f) - 180f);
+            if (now - lastCompassMs >= 100L && delta >= 1.2f) {
+                lastCompassMs = now;
+                lastSentCompass = compassDeg;
+                final float out = Math.round(compassDeg * 10f) / 10f;
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.onCompass&&window.onCompass(" + out + ")", null); });
+            }
+        }
+        @Override public void onAccuracyChanged(Sensor s, int acc) { }
+    };
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         sp = getSharedPreferences("pref", MODE_PRIVATE);   // 個人偏好（全 App 共用）
         customSp = getSharedPreferences("custom_routes", MODE_PRIVATE);
+        sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (sm != null) {
+            rotSensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+            if (rotSensor == null) rotSensor = sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR);
+        }
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true);
@@ -53,9 +99,16 @@ public class MainActivity extends Activity {
         GpsService.listener = json -> runOnUiThread(() -> web.evaluateJavascript("window.onNativeState&&window.onNativeState(" + json + ")", null));
         MetroService.listener = json -> runOnUiThread(() -> web.evaluateJavascript("window.onMetroState&&window.onMetroState(" + json + ")", null));
         web.evaluateJavascript("window.onMetroState&&window.onMetroState(" + MetroService.stateJson() + ")", null);
+        if (sm != null && rotSensor != null) {
+            try { sm.registerListener(compassCb, rotSensor, SensorManager.SENSOR_DELAY_UI); } catch (Exception ignored) { }
+        }
         applyKeepOn();
     }
-    @Override protected void onPause() { super.onPause(); GpsService.listener = null; MetroService.listener = null; }
+    @Override protected void onPause() {
+        super.onPause();
+        GpsService.listener = null; MetroService.listener = null;
+        if (sm != null) { try { sm.unregisterListener(compassCb); } catch (Exception ignored) { } }
+    }
     @Override protected void onDestroy() { super.onDestroy(); }
 
     void applyKeepOn() {
@@ -96,8 +149,8 @@ public class MainActivity extends Activity {
     }
 
     /** JS 可呼叫的介面。個人偏好存 pref（全 App 共用），賽事參數與紀錄存 race_<id>（每場各一格）。 */
-    static final java.util.Set<String> SHARED = new java.util.HashSet<>(java.util.Arrays.asList("name", "vib", "tts", "kmv", "stopv", "keepOn", "theme", "win", "mbpm", "macc", "msnd", "mvib", "mdur", "pbs", "cseed"));
-    static final java.util.Set<String> BOOLS = new java.util.HashSet<>(java.util.Arrays.asList("vib", "tts", "kmv", "stopv", "keepOn", "mvib"));
+    static final java.util.Set<String> SHARED = new java.util.HashSet<>(java.util.Arrays.asList("name", "vib", "tts", "kmv", "stopv", "turnv", "keepOn", "theme", "win", "mbpm", "macc", "msnd", "mvib", "mdur", "pbs", "cseed"));
+    static final java.util.Set<String> BOOLS = new java.util.HashSet<>(java.util.Arrays.asList("vib", "tts", "kmv", "stopv", "turnv", "keepOn", "mvib"));
     SharedPreferences race(String id) { return GpsService.racePrefs(this, id); }
 
     class Bridge {
@@ -115,7 +168,7 @@ public class MainActivity extends Activity {
             try {
                 SharedPreferences r = race(id);
                 JSONObject o = new JSONObject().put("vib", sp.getBoolean("vib", true)).put("tts", sp.getBoolean("tts", true))
-                    .put("kmv", sp.getBoolean("kmv", true)).put("stopv", sp.getBoolean("stopv", true))
+                    .put("kmv", sp.getBoolean("kmv", true)).put("stopv", sp.getBoolean("stopv", true)).put("turnv", sp.getBoolean("turnv", true))
                     .put("keepOn", sp.getBoolean("keepOn", false)).put("name", sp.getString("name", "")).put("theme", sp.getString("theme", "")).put("win", sp.getString("win", ""))
                     .put("mbpm", sp.getInt("mbpm", 180)).put("macc", sp.getInt("macc", 2)).put("msnd", sp.getString("msnd", "wood"))
                     .put("mvib", sp.getBoolean("mvib", false)).put("mdur", sp.getInt("mdur", 0))
