@@ -1270,31 +1270,34 @@ const { chromium } = require('playwright');
       if (!(await p.isVisible('#raceTurnBar'))) nvErrs.push('官方賽事手動／跑步時應顯示精簡轉彎導引列 #raceTurnBar');
 
       // 5b. 自訂東海 4.2K：轉彎前 30m 語音提醒（270m 接近 299m 左轉）＋ 一鍵靜音 #bNavTts 同步 #bTts ＋ #bTurnv 開關
-      await p.goto(page0 + '#race=custom_tunghai_4k');
-      await p.waitForTimeout(200);
-      await p.click('#bPrepGo');
-      await p.waitForTimeout(120);
-      const pts = await p.evaluate(() => ({ lat: window.R.route.lat, lon: window.R.route.lon }));
+      const p2 = await ctx.newPage();
+      p2.on('pageerror', e => errs.push(String(e)));
+      p2.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|navigator\.vibrate|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+      await p2.goto(page0 + '#race=custom_tunghai_4k');
+      await p2.waitForTimeout(200);
+      await p2.click('#bPrepGo');
+      await p2.waitForTimeout(120);
+      const pts = await p2.evaluate(() => ({ lat: window.R.route.lat, lon: window.R.route.lon }));
       // 依序推送 0m → 120m → 240m → 270m（離 299m 左轉約 29m，應觸發「前方30公尺左轉」）
       for (const idx of [0, 4, 8, 9]) {
-        await p.evaluate(([la, lo]) => { window.__advTime(8000); window.__pushGps21(la, lo, 6); }, [pts.lat[idx], pts.lon[idx]]);
-        await p.waitForTimeout(40);
+        await p2.evaluate(([la, lo]) => { window.__advTime(8000); window.__pushGps21(la, lo, 6); }, [pts.lat[idx], pts.lon[idx]]);
+        await p2.waitForTimeout(40);
       }
-      const said21 = await p.evaluate(() => window.__v21Said.slice());
+      const said21 = await p2.evaluate(() => window.__v21Said.slice());
       if (!said21.some(t => /前方(30公尺|即將).*左轉/.test(t))) {
         nvErrs.push('轉彎前 30m 未觸發左轉語音提醒：' + JSON.stringify(said21));
       }
       // 一鍵靜音按鈕 #bNavTts ↔ #bTts 同步，且 #bTurnv 預設為開並可切換
-      if ((await p.textContent('#bNavTts')) !== '🔊') nvErrs.push('初始 #bNavTts 應為 🔊');
-      await p.click('#bNavTts');
-      await p.waitForTimeout(60);
-      if ((await p.textContent('#bNavTts')) !== '🔇') nvErrs.push('點擊靜音後 #bNavTts 應為 🔇');
-      await p.click('#bMore');
-      await p.waitForTimeout(80);
-      if ((await p.textContent('#bTts')) !== '關') nvErrs.push('#bNavTts 靜音後 #bTts 未同步為關');
-      if ((await p.textContent('#bTurnv')) !== '開') nvErrs.push('#bTurnv 預設應為開');
-      await p.click('#bTurnv');
-      if ((await p.textContent('#bTurnv')) !== '關') nvErrs.push('點擊 #bTurnv 未切為關');
+      if ((await p2.textContent('#bNavTts')) !== '🔊') nvErrs.push('初始 #bNavTts 應為 🔊');
+      await p2.click('#bNavTts');
+      await p2.waitForTimeout(60);
+      if ((await p2.textContent('#bNavTts')) !== '🔇') nvErrs.push('點擊靜音後 #bNavTts 應為 🔇');
+      await p2.click('#bMore');
+      await p2.waitForTimeout(80);
+      if ((await p2.textContent('#bTts')) !== '關') nvErrs.push('#bNavTts 靜音後 #bTts 未同步為關');
+      if ((await p2.textContent('#bTurnv')) !== '開') nvErrs.push('#bTurnv 預設應為開');
+      await p2.click('#bTurnv');
+      if ((await p2.textContent('#bTurnv')) !== '關') nvErrs.push('點擊 #bTurnv 未切為關');
 
       nvErrs.push(...errs);
       await ctx.close();
