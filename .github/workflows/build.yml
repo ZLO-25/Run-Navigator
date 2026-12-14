@@ -41,7 +41,15 @@ jobs:
       - name: ③ 背景服務對位模擬（JVM）
         run: |
           mkdir -p build/jvm
-          curl -sSfL --retry 4 -o build/json.jar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+          for url in \
+            "https://maven-central.storage-download.googleapis.com/maven2/org/json/json/20240303/json-20240303.jar" \
+            "https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar" \
+            "https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar"; do
+            if curl -sSfL --retry 3 -o build/json.jar "$url"; then
+              break
+            fi
+          done
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  build/json.jar" | sha256sum -c -
           javac -encoding UTF-8 -d build/jvm -cp build/json.jar app/src/main/java/zl/runnav/app/{Route,Course,Tracker}.java tools/jvm/TrackerCheck.java
           java -Dstdout.encoding=UTF-8 -cp build/jvm:build/json.jar zl.runnav.app.TrackerCheck build/selftest/course-*.json
 
