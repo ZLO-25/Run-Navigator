@@ -57,7 +57,7 @@
   }
 
   const STORE_KEY = 'rn_custom_routes';
-  const SEED_VERSION = 'tunghai_v2';
+  const SEED_VERSION = 'tunghai_v3';
   const RACE_PREF_KEYS = ['target', 'target2', 'delay', 'start', 'splits', 'finished', 'raceBpm', 'cycle', 'pos', 'posT', 'entryS'];
   const SELFTEST_FIXTURE = {
     id: 'custom_selftest',
@@ -244,6 +244,203 @@
     };
   }
 
+  function extractTzOffset(gun) {
+    const m = String(gun || '').match(/([+-]\d{2}:\d{2}|Z)$/);
+    if (!m) return '';
+    return m[1] === 'Z' ? '+00:00' : m[1];
+  }
+
+  function sampleRouteWaypoints(route, maxPts) {
+    const lat = (route && route.lat) || [];
+    const lon = (route && route.lon) || [];
+    const n = Math.min(lat.length, lon.length);
+    if (n < 2) return [];
+    const cap = Math.max(2, maxPts || 60);
+    if (n <= cap) {
+      const out = [];
+      for (let i = 0; i < n; i++) out.push([lat[i], lon[i]]);
+      return out;
+    }
+    const out = [];
+    for (let i = 0; i < cap; i++) {
+      const idx = i === cap - 1 ? n - 1 : Math.round((i / (cap - 1)) * (n - 1));
+      out.push([lat[idx], lon[idx]]);
+    }
+    return out;
+  }
+
+  function buildPracticeRace(base) {
+    if (!base || !base.route || !Array.isArray(base.route.lat) || base.route.lat.length < 2) return null;
+    const baseTime = base.time || {};
+    const baseText = base.text || {};
+    const tzOff = extractTzOffset(baseTime.gun) || localTzStr();
+    const limitMin = Math.max(1440, (Number(baseTime.limit_min) || 360) * 3);
+    const shortName = base.short || base.name || base.id;
+    const origTips = Array.isArray(baseText.tips) ? baseText.tips : [];
+    const pracTips = [
+      '按「開始定位」立即從 0:00 計時，無關門時間限制，也不影響正式比賽紀錄或個人最佳（PB）。',
+      '支援中途切入賽道，App 會從切入點自動對齊距離（不補發前面 1K）。',
+      '偏離賽道超過 50 公尺會語音＋震動提醒，回到 30 公尺內解除。',
+      '實地練習仍保留官方轉彎導航與水站／站點語音提醒。',
+      ...origTips
+    ];
+    return {
+      id: 'prac_' + base.id,
+      name: shortName + '（賽道練習）',
+      short: shortName + ' 練習',
+      distance_m: base.distance_m,
+      start_name: base.start_name || '起點',
+      finish_name: base.finish_name || '終點',
+      time: {
+        tz: baseTime.tz || 'local',
+        tz_label: baseTime.tz_label || '當地時間',
+        tz_short: baseTime.tz_short || '當地',
+        gun: '2020-01-01T06:00:00' + tzOff,
+        limit_min: limitMin
+      },
+      params: {
+        target: JSON.parse(JSON.stringify(base.params && base.params.target ? base.params.target : { default: 60, options: [{ v: 60 }] })),
+        delay: {
+          default: 0,
+          options: [{ v: 0, label: '0 分（立即起跑）' }],
+          note: '賽道實地練習模式按「開始定位」立即 0:00 起跑，不設關門限制。'
+        }
+      },
+      landmarks: (base.landmarks || []).map(l => ({
+        n: l.n,
+        name: l.name,
+        km: l.km,
+        note: l.note,
+        cut: false
+      })),
+      sections: Array.isArray(base.sections) ? base.sections.slice() : [],
+      cutoffs: [],
+      aid: base.aid ? JSON.parse(JSON.stringify(base.aid)) : { labels: { w: '水' }, say: { w: '水' }, legend: [], stations: [] },
+      pois: Array.isArray(base.pois) ? JSON.parse(JSON.stringify(base.pois)) : [],
+      gels: Array.isArray(base.gels) ? JSON.parse(JSON.stringify(base.gels)) : [],
+      plan: base.plan ? JSON.parse(JSON.stringify(base.plan)) : { model: 'grade', adjust: [], fatigue: null, tight_hint: '' },
+      finish: base.finish ? JSON.parse(JSON.stringify(base.finish)) : { radius_m: 80, min_frac: 0.96 },
+      text: {
+        plan_note: baseText.plan_note || '',
+        prep_warn: baseText.prep_warn || '',
+        aid_note: baseText.aid_note || '',
+        gel_pre: baseText.gel_pre || null,
+        gel_note: baseText.gel_note || '',
+        map_note: baseText.map_note || '',
+        phases: baseText.phases || [],
+        tips_title: shortName + ' 實地練習提醒',
+        tips: pracTips
+      },
+      route: {
+        lat: base.route.lat,
+        lon: base.route.lon,
+        elev: base.route.elev,
+        total_m: base.route.total_m,
+        source: base.route.source || '',
+        out_and_back: !!base.route.out_and_back
+      },
+      waypoints: sampleRouteWaypoints(base.route, 60),
+      custom: true,
+      practiceOf: base.id,
+      offWarnM: 50
+    };
+  }
+
+  function getNextStation(R, sM) {
+    if (!R) return { nextPoi: null, nextAid: null, nextRestroom: null, total: 0 };
+    const totalKm = (Number(R.distance_m) || (R.route && Number(R.route.total_m)) || 0) / 1000;
+    const curM = Math.max(0, Number(sM) || 0);
+    const aidStations = (R.aid && Array.isArray(R.aid.stations)) ? R.aid.stations : [];
+    const pois = Array.isArray(R.pois) ? R.pois : [];
+    const lms = Array.isArray(R.landmarks) ? R.landmarks : [];
+    const isPractice = !!R.practiceOf;
+    const cands = [];
+
+    for (const p of pois) {
+      if (!p || typeof p.km !== 'number') continue;
+      const lap = Number(p.lap) || 0;
+      const maxK = lap > 0 ? Math.floor((totalKm + 0.01 - p.km) / lap) : 0;
+      for (let k = 0; k <= maxK; k++) {
+        const occKm = Math.round((p.km + k * lap) * 1000) / 1000;
+        if (occKm > totalKm + 0.01) break;
+        const aidMatch = aidStations.find(a => Math.abs(a.km - occKm) <= 0.08);
+        const icons = String(p.icons || '');
+        const isWc = p.kind === 'wc_water' || p.kind === 'wc' || icons.includes('🚻');
+        const tip = (isPractice ? (p.practiceTip || p.raceTip) : (p.raceTip || p.practiceTip)) || (aidMatch && aidMatch.food) || '';
+        cands.push({
+          id: p.id || '',
+          km: occKm,
+          elev: p.elev,
+          lapIdx: lap > 0 ? k + 1 : 0,
+          kind: p.kind || 'landmark',
+          icons,
+          short: p.short || p.name,
+          name: (aidMatch && aidMatch.name) ? aidMatch.name : p.name,
+          badges: Array.isArray(p.badges) ? p.badges : [],
+          est: aidMatch ? !!aidMatch.est : !!p.est,
+          isPoi: true,
+          isAid: !!aidMatch || p.kind === 'aid' || p.kind === 'aid_chapel' || p.kind === 'aid_warn',
+          aidN: aidMatch ? aidMatch.n : null,
+          aidS: aidMatch ? aidMatch.s : '',
+          isWc,
+          cut: false,
+          tip
+        });
+      }
+    }
+
+    for (const a of aidStations) {
+      if (!a || typeof a.km !== 'number') continue;
+      if (cands.some(c => c.isPoi && Math.abs(c.km - a.km) <= 0.08)) continue;
+      cands.push({
+        id: 'aid_' + a.n,
+        km: a.km,
+        kind: 'aid',
+        icons: '💧',
+        short: a.name,
+        name: a.name,
+        badges: a.est ? ['推估水站'] : ['官方水站'],
+        est: !!a.est,
+        isPoi: false,
+        isAid: true,
+        aidN: a.n,
+        aidS: a.s || 'w',
+        isWc: false,
+        cut: false,
+        tip: a.food || ''
+      });
+    }
+
+    const hasPoiOrAid = cands.length > 0;
+    if (!hasPoiOrAid) {
+      for (const l of lms) {
+        if (!l || typeof l.km !== 'number' || l.km <= 0) continue;
+        cands.push({
+          id: 'lm_' + l.n,
+          km: l.km,
+          kind: l.cut ? 'cut' : 'landmark',
+          icons: l.cut ? '⏱' : '📍',
+          short: l.name,
+          name: l.name,
+          badges: [],
+          est: false,
+          isPoi: false,
+          isAid: false,
+          isWc: false,
+          cut: !!l.cut,
+          tip: l.note || ''
+        });
+      }
+    }
+
+    cands.sort((a, b) => a.km - b.km);
+    const wrap = item => item ? Object.assign({}, item, { distM: Math.round(item.km * 1000 - curM) }) : null;
+    const nextAid = wrap(cands.find(c => c.isAid && c.km * 1000 > curM - 40) || null);
+    const nextPoi = wrap(cands.find(c => (c.isPoi || c.isAid || c.cut || (!hasPoiOrAid && c.km > 0)) && c.km * 1000 > curM - 30) || null);
+    const nextRestroom = wrap(cands.find(c => c.isWc && c.km * 1000 > curM - 30) || null);
+    return { nextPoi, nextAid, nextRestroom, total: cands.length };
+  }
+
   // ---------- 儲存層（APK + 網頁版 + &selftest 完全隔離） ----------
   function readWebMap() {
     try {
@@ -307,39 +504,56 @@
     }
   }
 
+  function getActiveRaceId() {
+    try { return isNative() && g.Android.activeRace ? (g.Android.activeRace() || '') : ''; } catch (e) { return ''; }
+  }
+
+  function hasUserRunData(id) {
+    if (!id) return false;
+    try {
+      if (isNative() && g.Android && g.Android.getPrefs) {
+        const p = JSON.parse(g.Android.getPrefs(id) || '{}');
+        const sp = p.splits ? (typeof p.splits === 'string' ? JSON.parse(p.splits) : p.splits) : {};
+        const fin = p.finished ? (typeof p.finished === 'string' ? JSON.parse(p.finished) : p.finished) : null;
+        return Object.keys(sp || {}).length > 0 || !!(fin && !fin.demo);
+      }
+      const spRaw = g.localStorage.getItem('rn_' + id + '.splits');
+      if (spRaw) {
+        const sp = JSON.parse(spRaw);
+        if (sp && Object.keys(sp).length > 0) return true;
+      }
+      const finRaw = g.localStorage.getItem('rn_' + id + '.finished');
+      if (finRaw) {
+        const fin = JSON.parse(finRaw);
+        if (fin && !fin.demo) return true;
+      }
+    } catch (e) { }
+    return false;
+  }
+
   function ensureSeeded() {
     if (isSelftest()) return;
     const prevSeed = getSeedMarker();
     if (prevSeed === SEED_VERSION) return;
-    const cur = listRecordsRaw();
-    if (!prevSeed) {
-      // 全新安裝（或 v0.18 升級）：若尚無預載東海 4.2K 則自動加入
-      if (!cur.some(r => r && r.id === 'custom_tunghai_4k')) {
-        const t = TUNGHAI_TEMPLATES['4k'];
-        saveRecord({
-          id: t.id,
-          name: t.name,
-          targetMin: t.targetMin,
-          waypoints: buildTunghaiWaypoints(t.laps),
-          createdAt: 1730000000000,
-          updatedAt: 1730000000000
-        });
-      }
-    } else if (prevSeed === 'tunghai_v1') {
-      // v0.19/v0.20 升級至 v0.21：若使用者留有舊 57 點偏離版範本，就地升級為 112 點 OSM 實測道路版；已刪除則不復活
-      const oldCounts = { custom_tunghai_4k: 57, custom_tunghai_8k: 113, custom_tunghai_21k: 281 };
+    if (prevSeed) {
+      // 由 tunghai_v1 / tunghai_v2 升級：僅安全清理未被使用者改名、改點、無實跑紀錄且未定位中的舊系統預載東海範本
+      const cur = listRecordsRaw();
+      const sysCounts = {
+        custom_tunghai_4k: [57, 112],
+        custom_tunghai_8k: [113, 223],
+        custom_tunghai_21k: [281, 556]
+      };
+      const actId = getActiveRaceId();
       for (const key of Object.keys(TUNGHAI_TEMPLATES)) {
         const t = TUNGHAI_TEMPLATES[key];
         const rec = cur.find(r => r && r.id === t.id);
-        if (rec && Array.isArray(rec.waypoints) && rec.waypoints.length === oldCounts[t.id]) {
-          saveRecord({
-            id: t.id,
-            name: rec.name || t.name,
-            targetMin: rec.targetMin || t.targetMin,
-            waypoints: buildTunghaiWaypoints(t.laps),
-            createdAt: rec.createdAt || 1730000000000
-          });
-        }
+        if (!rec) continue;
+        const wpLen = Array.isArray(rec.waypoints) ? rec.waypoints.length : 0;
+        const untouched = rec.name === t.name &&
+          sysCounts[t.id].includes(wpLen) &&
+          actId !== rec.id &&
+          !hasUserRunData(rec.id);
+        if (untouched) deleteRecord(rec.id);
       }
     }
     setSeedMarker(SEED_VERSION);
@@ -351,28 +565,39 @@
     return listRecordsRaw();
   }
 
+  function getTunghaiTemplateRecord(id) {
+    const entry = Object.values(TUNGHAI_TEMPLATES).find(t => t.id === id);
+    if (!entry) return null;
+    return {
+      id: entry.id,
+      name: entry.name,
+      targetMin: entry.targetMin,
+      waypoints: buildTunghaiWaypoints(entry.laps),
+      createdAt: 1730000000000,
+      updatedAt: 1730000000000
+    };
+  }
+
   function getRecord(id) {
     if (!id) return null;
     if (isSelftest()) {
       if (id === 'custom_selftest' && !_memStore[id]) return JSON.parse(JSON.stringify(SELFTEST_FIXTURE));
-      if (id === 'custom_tunghai_4k' && !_memStore[id]) {
-        const t = TUNGHAI_TEMPLATES['4k'];
-        return {
-          id: t.id,
-          name: t.name,
-          targetMin: t.targetMin,
-          waypoints: buildTunghaiWaypoints(t.laps),
-          createdAt: 1730000000000,
-          updatedAt: 1730000000000
-        };
-      }
-      return _memStore[id] || null;
+      if (_memStore[id]) return _memStore[id];
+      return getTunghaiTemplateRecord(id);
     }
-    if (id === 'custom_tunghai_4k' && getSeedMarker() !== SEED_VERSION) ensureSeeded();
-    return getRecordRaw(id);
+    if (getSeedMarker() !== SEED_VERSION) ensureSeeded();
+    const raw = getRecordRaw(id);
+    if (raw) return raw;
+    return getTunghaiTemplateRecord(id);
   }
 
   function getRace(id) {
+    if (typeof id === 'string' && id.startsWith('prac_')) {
+      const baseId = id.slice(5);
+      const races = Array.isArray(g.RACES) ? g.RACES : [];
+      const base = races.find(r => r && r.id === baseId);
+      return base ? buildPracticeRace(base) : null;
+    }
     const rec = getRecord(id);
     return rec ? buildRace(rec) : null;
   }
@@ -1242,6 +1467,7 @@
   const VIEW_MODE_LABEL = { heading: '🧭 跑向朝上', north: '⬆ 北朝上', overview: '🗺 全圖' };
   const rmMap = new WeakMap();
   const rmCanvases = new Set();
+  let lastDrawnCanvas = null;
 
   function setCompassHeading(deg) {
     if (deg == null || !Number.isFinite(Number(deg))) return;
@@ -1383,6 +1609,26 @@
       rotDeg: st ? effectiveRotDeg(st) : 0,
       manualRotActive: st ? !!st.manualRotActive : false,
       compassDeg: liveCompassDeg
+    };
+  }
+
+  function getLastMapLabels(cv) {
+    const el = typeof cv === 'string'
+      ? (g.document ? g.document.getElementById(cv) : null)
+      : (cv || lastDrawnCanvas || [...rmCanvases].find(c => c.clientWidth > 0) || [...rmCanvases][0]);
+    const st = el ? rmMap.get(el) : null;
+    return st && Array.isArray(st.lastLabelBoxes) ? st.lastLabelBoxes.slice() : [];
+  }
+
+  function getLastMapDebug(cv) {
+    const el = typeof cv === 'string'
+      ? (g.document ? g.document.getElementById(cv) : null)
+      : (cv || lastDrawnCanvas || [...rmCanvases].find(c => c.clientWidth > 0) || [...rmCanvases][0]);
+    const st = el ? rmMap.get(el) : null;
+    if (!st || !st.lastMapDebug) return { pills: [], pins: [] };
+    return {
+      pills: st.lastMapDebug.pills.slice(),
+      pins: st.lastMapDebug.pins.slice()
     };
   }
 
@@ -1618,13 +1864,18 @@
     }
     const st = rmMap.get(cv);
     st.lastOpts = opts;
+    lastDrawnCanvas = cv;
 
     const { statusEl, PX, PY, TOTAL, sM, rawLat, rawLon, acc, bearing, LON0, LAT0, CX, dev, offWarnActive, mode, LM, AID } = opts;
+    const POIS = Array.isArray(opts.POIS) ? opts.POIS : [];
     const N = PX.length;
     if (N < 2) return;
     const LAT = Array.isArray(opts.LAT) && opts.LAT.length === N ? opts.LAT : PY.map(y => LAT0 + y / 110574);
     const LON = Array.isArray(opts.LON) && opts.LON.length === N ? opts.LON : PX.map(x => LON0 + x / (CX * 111320));
     const CT = readThemeColors();
+    const docEl = g.document.documentElement;
+    const isDark = docEl.getAttribute('data-theme') === 'dark' ||
+      (docEl.getAttribute('data-theme') !== 'light' && g.matchMedia && g.matchMedia('(prefers-color-scheme: dark)').matches);
 
     const dpr = Math.min(2, g.devicePixelRatio || 1);
     const w = cv.clientWidth, h = cv.clientHeight;
@@ -1693,11 +1944,15 @@
       const bx0 = lon2px(minLo, 15), bx1 = lon2px(maxLo, 15);
       const by0 = lat2py(maxLa, 15), by1 = lat2py(minLa, 15);
       const bw = Math.max(20, bx1 - bx0), bh = Math.max(20, by1 - by0);
-      const fitZoom = Math.max(10, Math.min(18.5, 15 + Math.log2(Math.min(Math.max(40, w - 68) / bw, Math.max(40, h - 68) / bh))));
+      const padL = 36, padR = Math.min(82, Math.max(62, Math.round(w * 0.22))), padT = 44, padB = 56;
+      const fitZoom = Math.max(10, Math.min(18.5, 15 + Math.log2(Math.min(Math.max(40, w - padL - padR) / bw, Math.max(40, h - padT - padB) / bh))));
       if (!st.overviewManual || st.camLat == null || st.camLon == null) {
         st.zoom = fitZoom;
-        st.camLat = py2lat((by0 + by1) / 2, 15);
-        st.camLon = px2lon((bx0 + bx1) / 2, 15);
+        const zScale = Math.pow(2, fitZoom - 15);
+        const shiftWx = ((padL - padR) / 2) / zScale;
+        const shiftWy = ((padT - padB) / 2) / zScale;
+        st.camLat = Math.max(-85, Math.min(85, py2lat((by0 + by1) / 2 - shiftWy, 15)));
+        st.camLon = px2lon((bx0 + bx1) / 2 - shiftWx, 15);
       }
       effZoom = st.zoom;
       ax = w / 2; ay = h / 2;
@@ -1780,9 +2035,6 @@
       }
       c.restore();
 
-      const docEl = g.document.documentElement;
-      const isDark = docEl.getAttribute('data-theme') === 'dark' ||
-        (docEl.getAttribute('data-theme') !== 'light' && g.matchMedia && g.matchMedia('(prefers-color-scheme: dark)').matches);
       if (tileDrawn && isDark) {
         c.fillStyle = 'rgba(11, 15, 17, 0.30)';
         c.fillRect(0, 0, w, h);
@@ -1865,11 +2117,284 @@
       }
     }
 
+    let turnScr = null;
     if (turn && turn.turnKind !== 'finish' && turn.distM <= 300) {
       const tf = turn.turnS / STEP, ti = Math.min(N - 2, Math.floor(tf)), tt = tf - ti;
       const tLat = LAT[ti] + (LAT[ti + 1] - LAT[ti]) * tt;
       const tLon = LON[ti] + (LON[ti + 1] - LON[ti]) * tt;
-      const [tsx, tsy] = latLonToScreen(tLat, tLon);
+      turnScr = latLonToScreen(tLat, tLon);
+    }
+
+    // 6. 補給站、重要站點、地標與起終點徽章（分級語意標記 ＋ 2D 碰撞避讓）
+    const placedBoxes = [
+      { x0: 6, y0: h - 74, x1: 148, y1: h - 6 }
+    ];
+    const cvRect = cv.getBoundingClientRect ? cv.getBoundingClientRect() : null;
+    let hudReserved = false;
+    if (cvRect && cvRect.width > 0 && cv.parentElement) {
+      const btns = cv.parentElement.querySelectorAll('button');
+      for (const b of btns) {
+        if (!b || b.hidden) continue;
+        const r = b.getBoundingClientRect();
+        if (!r || r.width <= 0 || r.height <= 0) continue;
+        placedBoxes.push({
+          x0: Math.max(0, r.left - cvRect.left - 4),
+          y0: Math.max(0, r.top - cvRect.top - 4),
+          x1: Math.min(w, r.right - cvRect.left + 4),
+          y1: Math.min(h, r.bottom - cvRect.top + 4)
+        });
+        hudReserved = true;
+      }
+    }
+    if (!hudReserved) {
+      const centerVis = st.centerBtn ? !st.centerBtn.hidden : (!st.follow || st.manualRotActive || navViewMode === 'overview');
+      const isPgMap = cv.id === 'customRaceMap';
+      placedBoxes.push(
+        { x0: 6, y0: 6, x1: 132, y1: 48 },
+        { x0: w - 108, y0: 6, x1: w - 4, y1: (isPgMap && centerVis) ? 244 : 195 }
+      );
+      if (!st.follow && !isPgMap) placedBoxes.push({ x0: w - 132, y0: h - 50, x1: w - 4, y1: h - 4 });
+    }
+
+    const puckPt = (mode === 'gps' && rawLat != null && rawLon != null)
+      ? latLonToScreen(rawLat, rawLon)
+      : [snapSx, snapSy];
+    placedBoxes.push({ x0: puckPt[0] - 24, y0: puckPt[1] - 24, x1: puckPt[0] + 24, y1: puckPt[1] + 24 });
+    const pinBoxes = [];
+    if (turnScr) {
+      placedBoxes.push({ x0: turnScr[0] - 16, y0: turnScr[1] - 16, x1: turnScr[0] + 16, y1: turnScr[1] + 16 });
+      pinBoxes.push({ label: '轉彎' + turn.icon, x0: turnScr[0] - 13, y0: turnScr[1] - 13, x1: turnScr[0] + 13, y1: turnScr[1] + 13 });
+    }
+
+    st.lastLabelBoxes = [];
+    st.lastMapDebug = { pills: st.lastLabelBoxes, pins: pinBoxes };
+
+    const fillRoundRect = (x, y, bw, bh, rad) => {
+      const r = Math.min(rad, bw / 2, bh / 2);
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + bw - r, y);
+      c.quadraticCurveTo(x + bw, y, x + bw, y + r);
+      c.lineTo(x + bw, y + bh - r);
+      c.quadraticCurveTo(x + bw, y + bh, x + bw - r, y + bh);
+      c.lineTo(x + r, y + bh);
+      c.quadraticCurveTo(x, y + bh, x, y + bh - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    };
+
+    const placeLabelBox = (ax, ay, bw, bh, margin = 4) => {
+      const clampX = x => Math.max(6, Math.min(w - 6 - bw, x));
+      const clampY = y => Math.max(6, Math.min(h - 6 - bh, y));
+      const cands = [
+        // 第一圈：至少一軸距離中心 >= 14px，避開自身 ±9px 圖釘 + 4px 邊距
+        [ax + 14, ay - bh / 2],
+        [ax - 14 - bw, ay - bh / 2],
+        [ax - bw / 2, ay - 14 - bh],
+        [ax - bw / 2, ay + 14],
+        [ax + 12, ay - 14 - bh],
+        [ax - 12 - bw, ay - 14 - bh],
+        [ax + 12, ay + 14],
+        [ax - 12 - bw, ay + 14],
+        [ax + 14, ay - bh - 6],
+        [ax - 14 - bw, ay - bh - 6],
+        [ax + 14, ay + 6],
+        [ax - 14 - bw, ay + 6],
+        [clampX(ax - bw / 2), ay - 14 - bh],
+        [clampX(ax - bw / 2), ay + 14]
+      ];
+      for (const d of [24, 34, 46]) {
+        const dDiag = Math.round(d * 0.8);
+        cands.push(
+          [ax + d, ay - bh / 2],
+          [ax - d - bw, ay - bh / 2],
+          [ax - bw / 2, ay - d - bh],
+          [ax - bw / 2, ay + d],
+          [ax + dDiag, ay - d - bh],
+          [ax - dDiag - bw, ay - d - bh],
+          [ax + dDiag, ay + d],
+          [ax - dDiag - bw, ay + d],
+          [clampX(ax - bw / 2), ay - d - bh],
+          [clampX(ax - bw / 2), ay + d],
+          [ax + d, clampY(ay - bh / 2)],
+          [ax - d - bw, clampY(ay - bh / 2)]
+        );
+      }
+      for (const [x0, y0] of cands) {
+        const x1 = x0 + bw, y1 = y0 + bh;
+        if (x0 < 4 || x1 > w - 4 || y0 < 4 || y1 > h - 4) continue;
+        let hit = false;
+        for (const q of placedBoxes) {
+          if (!(x1 + margin <= q.x0 || x0 - margin >= q.x1 || y1 + margin <= q.y0 || y0 - margin >= q.y1)) {
+            hit = true;
+            break;
+          }
+        }
+        if (!hit) {
+          const box = { x0, y0, x1, y1 };
+          placedBoxes.push(box);
+          return box;
+        }
+      }
+      return null;
+    };
+
+    const drawPill = (ax, ay, text, fg, bg, border, alpha = 0.94) => {
+      c.font = '700 10.5px system-ui,sans-serif';
+      const tw = c.measureText(text).width;
+      const bw = Math.ceil(tw + 12), bh = 18;
+      const box = placeLabelBox(ax, ay, bw, bh, 4);
+      if (!box) return null;
+      st.lastLabelBoxes.push({ text, x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 });
+      const nx = Math.max(box.x0, Math.min(ax, box.x1));
+      const ny = Math.max(box.y0, Math.min(ay, box.y1));
+      const dist = Math.hypot(nx - ax, ny - ay);
+      c.save();
+      if (dist > 16) {
+        const ux = (nx - ax) / dist, uy = (ny - ay) / dist;
+        c.globalAlpha = 0.72;
+        c.strokeStyle = border;
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(ax + ux * 8.5, ay + uy * 8.5);
+        c.lineTo(nx, ny);
+        c.stroke();
+      }
+      c.globalAlpha = alpha;
+      c.fillStyle = bg;
+      fillRoundRect(box.x0, box.y0, bw, bh, 6);
+      c.fill();
+      c.globalAlpha = 1;
+      c.strokeStyle = border;
+      c.lineWidth = 1.2;
+      fillRoundRect(box.x0, box.y0, bw, bh, 6);
+      c.stroke();
+      c.fillStyle = fg;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(text, (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2 + 0.5);
+      c.restore();
+      return box;
+    };
+
+    // 6a. 起終點 S / F 徽章（最優先）
+    const drawBadge = (sx, sy, bg, txt) => {
+      c.fillStyle = bg; c.strokeStyle = CT.bg; c.lineWidth = 2;
+      c.beginPath(); c.arc(sx, sy, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#06251a'; c.font = '800 10px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(txt, sx, sy + 0.5);
+      placedBoxes.push({ x0: sx - 11, y0: sy - 11, x1: sx + 11, y1: sy + 11 });
+      pinBoxes.push({ label: txt, x0: sx - 10, y0: sy - 10, x1: sx + 10, y1: sy + 10 });
+    };
+    const sPt = scrPts[0], fPt = scrPts[N - 1];
+    const sfClose = Math.hypot(fPt[0] - sPt[0], fPt[1] - sPt[1]) < 14;
+    drawBadge(sPt[0] + (sfClose ? -9 : 0), sPt[1] + (sfClose ? -5 : 0), '#3ddc97', 'S');
+    drawBadge(fPt[0] + (sfClose ? 9 : 0), fPt[1] + (sfClose ? 5 : 0), '#ff6b5e', 'F');
+
+    // Pass 1（6b/6c/6d）：先畫出所有 POI/AID/LM 圖釘與圓點，並全部註冊進 placedBoxes 與 pinBoxes
+    const poiTheme = (kind) => {
+      if (kind === 'hq' || kind === 'med') return { pin: '#ffc24a', fg: '#1b1400', bg: '#ffc24a', bd: '#1b1400', ico: kind === 'med' ? '➕' : '🏁' };
+      if (kind === 'aid_chapel' || kind === 'aid') return { pin: '#0284c7', fg: isDark ? '#e0f2fe' : '#0c4a6e', bg: isDark ? '#0c2d48' : '#e0f2fe', bd: '#38bdf8', ico: '💧' };
+      if (kind === 'aid_warn') return { pin: '#b45309', fg: isDark ? '#fef3c7' : '#78350f', bg: isDark ? '#451a03' : '#fef3c7', bd: '#f59e0b', ico: '💧' };
+      if (kind === 'wc_water' || kind === 'wc') return { pin: '#0d9488', fg: isDark ? '#ccfbf1' : '#0f5132', bg: isDark ? '#0b332e' : '#ccfbf1', bd: '#2dd4bf', ico: '🚻' };
+      if (kind === 'summit' || kind === 'climb') return { pin: '#c2410c', fg: isDark ? '#ffedd5' : '#7c2d12', bg: isDark ? '#3b190b' : '#ffedd5', bd: '#fb923c', ico: '⛰' };
+      return { pin: '#475569', fg: CT.fg, bg: CT.card, bd: CT.sub, ico: '↱' };
+    };
+
+    const pendingPills = [];
+    const drawnPois = [];
+    for (const p of POIS) {
+      if (!p || typeof p.km !== 'number') continue;
+      if (p.kind === 'turn' && (effZoom < 15.6 || navViewMode === 'overview')) continue;
+      let px, py;
+      if (typeof p.lat === 'number' && typeof p.lon === 'number') {
+        [px, py] = latLonToScreen(p.lat, p.lon);
+      } else {
+        const pf = Math.min(TOTAL, Math.max(0, p.km * 1000)) / STEP;
+        const pi = Math.min(N - 2, Math.floor(pf)), pt = pf - pi;
+        [px, py] = latLonToScreen(LAT[pi] + (LAT[pi + 1] - LAT[pi]) * pt, LON[pi] + (LON[pi + 1] - LON[pi]) * pt);
+      }
+      if (px < -24 || px > w + 24 || py < -24 || py > h + 24) continue;
+      if (drawnPois.some(d => (typeof p.lat === 'number' && typeof d.lat === 'number' && Math.hypot(p.lat - d.lat, p.lon - d.lon) < 0.00018) || Math.hypot(px - d.x, py - d.y) < 18)) continue;
+      drawnPois.push({ x: px, y: py, lat: p.lat, lon: p.lon });
+
+      const th = poiTheme(p.kind);
+      // 0.00K 主場若與 S/F 重疊，往右微偏 16px 畫出主場圖釘以免完全被 S/F 蓋住
+      let pinX = px, pinY = py;
+      if (Math.hypot(px - sPt[0], py - sPt[1]) < 16) {
+        pinX += 16;
+        pinY -= 12;
+      }
+      c.fillStyle = th.pin; c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+      c.beginPath(); c.arc(pinX, pinY, 8, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.font = '700 9px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = p.kind === 'hq' ? '#1b1400' : '#ffffff';
+      c.fillText(th.ico, pinX, pinY + 0.5);
+      placedBoxes.push({ x0: pinX - 9, y0: pinY - 9, x1: pinX + 9, y1: pinY + 9 });
+      pinBoxes.push({ label: p.short || p.name || p.id || 'POI', x0: pinX - 9, y0: pinY - 9, x1: pinX + 9, y1: pinY + 9 });
+
+      const overviewMajor = ['hq', 'med', 'aid_chapel', 'aid', 'aid_warn', 'wc_water', 'wc', 'summit'].includes(p.kind);
+      if (effZoom >= 14.2 || (navViewMode === 'overview' && overviewMajor)) {
+        const shortTxt = (p.icons ? (p.icons.slice(0, 2) + ' ') : '') + (p.short || p.name || '');
+        pendingPills.push({ ax: pinX, ay: pinY, text: shortTxt, fg: th.fg, bg: th.bg, border: th.bd, alpha: 0.95 });
+      }
+    }
+
+    // 6c. 官方／練習水站 AID（22 個無 POIS 賽事主力；若與已畫 POIS 重合則不重複畫）
+    const drawnAid = [];
+    if (Array.isArray(AID) && AID.length) {
+      for (const a of AID) {
+        if (a.km < 0 || a.km * 1000 > TOTAL) continue;
+        const af = (a.km * 1000) / STEP, ai = Math.min(N - 2, Math.floor(af)), at = af - ai;
+        const [asx, asy] = latLonToScreen(LAT[ai] + (LAT[ai + 1] - LAT[ai]) * at, LON[ai] + (LON[ai + 1] - LON[ai]) * at);
+        if (asx < -20 || asx > w + 20 || asy < -20 || asy > h + 20) continue;
+        if (drawnPois.some(d => Math.hypot(asx - d.x, asy - d.y) < 18)) continue;
+        if (drawnAid.some(([px, py]) => Math.hypot(asx - px, asy - py) < 20)) continue;
+        drawnAid.push([asx, asy]);
+        c.fillStyle = '#0ea5e9'; c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+        c.beginPath(); c.arc(asx, asy, 6.5, 0, Math.PI * 2); c.fill(); c.stroke();
+        placedBoxes.push({ x0: asx - 7.5, y0: asy - 7.5, x1: asx + 7.5, y1: asy + 7.5 });
+        pinBoxes.push({ label: a.name || ('水站' + a.n), x0: asx - 7.5, y0: asy - 7.5, x1: asx + 7.5, y1: asy + 7.5 });
+        if (effZoom >= 14.0) {
+          const nm = String(a.name || '').replace(/（.*?）/g, '').slice(0, 8);
+          const lbl = `💧 ${a.n} ${nm || ('水站' + a.n)}`;
+          pendingPills.push({ ax: asx, ay: asy, text: lbl, fg: isDark ? '#e0f2fe' : '#0c4a6e', bg: isDark ? '#0c2d48' : '#e0f2fe', border: '#38bdf8', alpha: 0.92 });
+        }
+      }
+    }
+
+    // 6d. 地標 LM（已由 POIS/AID 覆蓋者僅畫 4px 小點，關門點與其餘地標走碰撞避讓）
+    if (Array.isArray(LM)) {
+      const drawnLm = [];
+      for (const l of LM) {
+        if (l.km <= 0 || l.km * 1000 >= TOTAL - 50) continue;
+        const lf = (l.km * 1000) / STEP, li = Math.min(N - 2, Math.floor(lf)), lt = lf - li;
+        const [sx, sy] = latLonToScreen(LAT[li] + (LAT[li + 1] - LAT[li]) * lt, LON[li] + (LON[li + 1] - LON[li]) * lt);
+        if (sx < -30 || sx > w + 30 || sy < -30 || sy > h + 30) continue;
+        if (drawnLm.some(([px, py]) => Math.hypot(sx - px, sy - py) < 34)) continue;
+        drawnLm.push([sx, sy]);
+        c.fillStyle = l.cut ? CT.bad : CT.card; c.strokeStyle = l.cut ? '#ffffff' : CT.sub; c.lineWidth = 1.5;
+        c.beginPath(); c.arc(sx, sy, 4, 0, Math.PI * 2); c.fill(); c.stroke();
+        placedBoxes.push({ x0: sx - 5, y0: sy - 5, x1: sx + 5, y1: sy + 5 });
+        pinBoxes.push({ label: l.name || (l.km + 'K'), x0: sx - 5, y0: sy - 5, x1: sx + 5, y1: sy + 5 });
+        if (POIS.length > 0 && !l.cut) continue;
+        const covered = drawnPois.some(d => Math.hypot(sx - d.x, sy - d.y) < 20) || drawnAid.some(([px, py]) => Math.hypot(sx - px, sy - py) < 20);
+        if (covered && !l.cut) continue;
+        if (effZoom >= 13.8 || l.cut) {
+          const labelTxt = String(l.name || '').length > 9 ? (l.km + 'K') : l.name;
+          if (l.cut) {
+            pendingPills.push({ ax: sx, ay: sy, text: labelTxt, fg: '#ffffff', bg: '#b91c1c', border: '#fca5a5', alpha: 0.96 });
+          } else {
+            pendingPills.push({ ax: sx, ay: sy, text: labelTxt, fg: CT.fg, bg: CT.card, border: CT.line, alpha: 0.88 });
+          }
+        }
+      }
+    }
+
+    // 6e. 主動轉彎箭頭徽章（繪於所有 POI/AID/LM 圓點之上，永不被圓點遮蔽）
+    if (turnScr) {
+      const [tsx, tsy] = turnScr;
       c.fillStyle = turn.distM <= 45 ? CT.warn : '#04131c';
       c.strokeStyle = turn.distM <= 45 ? '#04131c' : '#00e5ff';
       c.lineWidth = 3;
@@ -1880,55 +2405,10 @@
       c.fillText(turn.icon, tsx, tsy + 0.5);
     }
 
-    // 6. 水站藍點（正式賽事）＋直立里程碑標籤＋起終點徽章
-    if (Array.isArray(AID) && AID.length) {
-      const drawnAid = [];
-      for (const a of AID) {
-        if (a.km < 0 || a.km * 1000 > TOTAL) continue;
-        const af = (a.km * 1000) / STEP, ai = Math.min(N - 2, Math.floor(af)), at = af - ai;
-        const [asx, asy] = latLonToScreen(LAT[ai] + (LAT[ai + 1] - LAT[ai]) * at, LON[ai] + (LON[ai + 1] - LON[ai]) * at);
-        if (asx < -20 || asx > w + 20 || asy < -20 || asy > h + 20) continue;
-        if (drawnAid.some(([px, py]) => Math.hypot(asx - px, asy - py) < 18)) continue;
-        drawnAid.push([asx, asy]);
-        c.fillStyle = '#0ea5e9'; c.strokeStyle = '#ffffff'; c.lineWidth = 2;
-        c.beginPath(); c.arc(asx, asy, 6.5, 0, Math.PI * 2); c.fill(); c.stroke();
-      }
+    // Pass 2（6f）：在所有圖釘、圓點與轉彎徽章註冊完成後，再統一放置並繪製所有文字膠囊
+    for (const q of pendingPills) {
+      drawPill(q.ax, q.ay, q.text, q.fg, q.bg, q.border, q.alpha);
     }
-
-    if (Array.isArray(LM)) {
-      c.font = '700 10.5px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      const drawnLm = [];
-      for (const l of LM) {
-        if (l.km <= 0 || l.km * 1000 >= TOTAL - 50) continue;
-        const lf = (l.km * 1000) / STEP, li = Math.min(N - 2, Math.floor(lf)), lt = lf - li;
-        const [sx, sy] = latLonToScreen(LAT[li] + (LAT[li + 1] - LAT[li]) * lt, LON[li] + (LON[li + 1] - LON[li]) * lt);
-        if (sx < -30 || sx > w + 30 || sy < -30 || sy > h + 30) continue;
-        if (drawnLm.some(([px, py]) => Math.hypot(sx - px, sy - py) < 42)) continue;
-        drawnLm.push([sx, sy]);
-        c.fillStyle = l.cut ? CT.bad : CT.card; c.strokeStyle = l.cut ? '#ffffff' : CT.sub; c.lineWidth = 1.5;
-        c.beginPath(); c.arc(sx, sy, 4, 0, Math.PI * 2); c.fill(); c.stroke();
-        const labelTxt = String(l.name || '').length > 9 ? (l.km + 'K') : l.name;
-        const tw = c.measureText(labelTxt).width + 8;
-        c.fillStyle = CT.card; c.globalAlpha = 0.88;
-        c.fillRect(sx - tw / 2, sy - 21, tw, 15);
-        c.globalAlpha = 1;
-        c.strokeStyle = l.cut ? CT.bad : CT.line; c.lineWidth = 1;
-        c.strokeRect(sx - tw / 2, sy - 21, tw, 15);
-        c.fillStyle = CT.fg;
-        c.fillText(labelTxt, sx, sy - 13.5);
-      }
-    }
-
-    const drawBadge = (sx, sy, bg, txt) => {
-      c.fillStyle = bg; c.strokeStyle = CT.bg; c.lineWidth = 2;
-      c.beginPath(); c.arc(sx, sy, 9, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.fillStyle = '#06251a'; c.font = '800 10px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(txt, sx, sy + 0.5);
-    };
-    const sPt = scrPts[0], fPt = scrPts[N - 1];
-    const sfClose = Math.hypot(fPt[0] - sPt[0], fPt[1] - sPt[1]) < 14;
-    drawBadge(sPt[0] + (sfClose ? -8 : 0), sPt[1] + (sfClose ? -5 : 0), '#3ddc97', 'S');
-    drawBadge(fPt[0] + (sfClose ? 8 : 0), fPt[1] + (sfClose ? 5 : 0), '#ff6b5e', 'F');
 
     // 7. GPS 精度圈、偏離虛線、即時指向光錐與 Google Maps 導航箭頭
     const coneHeadingDeg = (compassFresh && (mode === 'idle' || (mode === 'gps' && (bearing == null || bearing < 0))))
@@ -2059,6 +2539,8 @@
     polylineLength,
     resamplePolyline,
     buildRace,
+    buildPracticeRace,
+    getNextStation,
     listRecords,
     getRecord,
     getRace,
@@ -2075,6 +2557,8 @@
     recenterRaceMap,
     resetNorth,
     getNavState,
+    getLastMapLabels,
+    getLastMapDebug,
     initRaceMap,
     drawRaceMap
   };

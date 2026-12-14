@@ -104,6 +104,7 @@ PR #6（分支 `claude/project-thread-suscot`，v0.8：訓練紀錄、Garmin／S
 | `#custom` / `#custom=<id>` | 自訂路線編輯器 | 純 JS 地圖點選繪製／拖曳／復原／閉合路線（線上載入 OSM 街道圖磚，離線自動改繪格線） |
 | `#log` | 訓練紀錄 | **只在 PR #6**。匯入 CSV、月曆、近 28 天趨勢、列表 |
 | `#race=<id>` | 賽事頁 | 底部四分頁：準備（`pgPrep`）、賽道（`pgRace`）、計畫（`pgPlan`）、地圖（`pgMap`，自訂路線用離線 Canvas 動態路線圖）；另有完賽頁（`pgFinish`）與「全程剖面・分段紀錄・設定」（`pgMore`） |
+| `#race=prac_<id>` | 賽道實地練習 | 由官方賽事合成的實地練習模式（`custom: true`, `practiceOf: <id>`）：0:00 起跑、無關門、>50m 偏離警示、保留官方轉彎／水站／重要站點語音與導航，儲存空間與正式賽完全隔離 |
 | `#race=<id>&page=review` | 回顧 | 已完賽 → 完賽頁；否則 → `pgMore` |
 | 加 `&selftest` | 自測模式 | 不寫入任何儲存；示範模式快轉跑完全程，結果放在 `window.__selftest` |
 
@@ -196,6 +197,7 @@ PR #6 另有獨立的 "store"（網頁 rn_tlog、rn_tgoal）：訓練紀錄與�
 | v0.20 | 20 | 12/07 | 自訂練習路線「導航＋數據合一」即時街道地圖儀表板（`custom.js` 共用 OSM 圖磚快取與自動離線切換、`CUSTOM.nextTurn` 轉彎偵測、跑向朝上／北朝上／全圖三模式、前方 300m 高亮與箭頭、GPS 精度圈／航向錐／偏離返回虛線、`GpsService.java` 航向角 `bearing`、`#customNavCockpit` 單屏導航儀表板與一鍵 `💡 恆亮`） | PR #19 |
 | v0.21 | 21 | 12/13 | 東海馬拉松 OSM 真實校道與 124–188m 實測坡度全面校正（30m 高密點位重採樣、`cseed = 'tunghai_v2'` 自動升級舊範本）；全地圖統一 Google Maps 風格導航（起跑靜止即時羅盤朝向 `SensorManager`→`onCompass`、雙指旋轉與點指北針回正北、官方賽事 `pgMap` 預設即時導航並可一鍵切官方圖）；轉彎前 30 公尺語音與方向震動提醒（`Route.nextTurn`＋`GpsService`＋Web 同步、`turnv` 開關與一鍵靜音）；第一性原理跑步介面重設計（高對比實色轉彎橫幅、去冗餘三指標 HUD＋即時坡度、官方賽事精簡轉彎導引列） | PR #20 |
 | v0.22 | 22 | 12/13 | 正式軟體發佈與版本日誌機制：`CHANGELOG.md`（Keep a Changelog）單一來源＋`tools/build_changelog.py` 自動編譯離線 `changelog.js` 與驗證版本一致；GitHub Releases 自動附上該版正式 Release Notes 與 APK SHA-256 校驗碼；App 內建「版本與更新紀錄」頁面（`#changelog`，首頁頂部／底部版本徽章與設定頁皆可一鍵進入，`MainActivity.appVersion()` 讀取真實 APK 版本與 Build 編號） | main |
+| v0.23 | 23 | 12/14 | 東海故事盃補給與重要站點雙向標註（3 組別 `pois[]` 與誠實 `est: true` 推估水站、`tunghai.py` 向量圖標與無重疊 `map.png`、`drawRaceMap` 2D 碰撞避讓、`getNextStation` 跑步中下一站 HUD 與準備／計畫站點導覽卡）；正式賽事展開「賽道實地練習」（`#race=prac_<rid>`、支援全部 11 場賽事 25 條路線、與正式賽及 PB 儲存隔離）；首頁自訂路線升級 `tunghai_v3` 停預載並安全清理未改動系統範本 | main |
 
 接下來的三件事建議用 v0.9、v0.10、v0.11（versionCode 9、10、11），把 0.8 留給 PR #6。`versionCode` 在 `main` 上必須一直變大；哪個 PR 比較晚合併，就由它在合併前改成比 `main` 大的號碼。
 
