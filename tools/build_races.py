@@ -128,6 +128,49 @@ def check(rid, r, route):
         if o['default'] not in [x['v'] for x in o['options']]:
             err(rid, f'params.{k}.default 不在選項裡')
     check_schedule(rid, r)
+    check_pois(rid, r, total_km)
+
+
+def is_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def check_pois(rid, r, total_km):
+    if 'pois' not in r:
+        return
+    pois = r['pois']
+    if not isinstance(pois, list):
+        err(rid, 'pois 必須是 list')
+        return
+    allowed_kinds = {
+        'hq', 'wc_water', 'wc', 'climb', 'summit',
+        'aid', 'aid_chapel', 'aid_warn', 'turn', 'med', 'landmark',
+    }
+    for i, p in enumerate(pois):
+        if not isinstance(p, dict):
+            err(rid, f'pois[{i}] 必須是 dict')
+            continue
+        name = p.get('name')
+        kind = p.get('kind')
+        if not isinstance(name, str) or not name.strip():
+            err(rid, f'pois[{i}] 缺少非空字串 name')
+        if not isinstance(kind, str) or kind not in allowed_kinds:
+            err(rid, f'pois[{i}] kind「{kind}」不在允許清單')
+        km = p.get('km')
+        if not is_num(km) or not (0 <= km <= total_km + 0.01):
+            err(rid, f'pois[{i}] km「{km}」必須為數字且在 0..{total_km}')
+        if 'lap' in p and p['lap'] is not None:
+            if not is_num(p['lap']) or p['lap'] <= 0:
+                err(rid, f'pois[{i}] lap「{p["lap"]}」必須為大於 0 的數字')
+        if 'lat' in p or 'lon' in p:
+            lat, lon = p.get('lat'), p.get('lon')
+            if not is_num(lat) or not is_num(lon) or not (-85 <= lat <= 85) or not (-180 <= lon <= 180):
+                err(rid, f'pois[{i}] lat/lon 座標格式或範圍錯誤')
+        if 'badges' in p and p['badges'] is not None:
+            if not isinstance(p['badges'], list) or not all(isinstance(b, str) for b in p['badges']):
+                err(rid, f'pois[{i}] badges 必須為字串 list')
+        if 'est' in p and not isinstance(p['est'], bool):
+            err(rid, f'pois[{i}] est 必須為 bool')
 
 
 def iso_date(s):

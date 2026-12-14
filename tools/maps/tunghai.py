@@ -371,8 +371,101 @@ def draw_map(rid, laps):
         col = '#c93a30' if ia in (61, 69, 88, 95) else '#1a1e21'
         draw_arrow(d, mx, my, ang, 7.5 * S, hex_rgba(col), outline=hex_rgba('#ffffff'))
 
-    # 7. 路思義教堂三角形圖標 + 校園 POI 標註
-    chapel = proj(24.179430, 120.600110)
+    def boxes_overlap(a, b, pad=0):
+        return not (a[2] + pad <= b[0] or a[0] - pad >= b[2] or a[3] + pad <= b[1] or a[1] - pad >= b[3])
+
+    def draw_vec_icon(kind, cx, cy, r):
+        if kind == 'water':
+            pts = [
+                (cx, cy - r * 1.1),
+                (cx + r * 0.78, cy + r * 0.15),
+                (cx, cy + r * 0.95),
+                (cx - r * 0.78, cy + r * 0.15),
+            ]
+            d.polygon(pts, fill=hex_rgba('#0284c7'), outline=hex_rgba('#ffffff'))
+            d.ellipse((cx - r * 0.72, cy - r * 0.12, cx + r * 0.72, cy + r * 0.98), fill=hex_rgba('#0284c7'))
+            d.ellipse((cx - r * 0.3, cy + r * 0.15, cx - r * 0.05, cy + r * 0.45), fill=hex_rgba('#bae6fd'))
+        elif kind == 'med':
+            d.rounded_rectangle((cx - r, cy - r, cx + r, cy + r), radius=3 * S, fill=hex_rgba('#dc2626'), outline=hex_rgba('#ffffff'), width=max(1, S))
+            t = max(2, int(r * 0.36))
+            L = r * 0.62
+            d.rectangle((cx - t / 2, cy - L, cx + t / 2, cy + L), fill=hex_rgba('#ffffff'))
+            d.rectangle((cx - L, cy - t / 2, cx + L, cy + t / 2), fill=hex_rgba('#ffffff'))
+        elif kind == 'wc':
+            d.rounded_rectangle((cx - r * 1.15, cy - r * 0.85, cx + r * 1.15, cy + r * 0.85), radius=3 * S, fill=hex_rgba('#0d9488'), outline=hex_rgba('#ffffff'), width=max(1, S))
+            tw_i, th_i, bx_i, by_i = text_bbox_size(d, 'WC', f_badge)
+            # Use a compact font draw scaled cleanly inside badge
+            d.text((cx - tw_i / 2 - bx_i, cy - th_i / 2 - by_i), 'WC', font=f_badge, fill=hex_rgba('#ffffff'))
+        elif kind == 'summit':
+            d.polygon([(cx, cy - r), (cx - r * 0.95, cy + r * 0.8), (cx + r * 0.95, cy + r * 0.8)], fill=hex_rgba('#c2410c'), outline=hex_rgba('#ffffff'))
+        elif kind == 'chapel':
+            d.polygon([(cx, cy - r), (cx - r * 0.85, cy + r * 0.75), (cx + r * 0.85, cy + r * 0.75)], fill=hex_rgba('#ffc24a'), outline=hex_rgba('#8f4c08'))
+
+    def draw_icon_pill(x, y, icons, text, font, fg, bg, border=None, anchor='mm', pad_x=8 * S, pad_y=4 * S, radius=7 * S, border2=None):
+        tw, th, bx0, by0 = text_bbox_size(d, text, font)
+        ir = 6.5 * S
+        icon_gap = 4 * S
+        icon_w = len(icons) * (ir * 2.2 + icon_gap) if icons else 0
+        bw = tw + pad_x * 2 + icon_w
+        bh = max(th + pad_y * 2, ir * 2 + pad_y * 1.4)
+        if anchor == 'mm':
+            x0, y0 = x - bw / 2, y - bh / 2
+        elif anchor == 'lm':
+            x0, y0 = x, y - bh / 2
+        elif anchor == 'rm':
+            x0, y0 = x - bw, y - bh / 2
+        elif anchor == 'lt':
+            x0, y0 = x, y
+        else:
+            x0, y0 = x, y
+        if border2:
+            d.rounded_rectangle((x0 - 2 * S, y0 - 2 * S, x0 + bw + 2 * S, y0 + bh + 2 * S), radius=radius + 2 * S, fill=None, outline=border2, width=2 * S)
+        d.rounded_rectangle((x0, y0, x0 + bw, y0 + bh), radius=radius, fill=bg, outline=border, width=2 * S if border else 0)
+        cur_x = x0 + pad_x
+        mid_y = y0 + bh / 2
+        for ic in icons:
+            draw_vec_icon(ic, cur_x + ir, mid_y, ir * 0.92)
+            cur_x += ir * 2.2 + icon_gap
+        tx = cur_x - bx0
+        ty = y0 + (bh - th) / 2 - by0
+        d.text((tx, ty), text, font=font, fill=fg)
+        return (x0, y0, x0 + bw, y0 + bh)
+
+    def place_box(ax, ay, bw, bh, cands, placed, check_route=False):
+        best = None
+        for cx0, cy0 in cands:
+            box = (cx0, cy0, cx0 + bw, cy0 + bh)
+            ov_score = 0
+            for q in placed:
+                if not (box[2] <= q[0] or box[0] >= q[2] or box[3] <= q[1] or box[1] >= q[3]):
+                    ix = min(box[2], q[2]) - max(box[0], q[0])
+                    iy = min(box[3], q[3]) - max(box[1], q[1])
+                    ov_score += ix * iy
+            route_hit = 0
+            if check_route:
+                route_hit = sum(1 for rx, ry in rpts if box[0] - 4 * S < rx < box[2] + 4 * S and box[1] - 4 * S < ry < box[3] + 4 * S)
+            oob = 0 if (map_l <= box[0] and box[2] <= map_r and map_t <= box[1] and box[3] <= map_b) else 100000
+            sc_val = ov_score * 12 + route_hit * 400 + oob + math.hypot(cx0 + bw / 2 - ax, cy0 + bh / 2 - ay)
+            if best is None or sc_val < best[0]:
+                best = (sc_val, box, ov_score, oob)
+        return best
+
+    # Pre-reserve legend box and scale bar box in placed_boxes before placing any labels!
+    leg_w, leg_h = 248 * S, 266 * S
+    lx0, ly0 = W - 26 * S - leg_w, 134 * S
+    bar_px = 200.0 * px_per_m
+    sb_w = max(bar_px + 96 * S, 240 * S)
+    sb_h = 68 * S
+    sx0, sy0 = W - 26 * S - sb_w, H - 24 * S - sb_h
+
+    placed_boxes = [
+        (lx0 - 6 * S, ly0 - 6 * S, lx0 + leg_w + 6 * S, ly0 + leg_h + 6 * S),
+        (sx0 - 6 * S, sy0 - 6 * S, sx0 + sb_w + 6 * S, sy0 + sb_h + 6 * S),
+    ]
+
+    # 7. 先繪製所有地圖圖標與圓點，並把圓圈與重要三角圖標先納入 placed_boxes
+    chapel_geo = proj(24.179430, 120.600110)
+    chapel = (chapel_geo[0] - 24 * S, chapel_geo[1] - 10 * S)
     ch_pts = [
         (chapel[0], chapel[1] - 15 * S),
         (chapel[0] - 12 * S, chapel[1] + 9 * S),
@@ -380,49 +473,20 @@ def draw_map(rid, laps):
     ]
     d.polygon(ch_pts, fill=hex_rgba('#ffc24a'), outline=hex_rgba('#8f4c08'))
     d.line([(chapel[0], chapel[1] - 15 * S), (chapel[0], chapel[1] + 9 * S)], fill=hex_rgba('#8f4c08'), width=2 * S)
+    placed_boxes.append((chapel[0] - 16 * S, chapel[1] - 18 * S, chapel[0] + 16 * S, chapel[1] + 14 * S))
 
-    # 臺中榮總 (H)
-    tvgh = proj(24.1848, 120.6046)
-    draw_pill_label(d, tvgh[0], tvgh[1], 'H', f_badge, hex_rgba('#ffffff'), hex_rgba('#c93a30'), border=hex_rgba('#ffffff'), pad_x=7 * S, pad_y=3 * S, radius=5 * S)
-    draw_pill_label(d, tvgh[0] + 18 * S, tvgh[1], '臺中榮民總醫院', f_poi_sm, hex_rgba('#8f241d'), hex_rgba('#ffffff', 225), anchor='lm', pad_x=6 * S, pad_y=3 * S)
-
-    # 路名與校園地景文字
-    road_labels = [
-        (24.1833, 120.6062, '台灣大道四段', '#7d560f'),
-        (24.1794, 120.6085, '力行路（雙向共用）', '#33383c'),
-        (24.1783, 120.6030, '篤信路', '#4c5358'),
-        (24.1760, 120.6038, '求真路（東大溝溪畔）', '#4c5358'),
-        (24.1773, 120.6075, '牧場東路', '#4c5358'),
-        (24.1786, 120.6052, '東海南路', '#4c5358'),
-        (24.1768, 120.6148, '工業區一路', '#5a5f63'),
-        (24.1733, 120.6026, '工業區十路', '#5a5f63'),
-    ]
-    for la, lo, txt, col in road_labels:
-        px, py = proj(la, lo)
-        draw_pill_label(d, px, py, txt, f_road, hex_rgba(col), hex_rgba('#ffffff', 220), pad_x=6 * S, pad_y=2 * S, radius=5 * S)
-
-    pois = [
-        (24.1812, 120.6086, '東海湖', '#115b8c', '#e6f4fc', 'mm'),
-        (24.1770, 120.6036, '東海牧場大草坪', '#2c662d', '#eef7e8', 'mm'),
-        (24.1813, 120.6027, '東海大學體育館', '#2f4550', '#ffffff', 'mm'),
-        (24.1806, 120.6076, '東海大學音樂系', '#2f4550', '#ffffff', 'rm'),
-        (24.1792, 120.6114, '第二教學區（管院）', '#2f4550', '#ffffff', 'mm'),
-        (24.1823, 120.6056, '東大附中', '#2f4550', '#ffffff', 'mm'),
-        (24.1821, 120.6104, '普濟坑溪', '#1b6d9e', '#eaf6fd', 'mm'),
-        (24.1745, 120.6030, '東大溝溪畔', '#1b6d9e', '#eaf6fd', 'mm'),
-    ]
-    for la, lo, txt, fg, bg, anc in pois:
-        px, py = proj(la, lo)
-        draw_pill_label(d, px, py, txt, f_poi_sm, hex_rgba(fg), hex_rgba(bg, 225), anchor=anc, pad_x=6 * S, pad_y=2 * S, radius=5 * S)
-
-    chapel_box = draw_pill_label(d, chapel[0] - 18 * S, chapel[1] - 2 * S, '路思義教堂 (185m)', f_poi, hex_rgba('#783f04'), hex_rgba('#fff8e6', 240), border=hex_rgba('#e09e24'), anchor='rm', pad_x=7 * S, pad_y=3 * S)
-
-    # 8. 整理地標群組（先計算位置，讓水站若與地標重疊能微幅錯開顯示）
     def at_km(km):
         idx = min(n - 1, max(0, round(km * 1000 / step_m)))
         return proj(route['lat'][idx], route['lon'][idx])
 
     start_xy = proj(RAW_1LAP[0][0], RAW_1LAP[0][1])
+    milk_xy = proj(24.179751, 120.606902)
+    sum_xy = proj(24.177666, 120.599548)
+    mgmt_xy = proj(24.179706, 120.612769)
+    mr = 9 * S
+    sr = 10 * S
+
+    # 地標群組 & 藍點水站先畫圓點
     lm_groups = []
     for l in race['landmarks']:
         lx, ly = at_km(l['km'])
@@ -432,7 +496,6 @@ def draw_map(rid, laps):
         else:
             grp['items'].append(l)
 
-    # 藍點水站（若靠近地標圓心則微偏至外側，確保藍點清晰可見）
     stations = race['aid']['stations']
     aid_pos = []
     for a in stations:
@@ -447,20 +510,13 @@ def draw_map(rid, laps):
         rr = 8.5 * S
         d.ellipse((draw_x - rr - 2.5 * S, draw_y - rr - 2.5 * S, draw_x + rr + 2.5 * S, draw_y + rr + 2.5 * S), fill=hex_rgba('#ffffff'))
         d.ellipse((draw_x - rr, draw_y - rr, draw_x + rr, draw_y + rr), fill=hex_rgba('#1c6fbf'))
+        placed_boxes.append((draw_x - rr - 2 * S, draw_y - rr - 2 * S, draw_x + rr + 2 * S, draw_y + rr + 2 * S))
 
-    # 9. 起終點「大會」金色徽章（位於東海湖東側草坪北緣，不壓線）& 碰撞避讓地標標籤
-    hq_txt = '大會 起終點（3.11K 過站續往東）' if laps == 1 else '大會 起終點（每圈 4.2K 交會）'
-    d.line([(start_xy[0], start_xy[1]), (start_xy[0] + 18 * S, start_xy[1] - 58 * S)], fill=hex_rgba('#1b1400'), width=2 * S)
-    hq_box = draw_pill_label(d, start_xy[0] + 18 * S, start_xy[1] - 62 * S, hq_txt, f_lm, hex_rgba('#1b1400'), hex_rgba('#ffc24a', 248), border=hex_rgba('#1b1400'), anchor='lm', pad_x=9 * S, pad_y=4 * S, radius=8 * S)
-
-    placed_boxes = [
-        hq_box,
-        chapel_box,
-        (lx0_res := W - 26 * S - 228 * S, 134 * S, W - 26 * S, 134 * S + 206 * S),
-    ]
+    sum_lm_badge = None
     for g in lm_groups:
         items = g['items']
         is_start_spot = math.hypot(g['x'] - start_xy[0], g['y'] - start_xy[1]) < 26 * S
+        is_sum_spot = math.hypot(g['x'] - sum_xy[0], g['y'] - sum_xy[1]) < 20 * S
         is_cut = any(it.get('cut') for it in items)
         if is_start_spot:
             badge = '起終' if any(it['n'] == '終' for it in items) else '起'
@@ -470,7 +526,9 @@ def draw_map(rid, laps):
             badge = items[0]['n'] + '·' + items[1]['n']
         else:
             badge = items[0]['n'] + '–' + items[-1]['n']
-
+        if is_sum_spot:
+            sum_lm_badge = badge
+            continue
         gx, gy = g['x'], g['y']
         cr = 13 * S if len(badge) <= 2 else 15 * S
         fill_c = '#c93a30' if is_cut else '#14191c'
@@ -478,9 +536,114 @@ def draw_map(rid, laps):
         d.ellipse((gx - cr, gy - cr, gx + cr, gy + cr), fill=hex_rgba(fill_c))
         tw, th, bx0, by0 = text_bbox_size(d, badge, f_badge)
         d.text((gx - tw / 2 - bx0, gy - th / 2 - by0), badge, font=f_badge, fill=hex_rgba('#ffffff'))
-        placed_boxes.append((gx - cr, gy - cr, gx + cr, gy + cr))
+        placed_boxes.append((gx - cr - 3 * S, gy - cr - 3 * S, gx + cr + 3 * S, gy + cr + 3 * S))
 
-        if is_start_spot:
+    # 乳品小棧、最高點、管院點位圖標
+    d.ellipse((milk_xy[0] - mr - 2 * S, milk_xy[1] - mr - 2 * S, milk_xy[0] + mr + 2 * S, milk_xy[1] + mr + 2 * S), fill=hex_rgba('#ffffff'))
+    d.ellipse((milk_xy[0] - mr, milk_xy[1] - mr, milk_xy[0] + mr, milk_xy[1] + mr), fill=hex_rgba('#0d9488'))
+    placed_boxes.append((milk_xy[0] - mr - 2 * S, milk_xy[1] - mr - 2 * S, milk_xy[0] + mr + 2 * S, milk_xy[1] + mr + 2 * S))
+
+    d.polygon([(sum_xy[0], sum_xy[1] - sr), (sum_xy[0] + sr, sum_xy[1] + sr * 0.7), (sum_xy[0] - sr, sum_xy[1] + sr * 0.7)], fill=hex_rgba('#ea580c'), outline=hex_rgba('#ffffff'))
+    placed_boxes.append((sum_xy[0] - sr - 2 * S, sum_xy[1] - sr - 2 * S, sum_xy[0] + sr + 2 * S, sum_xy[1] + sr + 2 * S))
+
+    d.ellipse((mgmt_xy[0] - mr - 2 * S, mgmt_xy[1] - mr - 2 * S, mgmt_xy[0] + mr + 2 * S, mgmt_xy[1] + mr + 2 * S), fill=hex_rgba('#ffffff'))
+    d.ellipse((mgmt_xy[0] - mr, mgmt_xy[1] - mr, mgmt_xy[0] + mr, mgmt_xy[1] + mr), fill=hex_rgba('#0d9488'))
+    placed_boxes.append((mgmt_xy[0] - mr - 2 * S, mgmt_xy[1] - mr - 2 * S, mgmt_xy[0] + mr + 2 * S, mgmt_xy[1] + mr + 2 * S))
+
+    # 8. 放置高優先級語意膠囊（全部檢查 placed_boxes，絕不壓住任何圓點）
+    # 路思義教堂 (184m)・水站#1・WC
+    chapel_lbl = '路思義教堂 (184m)・水站#1'
+    chapel_box = draw_icon_pill(
+        chapel_geo[0] + 18 * S, chapel_geo[1] - 36 * S, ['water', 'wc'], chapel_lbl,
+        f_poi, hex_rgba('#0c4a6e'), hex_rgba('#f0f9ff', 246),
+        border=hex_rgba('#0284c7'), border2=hex_rgba('#e09e24'), anchor='lm', pad_x=8 * S, pad_y=4 * S,
+    )
+    placed_boxes.append(chapel_box)
+
+    # 臺中榮總 (H)
+    tvgh = proj(24.1848, 120.6046)
+    h_box = draw_pill_label(d, tvgh[0], tvgh[1], 'H', f_badge, hex_rgba('#ffffff'), hex_rgba('#c93a30'), border=hex_rgba('#ffffff'), pad_x=7 * S, pad_y=3 * S, radius=5 * S)
+    tvgh_box = draw_pill_label(d, tvgh[0] + 18 * S, tvgh[1], '臺中榮民總醫院', f_poi_sm, hex_rgba('#8f241d'), hex_rgba('#ffffff', 225), anchor='lm', pad_x=6 * S, pad_y=3 * S)
+    placed_boxes.extend([h_box, tvgh_box])
+
+    # 大會主場金色雙層徽章（放在東海湖東側上方空曠處，遠離東翼折返點圓圈）
+    hq_line1 = '東海湖大會主場・醫護站・流動廁所・海鮮'
+    hq_line2 = '3.11K 交會水站（第1次過勿停，續往東進二教）' if laps == 1 else '每圈 3.11K 交會水站・過站勿停續往東進二教'
+    hq_ax, hq_ay = start_xy[0] - 54 * S, start_xy[1] - 118 * S
+    d.line([(start_xy[0], start_xy[1] - 14 * S), (start_xy[0] - 8 * S, hq_ay + 22 * S)], fill=hex_rgba('#1b1400'), width=2 * S)
+    hq_box1 = draw_icon_pill(
+        hq_ax, hq_ay, ['med', 'wc'], hq_line1,
+        f_lm, hex_rgba('#1b1400'), hex_rgba('#ffc24a', 248),
+        border=hex_rgba('#1b1400'), anchor='lm', pad_x=8 * S, pad_y=4 * S, radius=8 * S,
+    )
+    hq_box2 = draw_icon_pill(
+        hq_ax, hq_box1[3] + 15 * S, ['water'], hq_line2,
+        f_poi_sm, hex_rgba('#78350f'), hex_rgba('#fef3c7', 245),
+        border=hex_rgba('#d97706'), anchor='lm', pad_x=7 * S, pad_y=3 * S, radius=6 * S,
+    )
+    placed_boxes.extend([hq_box1, hq_box2])
+
+    # 0.31K 乳品小棧膠囊
+    milk_tw, milk_th, _, _ = text_bbox_size(d, '乳品小棧（公廁・飲水）', f_poi_sm)
+    milk_bw, milk_bh = milk_tw + 16 * S + 44 * S, milk_th + 10 * S
+    milk_cands = [
+        (milk_xy[0] - milk_bw - 14 * S, milk_xy[1] - milk_bh / 2),
+        (milk_xy[0] - milk_bw / 2, milk_xy[1] - milk_bh - 18 * S),
+        (milk_xy[0] + 14 * S, milk_xy[1] - milk_bh / 2),
+        (milk_xy[0] - milk_bw - 12 * S, milk_xy[1] + 16 * S),
+    ]
+    _, milk_box, _, _ = place_box(milk_xy[0], milk_xy[1], milk_bw, milk_bh, milk_cands, placed_boxes, check_route=True)
+    milk_box = draw_icon_pill(
+        milk_box[0], milk_box[1], ['wc', 'water'], '乳品小棧（公廁・飲水）',
+        f_poi_sm, hex_rgba('#0f5132'), hex_rgba('#e6fcf5', 242),
+        border=hex_rgba('#0d9488'), anchor='lt', pad_x=7 * S, pad_y=3 * S,
+    )
+    placed_boxes.append(milk_box)
+
+    # 1.72K 西翼最高點 188m 膠囊
+    sum_lbl = f'{sum_lm_badge} · 最高點 188m' if sum_lm_badge else '最高點 188m'
+    sum_tw, sum_th, _, _ = text_bbox_size(d, sum_lbl, f_poi)
+    sum_bw, sum_bh = sum_tw + 16 * S + 22 * S, sum_th + 10 * S
+    sum_cands = [
+        (sum_xy[0] + 16 * S, sum_xy[1] - sum_bh / 2),
+        (sum_xy[0] - sum_bw / 2, sum_xy[1] + 16 * S),
+        (sum_xy[0] - sum_bw - 14 * S, sum_xy[1] - sum_bh / 2),
+    ]
+    _, sum_box, _, _ = place_box(sum_xy[0], sum_xy[1], sum_bw, sum_bh, sum_cands, placed_boxes, check_route=True)
+    sum_box = draw_icon_pill(
+        sum_box[0], sum_box[1], ['summit'], sum_lbl,
+        f_poi, hex_rgba('#7c2d12'), hex_rgba('#fff7ed', 244),
+        border=hex_rgba('#ea580c'), anchor='lt', pad_x=7 * S, pad_y=3 * S,
+    )
+    placed_boxes.append(sum_box)
+
+    # 3.50K 第二教學區・管理學院（124m 最低・公廁）
+    mgmt_lbl = '第二教學區・管院（124m 最低・公廁）'
+    mg_tw, mg_th, _, _ = text_bbox_size(d, mgmt_lbl, f_poi_sm)
+    mg_bw, mg_bh = mg_tw + 16 * S + 22 * S, mg_th + 10 * S
+    mg_cands = [
+        (mgmt_xy[0] + 16 * S, mgmt_xy[1] + 14 * S),
+        (mgmt_xy[0] - mg_bw / 2, mgmt_xy[1] + 24 * S),
+        (mgmt_xy[0] - mg_bw - 14 * S, mgmt_xy[1] + 14 * S),
+        (mgmt_xy[0] - mg_bw / 2, mgmt_xy[1] - mg_bh - 22 * S),
+    ]
+    _, mg_box, _, _ = place_box(mgmt_xy[0], mgmt_xy[1], mg_bw, mg_bh, mg_cands, placed_boxes, check_route=True)
+    mg_box = draw_icon_pill(
+        mg_box[0], mg_box[1], ['wc'], mgmt_lbl,
+        f_poi_sm, hex_rgba('#0f5132'), hex_rgba('#e6fcf5', 242),
+        border=hex_rgba('#0d9488'), anchor='lt', pad_x=7 * S, pad_y=3 * S,
+    )
+    placed_boxes.append(mg_box)
+
+    # 專責 POI 座標（已由上方豐富膠囊標註，不再重複繪製第二個地標字框）
+    facility_spots = [start_xy, milk_xy, sum_xy, proj(24.179525, 120.600340), mgmt_xy, at_km(3.50)]
+
+    for g in lm_groups:
+        items = g['items']
+        is_start_spot = math.hypot(g['x'] - start_xy[0], g['y'] - start_xy[1]) < 26 * S
+        is_cut = any(it.get('cut') for it in items)
+        gx, gy = g['x'], g['y']
+        if is_start_spot or any(math.hypot(gx - fx, gy - fy) < 28 * S for fx, fy in facility_spots):
             continue
         if len(items) == 1:
             lbl = f"{items[0]['n']} {items[0]['name']} ({items[0]['km']}K)"
@@ -502,23 +665,61 @@ def draw_map(rid, laps):
             (gx + 18 * S, gy - 18 * S - bh),
             (gx - 18 * S - bw, gy - 18 * S - bh),
         ]
-        best = None
-        for cx0, cy0 in cands:
-            box = (cx0, cy0, cx0 + bw, cy0 + bh)
-            ov_score = 0
-            for q in placed_boxes:
-                if not (box[2] < q[0] or box[0] > q[2] or box[3] < q[1] or box[1] > q[3]):
-                    ix = min(box[2], q[2]) - max(box[0], q[0])
-                    iy = min(box[3], q[3]) - max(box[1], q[1])
-                    ov_score += ix * iy
-            route_hit = sum(1 for rx, ry in rpts if box[0] - 4 * S < rx < box[2] + 4 * S and box[1] - 4 * S < ry < box[3] + 4 * S)
-            oob = 0 if (map_l <= box[0] and box[2] <= map_r and map_t <= box[1] and box[3] <= map_b) else 100000
-            sc_val = ov_score * 10 + route_hit * 400 + oob + math.hypot(cx0 + bw / 2 - gx, cy0 + bh / 2 - gy)
-            if best is None or sc_val < best[0]:
-                best = (sc_val, box)
-        bx = best[1]
+        _, bx, _, _ = place_box(gx, gy, bw, bh, cands, placed_boxes, check_route=True)
         placed_boxes.append(bx)
         draw_pill_label(d, bx[0], bx[1], lbl, f_lm, hex_rgba('#c93a30' if is_cut else '#14191c'), hex_rgba('#ffffff', 238), border=hex_rgba('#c93a30' if is_cut else '#cfd4d8'), anchor='lt', pad_x=8 * S, pad_y=4 * S, radius=6 * S)
+
+    # 路名與校園地景文字（全面參與 placed_boxes 碰撞避讓，確保零文字重疊）
+    road_labels = [
+        (24.1833, 120.6062, '台灣大道四段', '#7d560f', '#ffffff'),
+        (24.1794, 120.6085, '力行路（雙向共用）', '#33383c', '#ffffff'),
+        (24.1783, 120.6030, '篤信路', '#4c5358', '#ffffff'),
+        (24.1760, 120.6038, '求真路（東大溝溪畔）', '#4c5358', '#ffffff'),
+        (24.1773, 120.6075, '牧場東路', '#4c5358', '#ffffff'),
+        (24.1786, 120.6052, '東海南路', '#4c5358', '#ffffff'),
+        (24.1768, 120.6148, '工業區一路', '#5a5f63', '#ffffff'),
+        (24.1733, 120.6026, '工業區十路', '#5a5f63', '#ffffff'),
+    ]
+    for la, lo, txt, col, bg_h in road_labels:
+        px, py = proj(la, lo)
+        tw, th, _, _ = text_bbox_size(d, txt, f_road)
+        bw, bh = tw + 12 * S, th + 4 * S
+        cands = [
+            (px - bw / 2, py - bh / 2),
+            (px - bw / 2, py - bh - 12 * S),
+            (px - bw / 2, py + 12 * S),
+            (px + 12 * S, py - bh / 2),
+            (px - bw - 12 * S, py - bh / 2),
+        ]
+        _, bx, ov, oob = place_box(px, py, bw, bh, cands, placed_boxes, check_route=False)
+        if ov == 0 and oob == 0:
+            placed_boxes.append(bx)
+            draw_pill_label(d, bx[0], bx[1], txt, f_road, hex_rgba(col), hex_rgba(bg_h, 224), anchor='lt', pad_x=6 * S, pad_y=2 * S, radius=5 * S)
+
+    pois_bg = [
+        (24.1812, 120.6086, '東海湖', '#115b8c', '#e6f4fc'),
+        (24.1770, 120.6036, '東海牧場大草坪', '#2c662d', '#eef7e8'),
+        (24.1813, 120.6027, '東海大學體育館', '#2f4550', '#ffffff'),
+        (24.1806, 120.6076, '東海大學音樂系', '#2f4550', '#ffffff'),
+        (24.1823, 120.6056, '東大附中', '#2f4550', '#ffffff'),
+        (24.1821, 120.6104, '普濟坑溪', '#1b6d9e', '#eaf6fd'),
+        (24.1745, 120.6030, '東大溝溪畔', '#1b6d9e', '#eaf6fd'),
+    ]
+    for la, lo, txt, fg, bg in pois_bg:
+        px, py = proj(la, lo)
+        tw, th, _, _ = text_bbox_size(d, txt, f_poi_sm)
+        bw, bh = tw + 12 * S, th + 4 * S
+        cands = [
+            (px - bw / 2, py - bh / 2),
+            (px - bw / 2, py - bh - 12 * S),
+            (px - bw / 2, py + 12 * S),
+            (px + 12 * S, py - bh / 2),
+            (px - bw - 12 * S, py - bh / 2),
+        ]
+        _, bx, ov, oob = place_box(px, py, bw, bh, cands, placed_boxes, check_route=False)
+        if ov == 0 and oob == 0:
+            placed_boxes.append(bx)
+            draw_pill_label(d, bx[0], bx[1], txt, f_poi_sm, hex_rgba(fg), hex_rgba(bg, 228), anchor='lt', pad_x=6 * S, pad_y=2 * S, radius=5 * S)
 
     # 10. 頂部資訊橫幅 Header
     d.rectangle((0, 0, W, 114 * S), fill=hex_rgba('#141c20'))
@@ -533,33 +734,32 @@ def draw_map(rid, laps):
         fill=hex_rgba('#d3dde2'),
     )
 
-    # 11. 右上圖例盒 & 右下 200 m 比例尺 + 指北針 N
-    leg_w, leg_h = 228 * S, 206 * S
-    lx0, ly0 = W - 26 * S - leg_w, 134 * S
-    d.rounded_rectangle((lx0, ly0, lx0 + leg_w, ly0 + leg_h), radius=10 * S, fill=hex_rgba('#ffffff', 242), outline=hex_rgba('#cdd3d7'), width=2 * S)
+    # 11. 右上圖例盒（含常設公廁・飲水點 & 大會醫護站）& 右下 200 m 比例尺 + 指北針 N
+    d.rounded_rectangle((lx0, ly0, lx0 + leg_w, ly0 + leg_h), radius=10 * S, fill=hex_rgba('#ffffff', 244), outline=hex_rgba('#cdd3d7'), width=2 * S)
     d.text((lx0 + 14 * S, ly0 + 10 * S), '賽道坡度・補給圖例', font=f_leg_h, fill=hex_rgba('#141c20'))
     leg_items = [
-        ('#e8604c', '上坡 4–7%'),
-        ('#f2a3a2', '緩上 2–4%'),
-        ('#6b7378', '平路 −2–2%'),
-        ('#9ec5f4', '緩下 2–4%'),
-        ('#3987e5', '下坡 4–7%'),
-        ('#1c6fbf', f'水站（{len(stations)} 站次）'),
+        ('line', '#e8604c', '上坡 4–7%'),
+        ('line', '#f2a3a2', '緩上 2–4%'),
+        ('line', '#6b7378', '平路 −2–2%'),
+        ('line', '#9ec5f4', '緩下 2–4%'),
+        ('line', '#3987e5', '下坡 4–7%'),
+        ('water', '#1c6fbf', f'推估水站（{len(stations)} 站次）'),
+        ('wc', '#0d9488', '常設公廁・飲水點'),
+        ('med', '#dc2626', '大會醫護站・主場'),
     ]
-    for idx, (col_h, label) in enumerate(leg_items):
-        yy = ly0 + (48 + idx * 25) * S
-        if '水站' in label:
-            rr = 6.5 * S
-            d.ellipse((lx0 + 28 * S - rr, yy - rr, lx0 + 28 * S + rr, yy + rr), fill=hex_rgba(col_h), outline=hex_rgba('#ffffff'), width=2 * S)
-        else:
+    for idx, (kind, col_h, label) in enumerate(leg_items):
+        yy = ly0 + (48 + idx * 26) * S
+        if kind == 'line':
             d.line([(lx0 + 14 * S, yy), (lx0 + 44 * S, yy)], fill=hex_rgba(col_h), width=6 * S)
+        elif kind == 'water':
+            draw_vec_icon('water', lx0 + 29 * S, yy, 7.5 * S)
+        elif kind == 'wc':
+            draw_vec_icon('wc', lx0 + 29 * S, yy, 7.5 * S)
+        elif kind == 'med':
+            draw_vec_icon('med', lx0 + 29 * S, yy, 7.5 * S)
         d.text((lx0 + 54 * S, yy - 9 * S), label, font=f_leg, fill=hex_rgba('#252d31'))
 
     # 比例尺 200 m + 指北針
-    bar_px = 200.0 * px_per_m
-    sb_w = max(bar_px + 96 * S, 240 * S)
-    sb_h = 68 * S
-    sx0, sy0 = W - 26 * S - sb_w, H - 24 * S - sb_h
     d.rounded_rectangle((sx0, sy0, sx0 + sb_w, sy0 + sb_h), radius=10 * S, fill=hex_rgba('#ffffff', 242), outline=hex_rgba('#cdd3d7'), width=2 * S)
     bx_start = sx0 + 18 * S
     by_line = sy0 + 44 * S
