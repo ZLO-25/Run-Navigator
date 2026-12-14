@@ -1,50 +1,85 @@
-# Run Navigator（馬拉松賽道定位）
+# Run Navigator（馬拉松賽道定位與備賽導航）
 
-一支 APK、一套引擎、多個賽事包。跑步時不用看手機：每 1K、進區段、地標、水站、關門都會語音＋震動；停下來瞄一眼就知道「我在哪、比計畫快還慢、離關門還有多久」。
+一套引擎、多個獨立賽事包與自訂練習路線。跑步時不用盯著手機：每 1K、進區段、地標、水站、關門餘裕與轉彎前 30 公尺都會語音＋震動提醒；需要瞄一眼時，Google Maps 風格即時導航地圖與大字數據讓你一秒看懂「我在哪、接下來往哪轉、比計畫快還慢、離關門還有多久」。
 
-> 開工前先讀 [docs/HANDOFF.md](docs/HANDOFF.md)（交接文件）。M1 計畫與賽事包格式：[docs/M1-PLAN.md](docs/M1-PLAN.md)。
+## 🌐 線上網頁版
 
-```
-          ┌──────────── 一套引擎（app/src/main/） ────────────┐
-          │  畫面 index.html ──setCourse──▶ 背景服務 GpsService │
-          │  （首頁清單、準備、跑步中、完賽）   GPS 對位、語音、通知列 │
-          └──────────────────────▲────────────────────────────┘
-                                 │ 讀
-            ┌────────────────────┼─────────────────────┐
-     races/kyoto-2027/   races/sunmoonlake-29k-2026/   （以後：匯入的新賽事）
-     race.json＋route.json＋route.gpx＋map.png
-```
+- **立即開啟**：https://zlo-25.github.io/Run-Navigator/
+- 免安裝即可在瀏覽器規劃賽事配速與關門餘裕、在地圖上手繪自訂練習路線、使用跑步節拍器，或開啟示範模式體驗全程語音導航（支援離線快取與加入主畫面）。
 
-## 取得 APK
-- **正式版**：推到 `main` → Actions「Build APK」→ Releases「Run Navigator 最新版」下載 `RunNavigator-v*.apk`。
-- **PR 測試版**：PR 的 Actions 頁面最下方 Artifacts → `RunNavigator-v*-test`（套件名稱 `zl.runnav.app.debug`，可跟正式版同時裝）。
-- 套件名稱 `zl.runnav.app`，跟舊的 `tw.kyoto42k.locator`、`tw.sml29k.locator` 不同，三支可以並存。舊京都 App 要保留到新 App 實跑測試通過。
+> 開發交接與規格說明請見 [docs/HANDOFF.md](docs/HANDOFF.md)；版本更新紀錄請見 [CHANGELOG.md](CHANGELOG.md)；賽事包格式請見 [docs/M1-PLAN.md](docs/M1-PLAN.md)。
 
-## 發版保護（每次推送自動跑，任何一項沒過就不發佈）
-| 步驟 | 做什麼 | 指令 |
+---
+
+## 核心功能
+
+- **賽道定位與語音播報**：依坡度與疲勞模型建立配速計畫，支援**理想／保底雙目標時間區間**與大會關門保護；每 1K、區段、地標、補給水站、能量膠與停下 10 秒自動語音報告。
+- **即時轉彎導航地圖**：支援**跑向朝上**（含起跑靜止羅盤朝向與雙指旋轉）、北朝上與全圖切換，提供高對比轉彎頂欄、前方 300 公尺高亮路線箭頭，以及**轉彎前 30 公尺語音與方向震動**。
+- **自訂練習路線（地圖手繪＋範本）**：可直接在 OpenStreetMap 街道／校園地圖上手繪練習路線（自動等距重取樣），並內建**東海故事盃 4.2K／8.4K／21K** 一鍵範本；按下開始立即從 `0:00` 計時對位，支援中途切入與偏離路線 `>50m` 警示。
+- **備賽課表與跑步節拍器**：內建 14 週四階段備賽週期課表、Riegel 公式 PB 目標建議，以及支援背景鎖屏持續打拍與語音自動降音的跑步節拍器。
+
+---
+
+## 收錄賽事（11 場賽事・25 個獨立路線包）
+
+| 地區 | 賽事 | 收錄組別／路線包 |
 |---|---|---|
-| ① 賽事包檢查 | 公里數遞增、區段接起來、關門對到地標、膠對到水站、races.js 是最新 | `python3 tools/build_races.py --check` |
-| ② 畫面示範 | 無頭瀏覽器把每個賽事包從起點跑到終點：每 1K／區段／地標／水站語音、終點自動完賽 | `node tools/selftest.js` |
-| ③ 背景對位 | 每個賽事包 × 3 種配速 × 2 種 GPS 誤差，檢查折返段不會跳腿、終點會完賽、終點旁休息不誤報 | 見 `.github/workflows/build.yml` |
+| 台灣 | **東海大學故事盃馬拉松** | 21K 半馬（5 圈）、8.4K 挑戰（2 圈）、4.2K 造型（1 圈） |
+| 台灣 | **日月潭環湖馬拉松** | 42K 全馬、29K 環湖、6K 健走 |
+| 台灣 | **陽明山國家公園馬拉松** | 42K 全馬、21K 半馬、5K |
+| 日本 | **京都馬拉松** | 42.195K 全馬、雙人接力第 1 棒／第 2 棒、輪椅組 |
+| 世界七大馬 | **東京・波士頓・倫敦・雪梨・柏林・芝加哥・紐約** | 各場 42.195K 全馬，以及波士頓／柏林／芝加哥／紐約 5K、雪梨 10K |
 
-## 改賽事包之後
+---
+
+## 架構總覽
+
 ```
-python3 tools/build_route.py app/src/main/assets/races/<id>   # 換了 route.gpx 才需要
-python3 tools/build_races.py                                   # 檢查並重新打包 races.js（一定要跑）
+          ┌────────────────── 共用引擎（app/src/main/） ──────────────────┐
+          │  畫面 index.html + prep.js + custom.js + changelog.js         │
+          │    └── setCourse(JSON) ──▶ 背景服務 GpsService / MetroService │
+          │       （首頁、準備、導航賽道、計畫、地圖、完賽、節拍器）       │
+          └──────────────────────────────▲────────────────────────────────┘
+                                         │ 讀取
+              ┌──────────────────────────┼──────────────────────────┐
+     內建賽事包 races/<id>/                              自訂練習路線 custom_<id>
+     race.json＋route.json＋route.gpx＋map.png           OSM 街道圖手繪／內建練習範本
+```
+
+## 發版保護（每次推送自動執行，任一項未過即停止發佈）
+
+| 步驟 | 驗證內容 | 指令 |
+|---|---|---|
+| ① 賽事包與日誌檢查 | 公里數遞增、區段銜接、關門對齊地標、水站與能量膠檢查、`races.js` 與 `changelog.js` 為最新 | `python3 tools/build_races.py --check && python3 tools/build_changelog.py --check` |
+| ② 無頭瀏覽器自測 | 25 個賽事包與自訂路線示範跑完全程、轉彎導航、節拍器、備賽課表、300 px 窄螢幕與深淺主題零破版 | `node tools/selftest.js` |
+| ③ JVM 對位模擬 | 每個賽事包與自訂路線 × 6 種配速與 GPS 誤差情境，驗證折返與多圈不跳腿、終點準確完賽 | 見 `.github/workflows/build.yml`（`TrackerCheck`） |
+
+## 維護常用指令
+
+```bash
+python3 tools/build_route.py app/src/main/assets/races/<id>   # 更新 route.gpx 後重新產生 route.json
+python3 tools/build_races.py                                   # 檢查所有賽事包並重新打包 races.js
+python3 tools/build_changelog.py                               # 更新 CHANGELOG.md 後重新產生 changelog.js
 ```
 
 ## 專案結構
+
 ```
-app/src/main/assets/index.html     畫面（首頁清單＋賽事頁；與網頁版同一份）
-app/src/main/assets/races/<id>/    賽事包
-app/src/main/assets/races.js       由 build_races.py 產生（畫面讀這個）
+app/src/main/assets/
+  index.html         主畫面（首頁清單、賽事四分頁、導航儀表板、節拍器；與網頁版同一份）
+  prep.js            備賽週期課表、PB 換算建議與雙目標區間計算
+  custom.js          自訂練習路線地圖手繪編輯器、OSM 圖磚快取與即時轉彎導航地圖
+  races.js           由 tools/build_races.py 自動打包（勿手改）
+  changelog.js       由 tools/build_changelog.py 從 CHANGELOG.md 自動產生（勿手改）
+  races/<id>/        各賽事包（race.json、route.json、route.gpx、map.png）
 app/src/main/java/zl/runnav/app/
-  Route.java      路線幾何、坡度、對位（折返段：預期里程＋不往回跑）
-  Tracker.java    GPS 一點 → 路線里程、完賽判定（純 Java，可在電腦上測）
-  Course.java     畫面傳來的賽事資料與計畫
-  GpsService.java 前景服務：語音、震動、分段、通知列、完賽後自動停止
-  Strip.java      通知列的「你／計畫／關門線」對照圖
-  MainActivity.java WebView＋JS 橋接（存檔分 pref 共用／race_<id> 每場一格）
-tools/             賽事包工具與發版保護
-web/               網頁版的 manifest、離線快取、圖示
+  Route.java         路線幾何、海拔坡度、折返與多圈預期里程對位
+  Tracker.java       GPS 座標 → 路線里程與完賽判定（純 Java，可於 JVM 直接模擬測試）
+  Course.java        解析畫面傳入的賽事資料與配速計畫
+  GpsService.java    前景定位服務：每 1K／區段／地標／水站／轉彎語音、震動、分段與通知列
+  MetroService.java  獨立節拍器前景服務：鎖屏背景穩定打拍與語音協調降音
+  Strip.java         鎖屏通知列的「你／計畫／關門線」即時對照圖
+  MainActivity.java  WebView、感測器羅盤與儲存分格橋接
+tools/               賽事包打包、地圖繪製腳本與發版保護自測工具
+web/                 網頁版 PWA manifest、Service Worker 離線快取與圖示
 ```
