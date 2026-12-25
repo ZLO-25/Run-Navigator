@@ -37,8 +37,13 @@ final class Route {
     static String gradeWord(double g) { return g >= 7 ? "陡上" : g >= 4 ? "上坡" : g >= 2 ? "緩上" : g <= -7 ? "陡下" : g <= -4 ? "下坡" : g <= -2 ? "緩下" : "平路"; }
     /** 平面座標 (x,y) 到終點的直線距離（公尺），完賽判定用 */
     double distToFinish(double x, double y) { return Math.hypot(x - PX[N - 1], y - PY[N - 1]); }
+    boolean isLoop() { return N >= 3 && Math.hypot(PX[N - 1] - PX[0], PY[N - 1] - PY[0]) <= 250.0; }
+    double distToPoint(double x, double y, double sTarget) {
+        double[] p = ptAt(sTarget);
+        return Math.hypot(x - p[0], y - p[1]);
+    }
 
-    /** 路線轉彎點資訊（供 GpsService 提前 30 公尺語音導航，與 custom.js nextTurn 同演算法） */
+    /** 路線轉彎點資訊（供 GpsService 提前 50m/10m 語音導航，僅保留 ≥48° 真實轉彎並排除微彎） */
     static final class Turn {
         final String kind;     // left | right | sharp_left | sharp_right | uturn | finish
         final String dirWord;  // 左轉 | 右轉 | 大左轉 | 大右轉 | 迴轉 | 抵達終點
@@ -51,7 +56,7 @@ final class Route {
         }
     }
 
-    private double[] ptAt(double s) {
+    double[] ptAt(double s) {
         double sc = Math.max(0, Math.min(TOTAL, s));
         double f = sc / STEP;
         int i = Math.min(N - 2, (int) Math.floor(f));
@@ -71,15 +76,22 @@ final class Route {
         return Math.toDegrees(Math.atan2(v1x * v2y - v1y * v2x, v1x * v2x + v1y * v2y));
     }
 
-    /** 找出 sM 前方最近的一個顯著轉彎（>= 30°），沒有則回傳 null */
-    Turn nextTurn(double sM) {
-        if (N < 3 || TOTAL <= 0) return null;
-        double sCur = Math.max(0, Math.min(TOTAL, sM));
+    private Turn makeTurn(double peakDeg, double turnS, double endS, double distM) {
+        double absDeg = Math.abs(peakDeg);
+        String kind, word;
+        if (absDeg >= 135) { kind = "uturn"; word = "迴轉"; }
+        else if (absDeg >= 105) { kind = peakDeg > 0 ? "sharp_left" : "sharp_right"; word = peakDeg > 0 ? "大左轉" : "大右轉"; }
+        else { kind = peakDeg > 0 ? "left" : "right"; word = peakDeg > 0 ? "左轉" : "右轉"; }
+        return new Turn(kind, word, turnS, endS, distM, peakDeg);
+    }
+
+    private Turn findTurnInRange(double sFrom, double sTo, double distOffset) {
         double arm = Math.max(22, Math.min(40, STEP * 1.1));
-        int startIdx = Math.max(1, (int) Math.ceil((sCur + 4) / STEP));
-        for (int i = startIdx; i <= N - 2; i++) {
+        int startIdx = Math.max(1, (int) Math.ceil((sFrom + 4) / STEP));
+        int endIdx = Math.min(N - 2, (int) Math.floor((sTo - 15) / STEP));
+        for (int i = startIdx; i <= endIdx; i++) {
             double d0 = vertexDeg(i, arm);
-            if (Math.abs(d0) < 30) continue;
+            if (Math.abs(d0) < 28) continue;
             int iPeak = i, iEnd = i;
             double peakDeg = d0;
             for (int j = i + 1; j <= N - 2 && (j - i) * STEP <= 55; j++) {
@@ -89,18 +101,47 @@ final class Route {
                     if (Math.abs(dj) > Math.abs(peakDeg)) { iPeak = j; peakDeg = dj; }
                 } else break;
             }
+            if (Math.abs(peakDeg) < 48.0) { i = iEnd; continue; }   // 排除微彎（< 48°）
             double turnS = iPeak * STEP;
+            if (turnS > sTo - 15) { i = iEnd; continue; }
             double endS = iEnd * STEP;
-            double distM = Math.max(0, turnS - sCur);
-            if (TOTAL - sCur <= 35 && TOTAL - sCur < distM) return null;
-            double absDeg = Math.abs(peakDeg);
-            String kind, word;
-            if (absDeg >= 135) { kind = "uturn"; word = "迴轉"; }
-            else if (absDeg >= 105) { kind = peakDeg > 0 ? "sharp_left" : "sharp_right"; word = peakDeg > 0 ? "大左轉" : "大右轉"; }
-            else { kind = peakDeg > 0 ? "left" : "right"; word = peakDeg > 0 ? "左轉" : "右轉"; }
-            return new Turn(kind, word, turnS, endS, distM, peakDeg);
+            double distM = distOffset + Math.max(0, turnS - sFrom);
+            return makeTurn(peakDeg, turnS, endS, distM);
         }
         return null;
+    }
+
+    /** 找出 sM 前方最近的一個顯著轉彎（≥ 48°），沒有則回傳 null */
+    Turn nextTurn(double sM) {
+        return nextTurn(sM, false, 0, false);
+    }
+
+    /** 支援環形賽道中途切入繞圈（loopWrap=true）的轉彎偵測 */
+    Turn nextTurn(double sM, boolean loopWrap, double entryS, boolean wrapped) {
+        if (N < 3 || TOTAL <= 0) return null;
+        double sCur = Math.max(0, Math.min(TOTAL, sM));
+        if (!loopWrap || entryS <= 200) {
+            Turn t = findTurnInRange(sCur, TOTAL, 0);
+            if (t != null && TOTAL - sCur <= 35 && TOTAL - sCur < t.distM) return null;
+            return t;
+        }
+        if (!wrapped) {
+            Turn t = findTurnInRange(sCur, TOTAL, 0);
+            if (t != null) return t;
+            // 檢查起終點接縫（TOTAL → 0）是否構成 ≥48° 真實轉彎
+            double arm = Math.max(22, Math.min(40, STEP * 1.1));
+            double[] p0 = ptAt(TOTAL - arm), pc = ptAt(0), p1 = ptAt(arm);
+            double v1x = pc[0] - p0[0], v1y = pc[1] - p0[1];
+            double v2x = p1[0] - pc[0], v2y = p1[1] - pc[1];
+            if (TOTAL - sCur >= 4 && Math.hypot(v1x, v1y) >= 2 && Math.hypot(v2x, v2y) >= 2) {
+                double seamDeg = Math.toDegrees(Math.atan2(v1x * v2y - v1y * v2x, v1x * v2x + v1y * v2y));
+                if (Math.abs(seamDeg) >= 48.0) return makeTurn(seamDeg, 0, arm * 0.5, TOTAL - sCur);
+            }
+            return findTurnInRange(0, entryS, TOTAL - sCur);
+        }
+        Turn t = findTurnInRange(sCur, entryS, 0);
+        if (t != null && entryS - sCur <= 35 && entryS - sCur < t.distM) return null;
+        return t;
     }
 
     /**

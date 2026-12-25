@@ -316,37 +316,27 @@ button.linkish{background:transparent;border:none;color:var(--sub);font-size:15p
 .ced-tgt-wrap input{font:inherit;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:10px;width:4.6em;min-height:42px;padding:6px 6px;text-align:right;font-variant-numeric:tabular-nums}
 #pgCustom .kv input[type=text]{flex:1;min-width:0;width:auto}
 table.nocut th:last-child,table.nocut td:last-child{display:none}
-/* ---------- 第一性原理跑步導航介面：高對比三層視覺重心（方向 → 地圖 → 三項關鍵數據） ---------- */
-:root.is-custom #alert{display:none!important}
-:root.is-custom #glanceCard,:root.is-custom #secCard,:root.is-custom #stripCard,:root.is-custom #lmCard,:root.is-custom #timeCard,:root.is-custom #raceTurnBar,:root.is-custom #raceStationBar{display:none!important}
+/* ---------- 統一極簡跑步導航介面（所有正式賽、練習模式與自訂路線共用）：頂欄指標 → 地圖 → 下一站 → 節拍器 ---------- */
 .pg-race-quiet{border-color:color-mix(in srgb,var(--line) 72%,transparent)}
 #pgRace .top{padding:2px 2px 0}
 #pgRace .chip{font-size:13px;padding:4px 10px}
 #pgRace .right{font-size:13.5px}
-/* 官方賽事緊湊轉彎導引列（一點直達即時導航地圖） */
-.race-turn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#0c6845;color:#fff;border:none;border-radius:14px;padding:9px 12px;min-height:52px;box-shadow:0 3px 10px rgba(0,0,0,.22)}
-.race-turn.turn-soon{background:#0d5ea8}
-.race-turn.off{background:#b92b24}
-.race-turn-ico{flex:none;width:30px;height:30px;display:grid;place-items:center}
-.race-turn-ico svg{width:26px;height:26px;display:block}
-.race-turn-txt{min-width:0;flex:1}
-.race-turn-main{font-size:clamp(16px,4.8vw,19px);font-weight:900;line-height:1.15;overflow-wrap:anywhere}
-.race-turn-sub{font-size:12px;color:rgba(255,255,255,.84);line-height:1.2;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.race-turn-go{flex:none;font-size:12px;font-weight:800;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.18);color:#fff;white-space:nowrap}
-/* Google Maps 風格頂部導航橫幅（高對比實色底，烈日下 0.5 秒一眼辨識方向） */
-.nav-banner{display:flex;align-items:center;gap:11px;background:#0c6845;color:#fff;border:none;border-radius:16px;padding:11px 13px;min-width:0;box-shadow:0 4px 14px rgba(0,0,0,.26)}
+/* Google Maps 風格頂部導航橫幅（高對比實色底，烈日下 0.5 秒一眼辨識方向與緊急提醒） */
+.nav-banner{display:flex;align-items:center;gap:11px;background:#0c6845;color:#fff;border:none;border-radius:16px;padding:10px 13px;min-width:0;box-shadow:0 4px 14px rgba(0,0,0,.26)}
 .nav-banner.wait{background:var(--card);color:var(--fg);border:1.5px solid var(--line);box-shadow:none}
 .nav-banner.turn-soon{background:#0d5ea8;box-shadow:0 4px 16px rgba(13,94,168,.38)}
+.nav-banner.aid{background:#0c5c99;box-shadow:0 4px 14px rgba(12,92,153,.35)}
+.nav-banner.gel{background:#9a5b00;box-shadow:0 4px 14px rgba(154,91,0,.35)}
 .nav-banner.off{background:#c42b23;box-shadow:0 4px 16px rgba(196,43,35,.4)}
-.nav-turn-ico{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:900;line-height:1}
-.nav-turn-ico svg{width:28px;height:28px;display:block}
+.nav-turn-ico{flex:none;width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;font-size:23px;font-weight:900;line-height:1}
+.nav-turn-ico svg{width:27px;height:27px;display:block}
 .nav-banner.wait .nav-turn-ico{background:var(--btn);color:var(--aid)}
 .nav-turn-body{min-width:0;flex:1}
-.nav-turn-main{font-size:clamp(21px,6.2vw,27px);font-weight:900;line-height:1.14;letter-spacing:-.3px;overflow-wrap:anywhere}
-.nav-turn-sub{font-size:13px;color:rgba(255,255,255,.86);margin-top:3px;line-height:1.25;overflow-wrap:anywhere;font-weight:600}
+.nav-turn-main{font-size:clamp(20px,6vw,26px);font-weight:900;line-height:1.14;letter-spacing:-.3px;overflow-wrap:anywhere}
+.nav-turn-sub{font-size:12.5px;color:rgba(255,255,255,.88);margin-top:2px;line-height:1.25;overflow-wrap:anywhere;font-weight:600}
 .nav-banner.wait .nav-turn-sub{color:var(--sub);font-weight:500}
 .nav-banner.off .nav-turn-sub{color:#fff;font-weight:700}
-.nav-mapwrap{position:relative;overflow:hidden;border-radius:16px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:var(--btn);height:clamp(305px,47vh,420px);touch-action:none}
+.nav-mapwrap{position:relative;overflow:hidden;border-radius:16px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:var(--btn);height:clamp(290px,44vh,400px);touch-action:none}
 #navMapCanvas{display:block;width:100%;height:100%}
 .nav-tl{position:absolute;left:8px;top:8px;z-index:2}
 .nav-tr{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:2}
@@ -356,6 +346,20 @@ table.nocut th:last-child,table.nocut td:last-child{display:none}
 .nav-pill.recenter{background:#1a73e8;color:#fff;border-color:#1a73e8;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 .nav-zbtn{min-width:40px;min-height:40px;padding:4px 8px;font-size:17px;border-radius:12px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);color:var(--fg);box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .nav-zbtn.muted{color:var(--sub);opacity:.78}
+.rmbar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;border-radius:14px;background:var(--card);border:1px solid var(--line);min-width:0}
+.rmbar-l{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.rmbar-lbl{font-size:13px;font-weight:800;color:var(--sub);white-space:nowrap}
+.rmbar-bpm{font-size:clamp(14px,4.4vw,17px);font-weight:900;font-variant-numeric:tabular-nums;color:var(--fg);white-space:nowrap}
+.rmbar-r{display:flex;align-items:center;gap:4px;flex:none}
+.rmbar-r button.small{min-height:36px;padding:4px 8px;font-size:13px;border-radius:9px;min-width:34px}
+.rmbar-r button.small.on{background:var(--ok);color:#06251a;border-color:var(--ok)}
+@media (max-width:340px){.rmbar{padding:6px 7px;gap:4px}.rmbar-lbl{display:none}.rmbar-r button.small{padding:4px 6px;font-size:12px;min-width:30px}}
+.bat-opt{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13.5px;line-height:1.35;margin-bottom:0}
+.bat-opt>span{min-width:0;flex:1 1 160px}
+.bat-opt button{flex:none;min-height:36px;padding:5px 10px;font-size:13px;background:var(--warn);color:#161200;border:none;white-space:nowrap}
+#raceDetailsDrawer>summary{font-size:15px;color:var(--sub);padding:11px 13px}
+#raceDetailsDrawer>div{padding:0 10px 12px}
+#raceDetailsDrawer .card{background:var(--bg);padding:10px 11px}
 /* 跑步數據卡：去冗餘、高對比核心三指標 */
 .nav-dcard{display:flex;flex-direction:column;gap:9px;padding:12px 13px;border-radius:16px}
 .nav-drow1{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
@@ -534,6 +538,7 @@ details.cl-old>div{padding:0 13px 12px}
    </div>
   </section>
   <div id="prepModeBar" class="pmode-bar" hidden></div>
+  <div id="batOptWarn" class="warnbox bat-opt" hidden></div>
   <div id="busyBox" class="warnbox bad" hidden></div>
   <div id="finBox" class="warnbox" hidden></div>
   <section class="card cdcard"><div><div class="lab" id="cdLab">距離鳴槍</div><div class="big" id="cdVal">—</div></div><div class="note" id="checkin" style="text-align:right;white-space:pre-line"></div></section>
@@ -586,11 +591,19 @@ details.cl-old>div{padding:0 13px 12px}
     <span class="right"><span id="bat"></span><span id="clock"></span></span>
   </div>
 
-  <div id="alert" role="alert"></div>
-  <div id="arrive"></div>
   <div id="nearFin">接近終點：進入終點 100 m 內會自動判定完賽，偏離提醒同時關閉</div>
+  <div id="arrive"></div>
 
-  <div id="customNavCockpit" class="ctl" hidden>
+  <section class="card" id="timerCard" hidden>
+    <div id="tPre" hidden>
+      <div class="lab" id="gunLab">距離鳴槍</div>
+      <div class="big" id="tCount">—</div>
+      <button class="wide" id="bGo" style="margin-top:10px;min-height:64px;font-size:22px;background:var(--ok);color:#06251a;border:none">🏁 我過起跑線了（現在開始計時）</button>
+      <div class="note" style="margin-top:6px" id="preNote"></div>
+    </div>
+  </section>
+
+  <div id="customNavCockpit" class="ctl">
     <div id="navBanner" class="nav-banner" role="status">
       <div id="navTurnIcon" class="nav-turn-ico" aria-hidden="true">⬆</div>
       <div class="nav-turn-body">
@@ -598,21 +611,7 @@ details.cl-old>div{padding:0 13px 12px}
         <div id="navTurnSub" class="nav-turn-sub">沿前方高亮路線前進</div>
       </div>
     </div>
-    <div id="navMapWrap" class="nav-mapwrap">
-      <canvas id="navMapCanvas" aria-label="自訂路線即時導航地圖"></canvas>
-      <div class="nav-tl">
-        <button type="button" class="small nav-pill" id="bNavViewMode">🧭 跑向朝上</button>
-      </div>
-      <div class="nav-tr">
-        <button type="button" class="small nav-pill" id="bNavKeep" aria-pressed="false">💡 恆亮</button>
-        <button type="button" class="small nav-zbtn" id="bNavTts" aria-label="語音提醒開關" title="語音提醒開關">🔊</button>
-        <button type="button" class="small nav-zbtn" id="bNavZoomIn" aria-label="放大">＋</button>
-        <button type="button" class="small nav-zbtn" id="bNavZoomOut" aria-label="縮小">－</button>
-      </div>
-      <div class="nav-br">
-        <button type="button" class="small nav-pill recenter" id="bNavRecenter" hidden>🎯 回我位置</button>
-      </div>
-    </div>
+
     <section class="card nav-dcard" id="navDataCard">
       <div class="nav-drow1">
         <div>
@@ -631,132 +630,49 @@ details.cl-old>div{padding:0 13px 12px}
         <div><div class="t">目前配速</div><div class="v" id="navPace">—</div></div>
         <div><div class="t">即時坡度</div><div class="v" id="navGrade">0%</div></div>
       </div>
-      <button type="button" id="navNextPoi" class="next-poi-inline" hidden>
-        <span id="npIco" class="next-poi-ico" aria-hidden="true">💧</span>
-        <span class="next-poi-txt">
-          <span id="npMain" class="next-poi-main">—</span>
-          <span id="npSub" class="next-poi-sub">—</span>
-        </span>
-        <span id="npDist" class="next-poi-dist">—</span>
-      </button>
     </section>
-  </div>
 
-  <!-- 官方賽事緊湊轉彎預告列：一點直接進入即時導航地圖 -->
-  <button type="button" id="raceTurnBar" class="race-turn" hidden>
-    <span id="rtIcon" class="race-turn-ico" aria-hidden="true"></span>
-    <span class="race-turn-txt">
-      <span id="rtMain" class="race-turn-main">順路直行</span>
-      <span id="rtSub" class="race-turn-sub">轉彎前 30m 語音提醒</span>
-    </span>
-    <span class="race-turn-go">地圖 ›</span>
-  </button>
-  <button type="button" id="raceStationBar" class="next-poi-bar" hidden>
-    <span id="rsPoiIco" class="next-poi-ico" aria-hidden="true">💧</span>
-    <span class="next-poi-txt">
-      <span id="rsPoiMain" class="next-poi-main">—</span>
-      <span id="rsPoiSub" class="next-poi-sub">—</span>
-    </span>
-    <span id="rsPoiDist" class="next-poi-dist">—</span>
-  </button>
-
-  <section class="card" id="timerCard">
-    <div id="tPre" hidden>
-      <div class="lab" id="gunLab">距離鳴槍</div>
-      <div class="big" id="tCount">—</div>
-      <button class="wide" id="bGo" style="margin-top:10px;min-height:64px;font-size:22px;background:var(--ok);color:#06251a;border:none">🏁 我過起跑線了（現在開始計時）</button>
-      <div class="note" style="margin-top:6px" id="preNote"></div>
-    </div>
-    <div id="tRun" hidden>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span id="tLine" style="font-size:16px"></span><button class="small" id="bFix">校正</button></div>
-      <div id="fixPanel" hidden class="ctl" style="margin-top:10px">
-        <button class="small" id="bGo2">我剛過起跑線＝現在起跑</button>
-        <div class="stepper">
-          <button class="small" data-adj="-60000">已跑 +1 分</button><button class="small" data-adj="-10000">已跑 +10 秒</button>
-          <button class="small" data-adj="10000">已跑 −10 秒</button><button class="small" data-adj="60000">已跑 −1 分</button>
-        </div>
-        <button class="small" id="bGun2">改回自動（鳴槍＋預估起跑延遲）</button>
+    <div id="navMapWrap" class="nav-mapwrap">
+      <canvas id="navMapCanvas" aria-label="即時街道導航地圖"></canvas>
+      <div class="nav-tl">
+        <button type="button" class="small nav-pill" id="bNavViewMode">🧭 跑向朝上</button>
+      </div>
+      <div class="nav-tr">
+        <button type="button" class="small nav-pill" id="bNavKeep" aria-pressed="false">💡 恆亮</button>
+        <button type="button" class="small nav-zbtn" id="bNavTts" aria-label="語音提醒開關" title="語音提醒開關">🔊</button>
+        <button type="button" class="small nav-zbtn" id="bNavZoomIn" aria-label="放大">＋</button>
+        <button type="button" class="small nav-zbtn" id="bNavZoomOut" aria-label="縮小">－</button>
+      </div>
+      <div class="nav-br">
+        <button type="button" class="small nav-pill recenter" id="bNavRecenter" hidden>🎯 回我位置</button>
       </div>
     </div>
-  </section>
 
-  <!-- ① 瞄一眼：在哪、快慢、你／計畫／關門線在同一條線上 -->
-  <section class="card glance" id="glanceCard">
-    <div class="row">
-      <div><div class="lab">目前里程</div><div class="km"><span id="km">0.0</span><small>K</small></div></div>
-      <div><div class="lab" id="dLab" style="text-align:right">對照計畫</div><div class="dbig" id="dbig">—</div><div class="dsub" id="dsub">—</div></div>
+    <button type="button" id="navNextPoi" class="next-poi-bar" hidden>
+      <span id="npIco" class="next-poi-ico" aria-hidden="true">💧</span>
+      <span class="next-poi-txt">
+        <span id="npMain" class="next-poi-main">—</span>
+        <span id="npSub" class="next-poi-sub">—</span>
+      </span>
+      <span id="npDist" class="next-poi-dist">—</span>
+    </button>
+
+    <div id="raceMetroBar" class="rmbar">
+      <div class="rmbar-l">
+        <span class="mpulse" id="rmPulse"></span>
+        <span class="rmbar-lbl">節拍</span>
+        <span class="rmbar-bpm" id="rmBarBpm">180 BPM</span>
+      </div>
+      <div class="rmbar-r">
+        <button type="button" class="small" data-rmstep="-5" aria-label="節拍減 5">−5</button>
+        <button type="button" class="small" data-rmstep="5" aria-label="節拍加 5">+5</button>
+        <button type="button" class="small" id="bRmToggle">開啟</button>
+      </div>
     </div>
-  </section>
-
-  <!-- ② 區段：策略大字放最上面（瞄一眼就知道現在該怎麼跑），再來 A 點 → B 點、地形、到 B 點的計畫／預計／底線 -->
-  <section class="card sec" id="secCard">
-    <div class="act" id="act">—</div>
-    <div class="sechead"><span class="secno" id="secNo">區段 –/13</span><span class="secname" id="secName">—</span></div>
-    <div class="secterr" id="secTerr">—</div>
-    <div class="secnow" id="secNow">—</div>
-    <div class="tgtTo" id="tgtTo">到 B 點</div>
-    <div class="tgt">
-      <div><div class="t">計畫到</div><div class="v" id="tPlanB">—</div></div>
-      <div><div class="t">照現速</div><div class="v" id="tPredB">—</div></div>
-      <div class="cutTile"><div class="t" id="tCutLab">底線</div><div class="v cutv" id="tCutB">—</div></div>
-      <div class="cutTile"><div class="t">餘裕</div><div class="v" id="tMarB">—</div></div>
-    </div>
-  </section>
-
-  <!-- ②' 本區段與全程進度：你、計畫的你、關門線在同一條線上 -->
-  <section class="card" id="stripCard">
-    <canvas id="cvSec" aria-label="本區段：你、計畫、關門線的位置"></canvas>
-    <canvas id="cvAll" aria-label="全程進度"></canvas>
-    <div class="legend" id="legend"><span><i style="color:var(--fg)">●</i> 你</span><span><i style="color:var(--plan)">▲</i> 計畫的你</span><span id="legFloor" hidden><i style="color:var(--plan)">▽</i> 保底</span><span class="cutTile"><i style="color:var(--bad)">┆</i> 關門線（剛好踩線的人）</span><span><i style="color:var(--aid)">💧</i> 水站</span></div>
-  </section>
-
-  <!-- ③ 下一個地標、補給站、能量膠 -->
-  <section class="card" id="lmCard">
-    <div class="lm">
-      <div class="lmnum" id="lmnum">1</div>
-      <div class="lmname" id="lmname">—</div>
-      <div class="lmdist" id="lmdist">—</div>
-    </div>
-    <div class="eta"><span>計畫 <b id="etaPlan">—</b> 到</span><span>預計 <b id="etaPred">—</b></span><span id="etaDiff"></span></div>
-    <div class="lmnote" id="lmnote"></div>
-    <div class="gel" id="gel"></div>
-    <div class="aidrow" id="aidrow"></div>
-  </section>
-
-  <!-- ④ 時間 -->
-  <section class="card" id="timeCard">
-    <div class="grid2">
-      <div><div class="lab">已跑時間（過線起算）</div><div class="big" id="elapsed">—</div></div>
-      <div><div class="lab">目前配速</div><div class="big" id="pace">—</div></div>
-      <div><div class="lab">照目前進度完賽</div><div class="big" id="pred">—</div></div>
-      <div><div class="lab">計畫到此（目標 <span id="tgtLab">5:30</span>）</div><div class="big" id="plan">—</div></div>
-    </div>
-    <div class="cut" id="cut">—</div>
-  </section>
-
-  <section class="card pg-race-quiet" id="zoomCard">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0" id="zoomTitle">前方 2.5K</h2><div class="chips" id="zoomSel"></div></div>
-    <div class="note" id="zoomNote" style="margin:4px 0 2px">上方數字＝每 250 m 平均坡度 %</div>
-    <canvas id="cvZoom"></canvas>
-  </section>
-
-  <section class="card ctl pg-race-quiet" id="raceMetroCard">
-    <div class="kv">
-      <div style="min-width:0"><b>跑步節拍</b> <span class="note" id="rmInfo">180 BPM</span></div>
-      <div style="display:flex;align-items:center;gap:8px;flex:none"><span class="mpulse" id="rmPulse"></span><button class="small" id="bRmToggle">開啟</button></div>
-    </div>
-    <div class="stepper">
-      <button class="small" data-rmstep="-5">−5</button>
-      <button class="small" data-rmstep="-1">−1</button>
-      <button class="small" data-rmstep="1">+1</button>
-      <button class="small" data-rmstep="5">+5</button>
-    </div>
-    <div class="chips" id="rmChips"></div>
-  </section>
+  </div>
 
   <section class="card ctl pg-race-quiet">
     <div class="grid2" id="finRow" hidden><button id="bFinish" style="background:var(--fg);color:var(--bg);border:none;font-size:19px">🏁 我完賽了</button><button id="bStopRun">停止定位</button></div>
-    <button class="small wide" id="bMore">全程剖面・分段紀錄・設定</button>
     <div class="seg">
       <button id="bGps">GPS 定位</button>
       <button id="bManual">手動</button>
@@ -773,7 +689,100 @@ details.cl-old>div{padding:0 13px 12px}
       </div>
       <div class="chips" id="chips"></div>
     </div>
+    <button class="small wide" id="bMore">全程剖面・分段紀錄・設定</button>
   </section>
+
+  <details class="card" id="raceDetailsDrawer">
+    <summary>區段策略・坡度剖面・詳細數據</summary>
+    <div class="ctl">
+      <div id="alert" role="alert"></div>
+
+      <section class="card compact" id="tRunCard" hidden>
+        <div id="tRun" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span id="tLine" style="font-size:14.5px"></span><button class="small" id="bFix">校正</button></div>
+          <div id="fixPanel" hidden class="ctl" style="margin-top:10px">
+            <button class="small" id="bGo2">我剛過起跑線＝現在起跑</button>
+            <div class="stepper">
+              <button class="small" data-adj="-60000">已跑 +1 分</button><button class="small" data-adj="-10000">已跑 +10 秒</button>
+              <button class="small" data-adj="10000">已跑 −10 秒</button><button class="small" data-adj="60000">已跑 −1 分</button>
+            </div>
+            <button class="small" id="bGun2">改回自動（鳴槍＋預估起跑延遲）</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ① 瞄一眼：在哪、快慢 -->
+      <section class="card glance" id="glanceCard">
+        <div class="row">
+          <div><div class="lab">目前里程</div><div class="km"><span id="km">0.0</span><small>K</small></div></div>
+          <div><div class="lab" id="dLab" style="text-align:right">對照計畫</div><div class="dbig" id="dbig">—</div><div class="dsub" id="dsub">—</div></div>
+        </div>
+      </section>
+
+      <!-- ② 區段：策略大字、A 點 → B 點、地形、計畫／預計／底線 -->
+      <section class="card sec" id="secCard">
+        <div class="act" id="act">—</div>
+        <div class="sechead"><span class="secno" id="secNo">區段 –/13</span><span class="secname" id="secName">—</span></div>
+        <div class="secterr" id="secTerr">—</div>
+        <div class="secnow" id="secNow">—</div>
+        <div class="tgtTo" id="tgtTo">到 B 點</div>
+        <div class="tgt">
+          <div><div class="t">計畫到</div><div class="v" id="tPlanB">—</div></div>
+          <div><div class="t">照現速</div><div class="v" id="tPredB">—</div></div>
+          <div class="cutTile"><div class="t" id="tCutLab">底線</div><div class="v cutv" id="tCutB">—</div></div>
+          <div class="cutTile"><div class="t">餘裕</div><div class="v" id="tMarB">—</div></div>
+        </div>
+      </section>
+
+      <!-- ②' 本區段與全程進度 -->
+      <section class="card" id="stripCard">
+        <canvas id="cvSec" aria-label="本區段：你、計畫、關門線的位置"></canvas>
+        <canvas id="cvAll" aria-label="全程進度"></canvas>
+        <div class="legend" id="legend"><span><i style="color:var(--fg)">●</i> 你</span><span><i style="color:var(--plan)">▲</i> 計畫的你</span><span id="legFloor" hidden><i style="color:var(--plan)">▽</i> 保底</span><span class="cutTile"><i style="color:var(--bad)">┆</i> 關門線（剛好踩線的人）</span><span><i style="color:var(--aid)">💧</i> 水站</span></div>
+      </section>
+
+      <!-- ③ 下一個地標、補給站、能量膠 -->
+      <section class="card" id="lmCard">
+        <div class="lm">
+          <div class="lmnum" id="lmnum">1</div>
+          <div class="lmname" id="lmname">—</div>
+          <div class="lmdist" id="lmdist">—</div>
+        </div>
+        <div class="eta"><span>計畫 <b id="etaPlan">—</b> 到</span><span>預計 <b id="etaPred">—</b></span><span id="etaDiff"></span></div>
+        <div class="lmnote" id="lmnote"></div>
+        <div class="gel" id="gel"></div>
+        <div class="aidrow" id="aidrow"></div>
+      </section>
+
+      <!-- ④ 時間 -->
+      <section class="card" id="timeCard">
+        <div class="grid2">
+          <div><div class="lab">已跑時間（過線起算）</div><div class="big" id="elapsed">—</div></div>
+          <div><div class="lab">目前配速</div><div class="big" id="pace">—</div></div>
+          <div><div class="lab">照目前進度完賽</div><div class="big" id="pred">—</div></div>
+          <div><div class="lab">計畫到此（目標 <span id="tgtLab">5:30</span>）</div><div class="big" id="plan">—</div></div>
+        </div>
+        <div class="cut" id="cut">—</div>
+      </section>
+
+      <section class="card" id="zoomCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0" id="zoomTitle">前方 2.5K</h2><div class="chips" id="zoomSel"></div></div>
+        <div class="note" id="zoomNote" style="margin:4px 0 2px">上方數字＝每 250 m 平均坡度 %</div>
+        <canvas id="cvZoom"></canvas>
+      </section>
+
+      <section class="card ctl" id="raceMetroCard">
+        <div class="kv"><b>跑步節拍進階調整</b><span class="note" id="rmInfo">180 BPM</span></div>
+        <div class="stepper">
+          <button class="small" data-rmstep="-5">−5</button>
+          <button class="small" data-rmstep="-1">−1</button>
+          <button class="small" data-rmstep="1">+1</button>
+          <button class="small" data-rmstep="5">+5</button>
+        </div>
+        <div class="chips" id="rmChips"></div>
+      </section>
+    </div>
+  </details>
  </div><!-- /pgRace -->
 
  <div class="page" id="pgPlan" hidden>
@@ -859,7 +868,7 @@ details.cl-old>div{padding:0 13px 12px}
         <div class="kv"><span>語音提醒（口袋裡也聽得到）</span><button class="small" id="bTts">開</button></div>
         <div class="kv"><span>每 1K 語音報告</span><button class="small" id="bKmv">開</button></div>
         <div class="kv"><span>停下 10 秒自動報告位置與計畫</span><button class="small" id="bStopv">開</button></div>
-        <div class="kv"><span>轉彎前 30 公尺語音提醒</span><button class="small" id="bTurnv">開</button></div>
+        <div class="kv"><span>轉彎語音提醒（50m 預告・10m 轉彎）</span><button class="small" id="bTurnv">開</button></div>
         <div class="kv"><label for="sMsnd">節拍器音色</label><select id="sMsnd"><option value="wood">清脆木魚</option><option value="beep">電子嗶聲</option><option value="soft">柔和滴答</option><option value="off">靜音</option></select></div>
         <div class="kv"><label for="sMacc">節拍器強拍</label><select id="sMacc"><option value="2">每 2 拍</option><option value="4">每 4 拍</option><option value="1">平拍</option></select></div>
         <div class="kv"><span>節拍器震動</span><button class="small" id="bMvib">關</button></div>
@@ -938,9 +947,10 @@ function racePrefs(id) {
   const n = k => { const v = lget(id + '.' + k); return v == null ? undefined : Number(v); };
   const sn = (k, d) => { const v = lget(k); return v == null ? d : Number(v); };
   const b = (k, d) => { const v = lget(k); return v == null ? d : v !== '0'; };
-  return { target: n('target'), target2: n('target2') || 0, delay: n('delay'), start: n('start') || 0, entryS: n('entryS'), splits: j('splits') || {}, finished: j('finished'), raceBpm: n('raceBpm') || 0, regCat: lget(id + '.regCat') || '', cycle: j('cycle'), pbs: jp('pbs'), cseed: lget('cseed') || '',
+  const mbpm = sn('mbpm', 180), rb = n('raceBpm');
+  return { target: n('target'), target2: n('target2') || 0, delay: n('delay'), start: n('start') || 0, entryS: n('entryS'), wrapped: lget(id + '.wrapped') === '1', splits: j('splits') || {}, finished: j('finished'), raceBpm: rb == null ? mbpm : rb, regCat: lget(id + '.regCat') || '', cycle: j('cycle'), pbs: jp('pbs'), cseed: lget('cseed') || '',
     name: lget('name') || '', vib: b('vib', true), tts: b('tts', true), kmv: b('kmv', true), stopv: b('stopv', true), turnv: b('turnv', true), keepOn: b('keepOn', false), theme: lget('theme') || '', win: lget('win') || '',
-    mbpm: sn('mbpm', 180), macc: sn('macc', 2), msnd: lget('msnd') || 'wood', mvib: b('mvib', false), mdur: sn('mdur', 0) };
+    mbpm, macc: sn('macc', 2), msnd: lget('msnd') || 'wood', mvib: b('mvib', false), mdur: sn('mdur', 0) };
 }
 function getPbs() {
   const p = racePrefs(((window.RACES && window.RACES[0]) || {}).id || '_');
@@ -958,8 +968,8 @@ function harvestAllPbs() {
   return res.pbs;
 }
 function activeRace() { try { return NATIVE ? Android.activeRace() : ''; } catch (e) { return ''; } }
-function goRace(id, page) { if (id || window.R) Metro.stop(); location.hash = id ? 'race=' + encodeURIComponent(id) + (page ? '&page=' + page : '') : 'home'; location.reload(); }
-function goCustom(id) { if (window.R) Metro.stop(); location.hash = (id ? 'custom=' + encodeURIComponent(id) : 'custom') + (SELFTEST ? '&selftest' : ''); location.reload(); }
+function goRace(id, page) { if ((id || window.R) && !activeRace()) Metro.stop(); location.hash = id ? 'race=' + encodeURIComponent(id) + (page ? '&page=' + page : '') : 'home'; location.reload(); }
+function goCustom(id) { if (window.R && !activeRace()) Metro.stop(); location.hash = (id ? 'custom=' + encodeURIComponent(id) : 'custom') + (SELFTEST ? '&selftest' : ''); location.reload(); }
 
 /* ---------- 共用節拍器引擎（練習頁＆比賽頁共用；APK 走原生 MetroService 前景服務，網頁走 Web Audio） ---------- */
 const MSND_TXT = { wood: '清脆木魚', beep: '電子嗶聲', soft: '柔和滴答', off: '靜音' };
@@ -1301,7 +1311,7 @@ function getAppVersionInfo() {
     releases: Array.isArray(rel.releases) ? rel.releases : []
   };
 }
-function goChangelog() { if (window.R) Metro.stop(); location.hash = 'changelog' + (SELFTEST ? '&selftest' : ''); location.reload(); }
+function goChangelog() { if (window.R && !activeRace()) Metro.stop(); location.hash = 'changelog' + (SELFTEST ? '&selftest' : ''); location.reload(); }
 function renderReleaseSections(sections) {
   return (sections || []).map(sec => {
     const cls = sec.type === '新增' ? 'add' : sec.type === '修正' ? 'fix' : 'opt';
@@ -1663,11 +1673,7 @@ function renderMetroPage() {
 "use strict";
 if (window.R) (function () {
 const R = window.R, RID = R.id, RT = R.route, IS_CUSTOM = !!R.custom, IS_PRACTICE = !!(IS_CUSTOM && R.practiceOf);
-if (IS_CUSTOM) {
-  document.documentElement.classList.add('is-custom');
-  $('customNavCockpit').hidden = false;
-  if (window.CUSTOM) CUSTOM.initRaceMap({ canvas: $('navMapCanvas'), zoomInBtn: $('bNavZoomIn'), zoomOutBtn: $('bNavZoomOut'), centerBtn: $('bNavRecenter'), viewModeBtn: $('bNavViewMode'), keepBtn: $('bNavKeep') });
-}
+if (window.CUSTOM) CUSTOM.initRaceMap({ canvas: $('navMapCanvas'), zoomInBtn: $('bNavZoomIn'), zoomOutBtn: $('bNavZoomOut'), centerBtn: $('bNavRecenter'), viewModeBtn: $('bNavViewMode'), keepBtn: $('bNavKeep') });
 const D = { elev: RT.elev, lon: RT.lon, lat: RT.lat };
 
 /* ---------- 路線幾何 ---------- */
@@ -1816,7 +1822,7 @@ const S = {
   target: NP.target || R.params.target.default, target2: NP.target2 || 0, delay: NP.delay != null ? NP.delay : R.params.delay.default,
   name: NP.name || '', vib: NP.vib !== false, tts: NP.tts !== false, kmv: NP.kmv !== false, stopv: NP.stopv !== false, turnv: NP.turnv !== false, keepOn: !!NP.keepOn,
   theme: NP.theme || '', win: NP.win || '', splits: NP.splits || {},
-  mbpm: NP.mbpm || 180, macc: NP.macc || 2, msnd: NP.msnd || 'wood', mvib: !!NP.mvib, raceBpm: NP.raceBpm || 0,
+  mbpm: NP.mbpm || 180, macc: NP.macc || 2, msnd: NP.msnd || 'wood', mvib: !!NP.mvib, raceBpm: NP.raceBpm != null ? NP.raceBpm : (NP.mbpm || 180),
   cycle: NP.cycle || null, pbs: Array.isArray(NP.pbs) ? NP.pbs : []
 };
 if (SELFTEST && Q.has('t2')) S.target2 = Math.max(0, Math.round(Number(Q.get('t2')) || 0));
@@ -1869,11 +1875,16 @@ pushCourse();
 let mode = 'idle';
 let curS = 0, acc = null, dev = null, lastFix = 0, gpsMsg = '', watchId = null;
 let hist = [], startMs = null, demoT0 = 0, wl = null, batLevel = null, lastAlertKey = '';
-let rawLat = null, rawLon = null, rawBearing = null, prevRawLat = null, prevRawLon = null, splitInit = false, offWarnActive = false, offWarnStreak = 0, lastOffWarnAt = 0;
+const IS_LOOP = N >= 3 && Math.hypot(PX[N - 1] - PX[0], PY[N - 1] - PY[0]) <= 250;
+function ptAtS(s) { const sc = Math.max(0, Math.min(TOTAL, s)), f = sc / STEP, i = Math.min(N - 2, Math.floor(f)), t = f - i; return [PX[i] + (PX[i + 1] - PX[i]) * t, PY[i] + (PY[i + 1] - PY[i]) * t]; }
+function distToPoint(x, y, sTarget) { const p = ptAtS(sTarget); return Math.hypot(x - p[0], y - p[1]); }
+let rawLat = null, rawLon = null, rawBearing = null, rawBearingAt = 0, rawSpeed = -1, prevRawLat = null, prevRawLon = null, splitInit = false, offWarnActive = false, offWarnStreak = 0, lastOffWarnAt = 0;
 function updateRawBearing(lat, lon, heading, speed) {
   if (lat == null || lon == null || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
+  if (speed != null && Number.isFinite(speed) && speed >= 0) rawSpeed = speed;
   if (heading != null && Number.isFinite(heading) && heading >= 0 && (speed == null || !Number.isFinite(speed) || speed >= 0.8)) {
     rawBearing = ((heading % 360) + 360) % 360;
+    rawBearingAt = Date.now();
     prevRawLat = lat; prevRawLon = lon;
   } else if (prevRawLat == null || prevRawLon == null) {
     prevRawLat = lat; prevRawLon = lon;
@@ -1882,11 +1893,22 @@ function updateRawBearing(lat, lon, heading, speed) {
     const dy = (lat - prevRawLat) * 110574;
     if (Math.hypot(dx, dy) >= 3) {
       rawBearing = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+      rawBearingAt = Date.now();
       prevRawLat = lat; prevRawLon = lon;
     }
   }
 }
 let entryS = (!SELFTEST && NP.entryS != null) ? Number(NP.entryS) : -1;
+let wrapped = (!SELFTEST && !!NP.wrapped);
+function isLoopWrap() { return IS_CUSTOM && IS_LOOP && entryS > 200; }
+function runSOf(s, wr) {
+  if (isLoopWrap()) return wr ? ((TOTAL - entryS) + s) : Math.max(0, s - entryS);
+  return s;
+}
+function effPlanElapsedMin(s, wr) {
+  if (isLoopWrap()) return wr ? ((PLAN_TOTAL - planMin(entryS / 1000)) + planMin(s / 1000)) : Math.max(0, planMin(s / 1000) - planMin(entryS / 1000));
+  return Math.max(0, planMin(s / 1000) - entryPlanMin());
+}
 function entryPlanMin() { return (IS_CUSTOM && entryS > 200) ? planMin(entryS / 1000) : 0; }
 const DEMO_SPEED = 60;
 (function initStart() { const saved = Number(NP.start), now = Date.now(); if (saved && Math.abs(now - saved) < 20 * 3600e3) startMs = saved; })();
@@ -1947,14 +1969,17 @@ window.onNativeState = function (st) {
   if (mode !== 'gps') return;
   if (st.fix) curS = st.s; acc = st.acc; dev = st.dev; lastFix = st.fixAge < 0 ? 0 : Date.now() - st.fixAge * 1000; nativePace = st.pace; gpsMsg = '';
   if (st.lat != null && st.lon != null) { rawLat = st.lat; rawLon = st.lon; }
+  if (st.speed != null && st.speed >= 0) rawSpeed = st.speed;
   if (st.bearing != null && st.bearing >= 0) {
     rawBearing = st.bearing;
+    rawBearingAt = (st.bearingAge != null && st.bearingAge >= 0) ? (Date.now() - st.bearingAge * 1000) : Date.now();
     if (st.lat != null && st.lon != null) { prevRawLat = st.lat; prevRawLon = st.lon; }
   } else if (st.lat != null && st.lon != null) {
-    updateRawBearing(st.lat, st.lon, null, null);
+    updateRawBearing(st.lat, st.lon, null, st.speed >= 0 ? st.speed : null);
   }
   offWarnActive = !!st.offWarn;
-  if (st.entryS != null && (st.fix || st.entryS === 0)) entryS = st.entryS;
+  if (st.fix && st.entryS != null) entryS = st.entryS;
+  if (st.wrapped != null) wrapped = !!st.wrapped;
   if (st.start) startMs = st.start;
   if (st.splits) { const n = Object.keys(st.splits).length, o = Object.keys(S.splits).length; S.splits = st.splits; if (n !== o) { renderSplits(); const last = LM.filter(l => st.splits[l.n]).pop(); if (last) showArrive(last, st.splits[last.n]); } }
   schedule();
@@ -1998,14 +2023,27 @@ function onPos(p) {
   rawLat = p.coords.latitude; rawLon = p.coords.longitude;
   updateRawBearing(rawLat, rawLon, p.coords.heading, p.coords.speed);
   const x = (p.coords.longitude - LON0) * CX * 111320, y = (p.coords.latitude - LAT0) * 110574;
-  let b;
+  let b, candWrapped = wrapped;
   if (hist.length) {
-    const last = hist[hist.length - 1], dt = (now - last.t) / 1000, sExp = curS + Math.min(5, recentSpeed()) * dt;
-    b = match(x, y, Math.floor((curS - 400) / STEP), Math.ceil((curS + Math.max(1500, dt * 8)) / STEP), sExp, 0.1, 0.4);
-    if (b.d > 150) { const g = match(x, y, 0, N - 2, sExp, 0.02); if (g.d < b.d - 30 && g.d < 100) b = g; }
-    if (dt > 0 && Math.abs(b.s - last.s) / dt > 8 && badJumps < 3) { badJumps++; schedule(); return; }
+    const last = hist[hist.length - 1], dt = Math.max(0.5, (now - last.t) / 1000), sExp = curS + Math.min(5, recentSpeed()) * dt;
+    const i0 = Math.floor((curS - 400) / STEP);
+    let i1 = Math.ceil((curS + Math.max(1500, dt * 8)) / STEP);
+    if (isLoopWrap() && wrapped) i1 = Math.min(i1, Math.ceil((entryS + 200) / STEP));
+    b = match(x, y, i0, i1, sExp, 0.1, 0.4);
+    if (isLoopWrap() && !wrapped && curS >= TOTAL - 450) {
+      const bw = match(x, y, 0, Math.min(N - 2, Math.ceil(600 / STEP)), Math.max(0, sExp - TOTAL), 0.1, 0.4);
+      const doWrap = bw.d < 120 && ((curS >= TOTAL - 120 && bw.s <= 350 && bw.d <= b.d + 12) || (sExp >= TOTAL + 10 && bw.s <= 420 && bw.d < b.d + 5));
+      if (doWrap) { candWrapped = true; b = bw; }
+    }
+    if (b.d > 150 && !candWrapped) { const g = match(x, y, 0, N - 2, sExp, 0.02); if (g.d < b.d - 30 && g.d < 100) b = g; }
+    const candRunS = runSOf(b.s, candWrapped);
+    const curRunS = runSOf(curS, wrapped);
+    if (dt > 0 && Math.abs(candRunS - last.s) / dt > 8 && badJumps < 3) { badJumps++; schedule(); return; }
     badJumps = 0;
-    if (b.s < curS && curS - b.s < 120) b.s = curS;
+    if (candRunS < curRunS && curRunS - candRunS < 120) {
+      b.s = curS;
+      candWrapped = wrapped;
+    }
   } else {
     const el = elapsedSec(), prior = curS > 0 ? curS : (el != null && el > 0 ? planKm(el / 60) * 1000 : 0);
     b = match(x, y, 0, N - 2, prior, curS > 0 ? 0.05 : 0.01);
@@ -2018,21 +2056,24 @@ function onPos(p) {
   }
   if (IS_CUSTOM && entryS < 0) {
     const elM = (elapsedSec() || 0) / 60;
-    entryS = (b.s > 200 && elM >= 0 && elM < 2) ? b.s : 0;
-    if (!SELFTEST) rset('entryS', String(Math.round(entryS)));
+    entryS = (b.s > 200 && b.s < TOTAL - 200 && elM >= 0 && elM < 5) ? b.s : 0;
+    wrapped = false;
+    if (!SELFTEST) { rset('entryS', String(Math.round(entryS))); rset('wrapped', null); }
   }
+  wrapped = candWrapped;
   curS = b.s;
-  if (finishCheck(curS, Math.hypot(x - PX[N - 1], y - PY[N - 1]))) return;
+  const dFin = isLoopWrap() ? distToPoint(x, y, entryS) : Math.hypot(x - PX[N - 1], y - PY[N - 1]);
+  if (finishCheck(curS, dFin)) return;
   if (IS_CUSTOM) updateCustomOffWarn(b.d, now);
-  hist.push({ t: now, s: curS });
+  hist.push({ t: now, s: runSOf(curS, wrapped) });
   while (hist.length && now - hist[0].t > 120000) hist.shift();
-  if (now - lastSave > 20000) { rset('pos', String(Math.round(curS))); rset('posT', String(now)); lastSave = now; }
+  if (now - lastSave > 20000) { rset('pos', String(Math.round(curS))); rset('posT', String(now)); rset('wrapped', wrapped ? '1' : null); lastSave = now; }
   schedule();
 }
 function recentSpeed() { if (hist.length < 2) return 3; const a = hist[Math.max(0, hist.length - 6)], b = hist[hist.length - 1]; const dt = (b.t - a.t) / 1000; return dt > 3 ? Math.max(0, (b.s - a.s) / dt) : 3; }
 function onErr(e) { if (e.code === 1) { gpsMsg = '定位被拒絕。請允許「位置」，或改用手動。'; setMode('manual'); } else gpsMsg = '定位暫時失敗，會繼續嘗試（到空曠處）。'; schedule(); }
 function startGPS() {
-  rawBearing = null; prevRawLat = null; prevRawLon = null;
+  rawBearing = null; rawBearingAt = 0; rawSpeed = -1; prevRawLat = null; prevRawLon = null;
   if (NATIVE) {
     hist = []; pushCourse();
     const busy = Android.start(RID);
@@ -2082,6 +2123,7 @@ function toggleKeepOn() {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     if (S.keepOn || (!IS_CUSTOM && (mode === 'gps' || mode === 'demo'))) wake();
+    refreshBatOptWarn();
     startTick();
   } else stopTick();
 });
@@ -2091,9 +2133,9 @@ function setMode(m) {
   if (m !== 'gps') stopGPS();
   if (m === 'gps' && prev === 'gps') return;
   mode = m; voiceReset();
-  rawBearing = null; prevRawLat = null; prevRawLon = null;
+  rawBearing = null; rawBearingAt = 0; rawSpeed = -1; prevRawLat = null; prevRawLon = null;
   if (m === 'gps') { gpsMsg = '正在搜尋 GPS…請站在空曠處。'; startGPS(); if (S.raceBpm > 0 && !Metro.on && !SELFTEST) Metro.start(S.raceBpm); }
-  else if (m === 'demo') { entryS = -1; demoT0 = Date.now(); hist = []; if (!IS_CUSTOM || S.keepOn) wake(); if (S.raceBpm > 0 && !Metro.on && !SELFTEST) Metro.start(S.raceBpm); }
+  else if (m === 'demo') { entryS = -1; wrapped = false; demoT0 = Date.now(); hist = []; if (!IS_CUSTOM || S.keepOn) wake(); if (S.raceBpm > 0 && !Metro.on && !SELFTEST) Metro.start(S.raceBpm); }
   else if (m === 'idle') { if (Metro.on) Metro.stop(); }
   syncRaceMetro();
   startTick(); schedule();
@@ -2123,15 +2165,18 @@ function vsCut(km, gm) {
 }
 /* 每 1K：快慢；每 5K 或關門餘裕 < 15 分時加報「照計畫配速到下一關門還剩幾分」 */
 function kmSay(k, el, gm, curKm) {
-  const planEl = el + entryPlanMin() * 60;
+  const lw = isLoopWrap();
+  const sM = curKm * 1000;
+  const planEl = lw ? el : (el + entryPlanMin() * 60);
+  const effPlanAt = lw ? effPlanElapsedMin(sM, wrapped) : planMin(curKm);
   let t;
-  if (hasRange()) {
+  if (!lw && hasRange()) {
     const z = zoneAt(curKm, planEl / 60);
     if (z.z === 'in') t = k + '公里，在目標區間內。';
     else if (z.z === 'ahead') t = k + '公里，' + vsSec(z.sec) + (curKm < 3 && z.sec > 60 ? '，開頭偏快，放慢一點' : '') + '。';
     else t = k + '公里，比保底慢' + sayMS(z.sec) + '。';
   } else {
-    t = k + '公里，' + vsDiff(planEl, curKm) + '。';
+    t = k + '公里，' + vsSec(effPlanAt * 60 - planEl) + '。';
   }
   const nc = CUT.find(c => c.km > k + 0.02);
   if (nc && gm != null) {
@@ -2142,42 +2187,52 @@ function kmSay(k, el, gm, curKm) {
   return t;
 }
 function stopSay(sM, el, gm) {
-  const km = sM / 1000, sc = secAt(km), bMs = baseStart(), dl = GUN + deadlineMin(sc.b) * 60000;
-  const planEl = el + entryPlanMin() * 60;
+  const lw = isLoopWrap();
+  const km = sM / 1000, dispKm = runSOf(sM, wrapped) / 1000, sc = secAt(km), bMs = baseStart(), dl = GUN + deadlineMin(sc.b) * 60000;
+  const planEl = lw ? el : (el + entryPlanMin() * 60);
   let diffTxt;
-  if (hasRange()) {
+  if (!lw && hasRange()) {
     const z = zoneAt(km, planEl / 60);
     diffTxt = z.z === 'in' ? '在目標區間內' : z.z === 'ahead' ? vsSec(z.sec) : '比保底慢' + sayMS(z.sec);
-  } else diffTxt = vsDiff(planEl, km);
+  } else diffTxt = vsSec(effPlanElapsedMin(sM, wrapped) * 60 - planEl);
   const cutPart = (IS_CUSTOM || CUT.length === 0) ? '' : '，底線' + sayClock(dl);
-  return '你在' + km.toFixed(1) + '公里，往' + sc.to.replace(/（.*?）/g, '') + '。' + diffTxt + '。到' + sc.to.replace(/（.*?）/g, '') + '計畫' + sayClock(bMs + Math.max(0, planMin(sc.b) - entryPlanMin()) * 60000) + cutPart + '。' + sc.act;
+  return '你在' + dispKm.toFixed(1) + '公里，往' + sc.to.replace(/（.*?）/g, '') + '。' + diffTxt + '。到' + sc.to.replace(/（.*?）/g, '') + '計畫' + sayClock(bMs + effPlanElapsedMin(sc.b * 1000, lw && wrapped) * 60000) + cutPart + '。' + sc.act;
 }
-let vKm = -1, vSec = -1, vStopAt = 0, vStopped = false, vMoveRef = null, vLastTurnS = -1;
-function voiceReset() { vKm = -1; vSec = -1; vStopped = false; vMoveRef = null; vLastTurnS = -1; splitInit = false; offWarnActive = false; offWarnStreak = 0; }
+let vKm = -1, vSec = -1, vStopAt = 0, vStopped = false, vMoveRef = null, vLastTurn50S = -1, vLastTurn10S = -1;
+function voiceReset() { vKm = -1; vSec = -1; vStopped = false; vMoveRef = null; vLastTurn50S = -1; vLastTurn10S = -1; splitInit = false; offWarnActive = false; offWarnStreak = 0; }
 function checkTurnVoice(sM) {
   if (!S.turnv || !window.CUSTOM || !CUSTOM.nextTurn) return;
   if (mode !== 'gps' && mode !== 'demo') return;
-  const t = CUSTOM.nextTurn(PX, PY, TOTAL, sM);
+  const lw = isLoopWrap();
+  const t = CUSTOM.nextTurn(PX, PY, TOTAL, sM, { loopWrap: lw, entryS, wrapped });
   if (!t || t.turnKind === 'finish') return;
-  if (t.distM >= 4 && t.distM <= 36 && Math.abs(t.turnS - vLastTurnS) > 25) {
-    vLastTurnS = t.turnS;
-    const lead = t.distM <= 15 ? '前方即將' : '前方30公尺';
-    const word = t.voiceWord || t.dirWord || '轉彎';
-    const thenPart = (t.thenTurn && t.thenTurn.distM <= 120) ? ('，接著' + t.thenTurn.dirWord) : '';
-    say(lead + word + thenPart);
+  const turnKey = t.turnS + ((wrapped || (lw && t.turnS < sM - 10)) ? TOTAL : 0);
+  const word = t.voiceWord || t.dirWord || '轉彎';
+  const thenPart = (t.thenTurn && t.thenTurn.distM <= 120) ? ('，接著' + t.thenTurn.dirWord) : '';
+  if (t.distM >= 0 && t.distM <= 16 && Math.abs(turnKey - vLastTurn10S) > 25) {
+    vLastTurn10S = turnKey;
+    vLastTurn50S = turnKey;
+    const lead = t.distM <= 5 ? '立即' : '前方10公尺';
+    say(lead + word);
     if (!NATIVE && S.vib) {
-      if (t.turnKind === 'uturn') buzz([120, 70, 120, 70, 120]);
-      else if (t.turnKind === 'right') buzz([90, 70, 90]);
-      else buzz([120]);
+      if (t.turnKind === 'uturn') buzz([130, 70, 130, 70, 130]);
+      else if (String(t.turnKind || '').endsWith('right')) buzz([110, 75, 110]);
+      else buzz([220]);
     }
+  } else if (t.distM > 16 && t.distM <= 58 && Math.abs(turnKey - vLastTurn50S) > 25 && Math.abs(turnKey - vLastTurn10S) > 25) {
+    vLastTurn50S = turnKey;
+    say('前方50公尺' + word + thenPart);
+    if (!NATIVE && S.vib) buzz([90]);
   }
 }
 function checkVoice(sM, el) {
   if (NATIVE && mode === 'gps') return;
-  if (el == null || el < 0 || mode === 'idle' || mode === 'manual') { vKm = Math.floor(sM / 1000); vSec = SEC.indexOf(secAt(sM / 1000)); return; }
-  const km = sM / 1000, k = Math.floor(km + 1e-6), si = SEC.indexOf(secAt(km)), gm = gunMin();
+  const lw = isLoopWrap();
+  const runKm = runSOf(sM, wrapped) / 1000;
+  if (el == null || el < 0 || mode === 'idle' || mode === 'manual') { vKm = Math.floor(runKm); vSec = SEC.indexOf(secAt(sM / 1000)); return; }
+  const km = sM / 1000, k = Math.floor(runKm + 1e-6), si = SEC.indexOf(secAt(km)), gm = gunMin();
   if (vKm < 0) { vKm = k; vSec = si; return; }
-  if (si !== vSec && si > vSec) { const s = SEC[si]; say('進入區段' + (si + 1) + '，' + s.from + '到' + s.to.replace(/（.*?）/g, '') + '。' + s.act); vSec = si; }
+  if (si !== vSec && (si > vSec || (lw && wrapped && si < vSec))) { const s = SEC[si]; say('進入區段' + (si + 1) + '，' + s.from + '到' + s.to.replace(/（.*?）/g, '') + '。' + s.act); vSec = si; }
   if (k > vKm) { if (S.kmv && k >= 1 && k <= TOTAL_KM) say(kmSay(k, el, gm, km)); vKm = k; }
   checkTurnVoice(sM);
   // 停下 10 秒：自動報告
@@ -2194,10 +2249,14 @@ function checkSplits(sM) {
   if (NATIVE && mode === 'gps') return;
   const el = elapsedSec(); if (el == null || el < 0 || (mode !== 'gps' && mode !== 'demo')) { lastSplitS = sM; return; }   // 手動跳位置不記分段
   if (!splitInit) { lastSplitS = sM; splitInit = true; return; }
+  const lw = isLoopWrap();
+  const didWrap = lw && sM < lastSplitS - 500;
   for (const l of LM) {
     const m = l.km * 1000;
-    if (m > lastSplitS && m <= sM + 1 && m > 0 && !S.splits[l.n]) {
-      S.splits[l.n] = { t: Math.round(el), c: Date.now(), plan: Math.round(Math.max(0, planMin(l.km) - entryPlanMin()) * 60) };
+    const crossed = didWrap ? (m > lastSplitS || m <= sM + 1) : (m > lastSplitS && m <= sM + 1);
+    if (crossed && m > 0 && !S.splits[l.n]) {
+      const itemWrap = lw && m < entryS - 20;
+      S.splits[l.n] = { t: Math.round(el), c: Date.now(), plan: Math.round(effPlanElapsedMin(m, itemWrap) * 60) };
       if (mode !== 'demo') pset('splits', JSON.stringify(S.splits));
       buzz([80]); renderSplits(); showArrive(l, S.splits[l.n]);
       const d = S.splits[l.n].plan - S.splits[l.n].t;
@@ -2400,13 +2459,15 @@ function renderClock(now) {
 }
 function renderTimer(now) {
   const s0 = mode === 'demo' ? null : effStart(now), pre = s0 != null && now < s0, run = s0 != null && now >= s0;
-  $('tPre').hidden = !pre; $('tRun').hidden = !run || mode === 'demo'; $('timerCard').hidden = mode === 'demo' || s0 == null;
-  $('timerCard').classList.toggle('compact', run && !pre);
+  const showRun = run && mode !== 'demo';
+  $('tPre').hidden = !pre; $('timerCard').hidden = mode === 'demo' || !pre;
+  $('tRun').hidden = !showRun;
+  if ($('tRunCard')) $('tRunCard').hidden = !showRun;
   if (pre) { $('tCount').textContent = fmtHMS((GUN - now) / 1000); $('preNote').textContent = (R.text.pre_start ? R.text.pre_start + ' ' : '') + '沒按的話，App 假設你在鳴槍後 ' + S.delay + ' 分過線（準備頁可改）。關門一律以鳴槍計。'; }
-  if (run) { const manual = startMs != null; $('tLine').textContent = '計時中｜過線 ' + clk(s0) + (manual ? '（你按的）' : '（鳴槍＋' + S.delay + ' 分，預估）'); }
+  if (showRun) { const manual = startMs != null; $('tLine').textContent = '計時中｜過線 ' + clk(s0) + (manual ? '（你按的）' : '（鳴槍＋' + S.delay + ' 分，預估）'); }
 }
 let idleNote = false;
-function idleChart() { if (lastDrawS !== -2e9) { lastDrawS = -2e9; drawZoom(0, true); drawSec(0, null, null, false); drawAll(0, null); } $('zoomNote').textContent = '尚無位置；定位成功後會標出你在哪。'; idleNote = true; }
+function idleChart() { if (lastDrawS !== -2e9 && $('raceDetailsDrawer') && $('raceDetailsDrawer').open) { lastDrawS = -2e9; drawZoom(0, true); drawSec(0, null, null, false); drawAll(0, null); } $('zoomNote').textContent = '尚無位置；定位成功後會標出你在哪。'; idleNote = true; }
 function syncControls(sM) { for (const [id, m] of [['bGps', 'gps'], ['bManual', 'manual'], ['bDemo', 'demo']]) $(id).classList.toggle('on', mode === m); $('manual').hidden = mode !== 'manual'; if (mode === 'manual') $('slider').value = Math.round(sM); }
 function offCourse(now) { return mode === 'gps' && dev != null && dev > OFF && lastFix && now - lastFix < 20000 && !(NATIVE && NS && NS.fix); }
 function waitingFix(now) { return mode === 'gps' && (NATIVE ? !(NS && NS.fix) : !lastFix); }
@@ -2423,8 +2484,10 @@ function isLiveMapActive() { return IS_CUSTOM || mapLayer === 'live'; }
 function navMapOpts(canvas, extra) {
   return Object.assign({
     canvas, PX, PY, LAT: D.lat, LON: D.lon, TOTAL, sM: 0,
-    rawLat, rawLon, acc, bearing: rawBearing, LON0, LAT0, CX,
-    dev, offWarnActive, mode, TH, LM, AID, POIS: R.pois || [], keepOn: S.keepOn
+    rawLat, rawLon, acc, bearing: rawBearing,
+    bearingAge: rawBearingAt ? Math.max(0, (Date.now() - rawBearingAt) / 1000) : -1,
+    speed: rawSpeed, entryS, loopWrap: isLoopWrap(), wrapped,
+    LON0, LAT0, CX, dev, offWarnActive, mode, TH, LM, AID, POIS: R.pois || [], keepOn: S.keepOn
   }, extra || {});
 }
 function drawPgMapLive(sM) {
@@ -2435,69 +2498,38 @@ function drawPgMapLive(sM) {
   }));
 }
 function renderNextStationHud(sM) {
-  const rBar = $('raceStationBar'), nBar = $('navNextPoi');
-  if (!window.CUSTOM || !CUSTOM.getNextStation) {
-    if (rBar) rBar.hidden = true;
-    if (nBar) nBar.hidden = true;
-    return;
-  }
-  const st = CUSTOM.getNextStation(R, sM);
+  const nBar = $('navNextPoi');
+  if (!nBar) return;
+  if (!window.CUSTOM || !CUSTOM.getNextStation) { nBar.hidden = true; return; }
+  const st = CUSTOM.getNextStation(R, sM, { loopWrap: isLoopWrap(), entryS, wrapped });
   const p = st && (st.nextPoi || st.nextAid);
-  const showCustom = IS_CUSTOM && p && ((Array.isArray(R.pois) && R.pois.length > 0) || AID.length > 0 || st.total > 1);
-  const showOfficial = !IS_CUSTOM && !!p;
-  const fill = (bar, icoEl, mainEl, subEl, distEl) => {
-    const near = p.distM <= 35;
-    bar.classList.toggle('near', near);
-    icoEl.textContent = p.icons ? p.icons.slice(0, 2) : (p.isAid ? '💧' : '📍');
-    let mainTxt;
-    if (p.kind === 'aid_warn') mainTxt = `${p.name}（推估水站＋點心）`;
-    else if (p.isAid) mainTxt = `下一水站：${p.name}${p.est ? '（推估）' : ''}`;
-    else mainTxt = `下一站：${p.name}${p.est ? '（推估）' : ''}`;
-    mainEl.textContent = mainTxt;
-    const parts = [];
-    if (p.tip) parts.push(p.tip.replace(/\s+/g, ' ').slice(0, 42));
-    else if (Array.isArray(p.badges) && p.badges.length) parts.push(p.badges.slice(0, 2).join('・'));
-    if (!p.isAid && st.nextAid) {
-      parts.push(`💧 ${st.nextAid.short || st.nextAid.name}${st.nextAid.est ? '（推估）' : ''} 還有 ${(Math.max(0, st.nextAid.distM) / 1000).toFixed(2)}K`);
-    }
-    subEl.textContent = parts.join(' · ') || `${p.km}K`;
-    distEl.textContent = near ? '就在前方' : (p.distM >= 1000 ? (p.distM / 1000).toFixed(2) + ' K' : Math.max(0, Math.round(p.distM / 10) * 10) + ' m');
-  };
-  if (rBar) {
-    rBar.hidden = !showOfficial;
-    if (showOfficial) fill(rBar, $('rsPoiIco'), $('rsPoiMain'), $('rsPoiSub'), $('rsPoiDist'));
+  if (!p) { nBar.hidden = true; return; }
+  nBar.hidden = false;
+  const near = p.distM <= 35;
+  nBar.classList.toggle('near', near);
+  $('npIco').textContent = p.icons ? p.icons.slice(0, 2) : (p.isAid ? '💧' : '📍');
+  let mainTxt;
+  if (p.kind === 'aid_warn') mainTxt = `${p.name}（推估水站＋點心）`;
+  else if (p.isAid) mainTxt = `下一水站：${p.name}${p.est ? '（推估）' : ''}`;
+  else mainTxt = `下一站：${p.name}${p.est ? '（推估）' : ''}`;
+  $('npMain').textContent = mainTxt;
+  const parts = [];
+  if (p.tip) parts.push(p.tip.replace(/\s+/g, ' ').slice(0, 42));
+  else if (Array.isArray(p.badges) && p.badges.length) parts.push(p.badges.slice(0, 2).join('・'));
+  if (!p.isAid && st.nextAid) {
+    parts.push(`💧 ${st.nextAid.short || st.nextAid.name}${st.nextAid.est ? '（推估）' : ''} 還有 ${(Math.max(0, st.nextAid.distM) / 1000).toFixed(2)}K`);
   }
-  if (nBar) {
-    nBar.hidden = !showCustom;
-    if (showCustom) fill(nBar, $('npIco'), $('npMain'), $('npSub'), $('npDist'));
-  }
+  $('npSub').textContent = parts.join(' · ') || `${p.km}K`;
+  $('npDist').textContent = near ? '就在前方' : (p.distM >= 1000 ? (p.distM / 1000).toFixed(2) + ' K' : Math.max(0, Math.round(p.distM / 10) * 10) + ' m');
 }
-function renderRaceTurnBar(sM, now) {
-  const bar = $('raceTurnBar');
-  if (!bar || IS_CUSTOM || !window.CUSTOM || !CUSTOM.nextTurn) { if (bar) bar.hidden = true; return; }
+function renderCustomNav(sM, now, running, el, pace, alertCtx) {
+  if (!window.CUSTOM) return;
+  const lw = isLoopWrap();
   const wait = waitingFix(now) && !offCourse(now);
-  const isOff = mode === 'gps' && dev != null && dev > 80;
-  if (mode === 'idle' || wait) { bar.hidden = true; return; }
-  bar.hidden = false;
-  if (isOff) {
-    bar.className = 'race-turn off';
-    $('rtIcon').innerHTML = CUSTOM.turnSvg('off');
-    $('rtMain').textContent = '偏離賽道 ' + Math.round(dev) + 'm';
-    $('rtSub').textContent = '點此開啟導航地圖確認方向';
-  } else {
-    const t = CUSTOM.nextTurn(PX, PY, TOTAL, sM);
-    const soon = (t.kind === 'left' || t.kind === 'right' || t.kind === 'uturn') && t.distM <= 120;
-    bar.className = 'race-turn' + (soon ? ' turn-soon' : '');
-    $('rtIcon').innerHTML = CUSTOM.turnSvg(t.kind);
-    $('rtMain').textContent = t.text;
-    $('rtSub').textContent = t.thenTurn ? ('接著 ' + (t.thenTurn.distM >= 1000 ? (t.thenTurn.distM / 1000).toFixed(1) + 'K' : t.thenTurn.distM + 'm') + ' 後' + t.thenTurn.dirWord) : t.subText;
-  }
-}
-function renderCustomNav(sM, now, running, el, pace) {
-  if (!IS_CUSTOM || !window.CUSTOM) return;
-  const wait = waitingFix(now) && !offCourse(now);
-  const isOffAlert = mode === 'gps' && (offWarnActive || (dev != null && dev > 50));
+  const isOffAlert = mode === 'gps' && (IS_CUSTOM ? (offWarnActive || (dev != null && dev > 50)) : (dev != null && dev > 80));
   const bn = $('navBanner'), ico = $('navTurnIcon'), main = $('navTurnMain'), sub = $('navTurnSub');
+  const t = CUSTOM.nextTurn(PX, PY, TOTAL, sM, { loopWrap: lw, entryS, wrapped });
+  const imminentTurn = !wait && !isOffAlert && t && t.kind !== 'straight' && t.kind !== 'finish' && t.distM <= 60;
   if (wait) {
     bn.className = 'nav-banner wait';
     ico.innerHTML = CUSTOM.turnSvg('gps');
@@ -2506,21 +2538,45 @@ function renderCustomNav(sM, now, running, el, pace) {
   } else if (isOffAlert) {
     bn.className = 'nav-banner off';
     ico.innerHTML = CUSTOM.turnSvg('off');
-    main.textContent = '偏離路線 ' + Math.round(dev || 0) + 'm';
-    sub.textContent = '請往虛線方向返回（回到 30m 內解除）';
+    main.textContent = (IS_CUSTOM ? '偏離路線 ' : '偏離賽道 ') + Math.round(dev || 0) + 'm';
+    sub.textContent = IS_CUSTOM ? '請往虛線方向返回（回到 30m 內解除）' : '請往高亮路線方向返回確認路徑';
+  } else if (alertCtx && alertCtx.cls === 'cut') {
+    bn.className = 'nav-banner off';
+    ico.textContent = '⚠';
+    main.textContent = '關門吃緊';
+    sub.textContent = alertCtx.txt || '請加快，補給只拿水不停留';
+  } else if (alertCtx && alertCtx.cls === 'gel') {
+    bn.className = 'nav-banner gel';
+    ico.textContent = '◆';
+    main.textContent = '吃能量膠';
+    sub.textContent = alertCtx.txt || '';
+  } else if (imminentTurn) {
+    bn.className = 'nav-banner turn-soon';
+    ico.innerHTML = CUSTOM.turnSvg(t.kind);
+    main.textContent = t.text;
+    sub.textContent = t.thenTurn
+      ? ('接著 ' + (t.thenTurn.distM >= 1000 ? (t.thenTurn.distM / 1000).toFixed(1) + 'K' : t.thenTurn.distM + 'm') + ' 後' + t.thenTurn.dirWord)
+      : t.subText;
+  } else if (alertCtx && alertCtx.cls === 'aid') {
+    bn.className = 'nav-banner aid';
+    ico.textContent = '💧';
+    main.textContent = '前方水站';
+    sub.textContent = alertCtx.txt || '';
   } else {
-    const t = CUSTOM.nextTurn(PX, PY, TOTAL, sM);
     const soon = (t.kind === 'left' || t.kind === 'right' || t.kind === 'uturn') && t.distM <= 120;
     bn.className = 'nav-banner' + (soon ? ' turn-soon' : '');
     ico.innerHTML = CUSTOM.turnSvg(t.kind);
     main.textContent = t.text;
-    const subTxt = t.thenTurn
+    sub.textContent = t.thenTurn
       ? ('接著 ' + (t.thenTurn.distM >= 1000 ? (t.thenTurn.distM / 1000).toFixed(1) + 'K' : t.thenTurn.distM + 'm') + ' 後' + t.thenTurn.dirWord)
-      : (t.kind === 'straight' ? t.subText : (t.distM <= 36 ? '準備' + t.dirWord : '30m 前語音提醒'));
-    sub.textContent = subTxt;
+      : t.subText;
   }
-  $('navKm').textContent = (sM / 1000).toFixed(2);
-  $('navRem').textContent = '剩 ' + Math.max(0, (TOTAL - sM) / 1000).toFixed(2) + ' K';
+  const dispS = runSOf(sM, wrapped);
+  const remKm = Math.max(0, (TOTAL - (lw ? dispS : sM)) / 1000);
+  $('navKm').textContent = (dispS / 1000).toFixed(2);
+  $('navRem').textContent = lw
+    ? ('剩 ' + remKm.toFixed(2) + ' K・自 ' + (entryS / 1000).toFixed(1) + 'K 繞圈')
+    : ('剩 ' + remKm.toFixed(2) + ' K');
   $('navTimer').textContent = el == null ? '0:00:00' : fmtHMS(el);
   $('navPace').textContent = pace == null ? '—' : pace === 0 ? '停' : fmtMS(pace * 60) + '/K';
   const gNow = G(sM), gR = Math.round(gNow);
@@ -2533,11 +2589,14 @@ function renderCustomNav(sM, now, running, el, pace) {
   ndl.textContent = $('dLab').textContent || '對照目標';
   nd.textContent = $('dbig').textContent || '—';
   nd.className = 'nav-diff' + ($('dbig').classList.contains('pos') ? ' pos' : $('dbig').classList.contains('mid') ? ' mid' : $('dbig').classList.contains('neg') ? ' neg' : '');
-  // 去除重複的「剩餘 XX K」，改顯示對跑者有價值的預估完賽時間或目標均速
   if (running) {
-    const pEff = pace > 0 ? pace : planPace(sM / 1000);
-    const estFin = el / 60 + Math.max(0, TOTAL_KM - sM / 1000) * pEff;
-    nds.textContent = '預估完賽 ' + fmtHMS(estFin * 60);
+    if (!IS_CUSTOM && CUT.length > 0 && $('dsub').textContent) {
+      nds.textContent = $('dsub').textContent;
+    } else {
+      const pEff = pace > 0 ? pace : planPace(sM / 1000);
+      const estFin = el / 60 + remKm * pEff;
+      nds.textContent = '預估完賽 ' + fmtHMS(estFin * 60);
+    }
   } else {
     nds.textContent = '目標 ' + fmtHM(S.target) + '・均速 ' + fmtMS(S.target * 60 / Math.max(0.1, TOTAL_KM));
   }
@@ -2560,8 +2619,7 @@ function renderWait(now) {
   blank('等待 GPS 定位', diag);
   $('aidrow').className = 'aidrow'; $('aidrow').innerHTML = AID.length ? '<span class="drop">💧</span><span class="an">第一個水站：' + AID[0].km + 'K ' + esc(AID[0].name) + '</span>' : '';
   $('alert').className = ''; lastAlertKey = ''; $('gpsNote').textContent = gpsMsg; idleChart();
-  if (IS_CUSTOM) renderCustomNav(0, now, false, elapsedSec(), null);
-  else { renderRaceTurnBar(0, now); renderNextStationHud(0); drawPgMapLive(0); }
+  renderCustomNav(0, now, false, elapsedSec(), null, null);
 }
 function renderOff(now) {
   if (IS_CUSTOM && offWarnActive) {
@@ -2574,8 +2632,8 @@ function renderOff(now) {
     const al = $('alert'); al.className = 'show off'; al.textContent = (IS_CUSTOM ? '不在路線上：離路線 ' : '不在賽道上：離賽道 ') + fmtOff(dev) + '。'; lastAlertKey = '';
   }
   $('gpsNote').textContent = ''; idleChart();
-  if (IS_CUSTOM) { const el = elapsedSec(); renderCustomNav(curS, now, el != null && el >= 0, el, null); }
-  else { renderRaceTurnBar(curS, now); renderNextStationHud(curS); drawPgMapLive(curS); }
+  const el = elapsedSec();
+  renderCustomNav(curS, now, el != null && el >= 0, el, null, null);
 }
 function curPace(now, km) {
   if (mode === 'demo') return planPace(km);
@@ -2589,43 +2647,50 @@ function curPace(now, km) {
 function render() {
   const now = Date.now();
   const sM = Math.max(0, Math.min(TOTAL, currentS())), km = sM / 1000;
+  const lw = isLoopWrap(), dispS = runSOf(sM, wrapped), dispKm = dispS / 1000;
   renderClock(now); renderTimer(now); syncControls(sM);
   if (waitingFix(now) && !offCourse(now)) { renderWait(now); return; }
   if (offCourse(now)) { renderOff(now); return; }
   if (idleNote) { idleNote = false; setWin(WIN); }
   const el = elapsedSec(), running = el != null && el >= 0 && mode !== 'idle', gm = running ? gunMin() : null;
   checkSplits(sM); checkVoice(sM, el);
-  const planElSec = running ? el + entryPlanMin() * 60 : null;
+  const planElSec = running ? (lw ? el : el + entryPlanMin() * 60) : null;
+  const stripElSec = running ? (lw ? (wrapped ? Math.max(0, el - (PLAN_TOTAL - entryPlanMin()) * 60) : (el + entryPlanMin() * 60)) : planElSec) : null;
+  const drawerOpen = !!($('raceDetailsDrawer') && $('raceDetailsDrawer').open);
   const moved = Math.abs(sM - lastDrawS) >= 10;
-  if (moved || now - lastSecDraw > 5000) { lastSecDraw = now; drawSec(sM, planElSec, running && !IS_CUSTOM ? gm : null, mode !== 'idle' || sM > 0); drawAll(sM, planElSec); }
-  if (moved) { lastDrawS = sM; drawZoom(sM); drawFull(sM); }
+  if (drawerOpen && (moved || now - lastSecDraw > 5000)) { lastSecDraw = now; drawSec(sM, stripElSec, running && !IS_CUSTOM ? gm : null, mode !== 'idle' || sM > 0); drawAll(sM, stripElSec); }
+  if (drawerOpen && moved) { lastDrawS = sM; drawZoom(sM); drawFull(sM); }
 
   /* ① 瞄一眼 */
-  $('km').textContent = km.toFixed(1);
-  const pace = curPace(now, km), planAt = planMin(km), planElMin = running ? el / 60 + entryPlanMin() : 0;
+  $('km').textContent = dispKm.toFixed(1);
+  const pace = curPace(now, km), planAt = planMin(km), effPlanAt = lw ? effPlanElapsedMin(sM, wrapped) : planAt, planElMin = running ? (lw ? el / 60 : el / 60 + entryPlanMin()) : 0;
   const db = $('dbig'), ds = $('dsub'), dl = $('dLab');
   if (running) {
-    const z = zoneAt(km, planElMin);
-    if (hasRange()) {
-      dl.textContent = z.z === 'behind' ? '慢於保底' : '對照目標';
-      if (z.z === 'in') { db.textContent = '區間內'; setCls(db, 'pos'); }
-      else if (z.z === 'ahead') { db.textContent = z.sec === 0 ? '準時' : '快 ' + fmtDelta(z.sec); setCls(db, 'pos'); }
-      else { db.textContent = fmtDelta(z.sec); setCls(db, 'mid'); }
-    } else {
+    if (lw) {
       dl.textContent = '對照計畫';
-      const dS = z.signedSec;   // 秒；四捨五入後是 0 就是準時（避免「慢 0:00」）
-      db.textContent = dS === 0 ? '準時' : (dS > 0 ? '快 ' : '慢 ') + fmtDelta(dS); setCls(db, dS >= 0 ? 'pos' : (IS_CUSTOM || dS > -300) ? 'mid' : 'neg');
+      const dS = Math.round((effPlanAt - planElMin) * 60);
+      db.textContent = dS === 0 ? '準時' : (dS > 0 ? '快 ' : '慢 ') + fmtDelta(dS); setCls(db, dS >= 0 ? 'pos' : 'mid');
+    } else {
+      const z = zoneAt(km, planElMin);
+      if (hasRange()) {
+        dl.textContent = z.z === 'behind' ? '慢於保底' : '對照目標';
+        if (z.z === 'in') { db.textContent = '區間內'; setCls(db, 'pos'); }
+        else if (z.z === 'ahead') { db.textContent = z.sec === 0 ? '準時' : '快 ' + fmtDelta(z.sec); setCls(db, 'pos'); }
+        else { db.textContent = fmtDelta(z.sec); setCls(db, 'mid'); }
+      } else {
+        dl.textContent = '對照計畫';
+        const dS = z.signedSec;   // 秒；四捨五入後是 0 就是準時（避免「慢 0:00」）
+        db.textContent = dS === 0 ? '準時' : (dS > 0 ? '快 ' : '慢 ') + fmtDelta(dS); setCls(db, dS >= 0 ? 'pos' : (IS_CUSTOM || dS > -300) ? 'mid' : 'neg');
+      }
     }
     if (IS_CUSTOM) {
-      ds.textContent = '剩餘 ' + fmtDist(TOTAL - sM);
+      ds.textContent = '剩餘 ' + fmtDist(Math.max(0, TOTAL - dispS));
     } else {
       const nc = CUT.find(c => c.km * 1000 > sM + 20);
       if (nc && gm != null) { const p = pace > 0 ? pace : planPace(km), arr = gm + (nc.km - km) * p, mar = nc.min - arr; ds.innerHTML = '關門餘裕 <b class="' + (mar < 8 ? 'neg' : mar < 20 ? 'mid' : 'pos') + '">' + (mar >= 0 ? Math.floor(mar) + ' 分' : '不足') + '</b>'; }
       else ds.textContent = '已過所有關門';
     }
   } else { dl.textContent = hasRange() ? '對照目標' : '對照計畫'; db.textContent = '—'; setCls(db, ''); ds.textContent = IS_CUSTOM ? '按「開始定位」立即從 0:00 起跑' : (el != null && el < 0 ? '尚未起跑' : '比賽日 ' + clk(GUN) + ' 自動計時'); }
-  if (IS_CUSTOM) renderCustomNav(sM, now, running, el, pace);
-  else { renderRaceTurnBar(sM, now); renderNextStationHud(sM); drawPgMapLive(sM); }
 
   /* ② 區段 */
   const sc = secAt(km), si = SEC.indexOf(sc), g = G(sM);
@@ -2636,13 +2701,13 @@ function render() {
   const aEnd = Math.min(TOTAL, sM + 500), dE = E(aEnd) - E(sM), aG = aEnd > sM ? dE / (aEnd - sM) * 100 : 0;
   $('secNow').innerHTML = '此刻 <b style="color:' + (gradeKey(g) === 'flat' ? TH.fg : TH[gradeKey(g)]) + '">' + gradeWord(g) + ' ' + (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g).toFixed(0) + '%</b>｜海拔 ' + Math.round(E(sM)) + ' m' + (aEnd - sM < 50 ? '' : '｜前 500 m ' + gradeWord(aG) + (Math.abs(dE) >= 3 ? (dE > 0 ? ' +' : ' −') + Math.abs(Math.round(dE)) + ' m' : '')) + '｜這段目標 <b>' + fmtMS(paceBetween(sc.a, sc.b) * 60) + '</b>/km';
   $('act').textContent = sc.act;
-  const cB = cutAt(sc.b), dlB = deadlineMin(sc.b), planB = planMin(sc.b), effPlanB = Math.max(0, planB - entryPlanMin());
-  $('tgtTo').innerHTML = '到 B 點 <b>' + sc.to + '</b>（還有 ' + fmtDist(sc.b * 1000 - sM) + '）';
-  $('tPlanB').textContent = planClock(planB);
+  const cB = cutAt(sc.b), dlB = deadlineMin(sc.b), planB = planMin(sc.b), effPlanB = lw ? effPlanElapsedMin(sc.b * 1000, wrapped) : Math.max(0, planB - entryPlanMin());
+  $('tgtTo').innerHTML = '到 B 點 <b>' + sc.to + '</b>（還有 ' + fmtDist(Math.max(0, sc.b * 1000 - sM)) + '）';
+  $('tPlanB').textContent = clk(baseStart() + effPlanB * 60000);
   $('tCutLab').textContent = cB ? '關門' : '底線';
   $('tCutB').textContent = IS_CUSTOM ? '—' : clk(GUN + dlB * 60000);
   let predB = null;
-  if (running) { const p = pace > 0 ? pace : paceBetween(km, sc.b); predB = el / 60 + (sc.b - km) * p; $('tPredB').textContent = clk(baseStart() + predB * 60000); setCls($('tPredB'), predB <= effPlanB + 0.01 ? 'pos' : (IS_CUSTOM || predB < effPlanB + 5) ? 'mid' : 'neg'); }
+  if (running) { const p = pace > 0 ? pace : paceBetween(km, sc.b); predB = el / 60 + Math.max(0, sc.b - km) * p; $('tPredB').textContent = clk(baseStart() + predB * 60000); setCls($('tPredB'), predB <= effPlanB + 0.01 ? 'pos' : (IS_CUSTOM || predB < effPlanB + 5) ? 'mid' : 'neg'); }
   else { $('tPredB').textContent = '—'; setCls($('tPredB'), ''); }
   if (IS_CUSTOM) {
     $('tMarB').textContent = '—'; setCls($('tMarB'), '');
@@ -2658,11 +2723,11 @@ function render() {
   if (nl) { $('lmnum').textContent = nl.n; $('lmnum').className = 'lmnum' + (nl.cut ? ' cut' : ''); $('lmname').textContent = nl.name; $('lmdist').textContent = fmtDist(nl.km * 1000 - sM); $('lmnote').textContent = nl.note; }
   else { $('lmnum').textContent = '終'; $('lmnum').className = 'lmnum'; $('lmname').textContent = '已到終點'; $('lmdist').textContent = '🎉'; $('lmnote').textContent = '完賽！先慢走 10 分鐘、補水、穿暖。'; }
   if (nl) {
-    const pm = planMin(nl.km), effPm = Math.max(0, pm - entryPlanMin()); $('etaPlan').textContent = planClock(pm);
+    const pm = planMin(nl.km), effPm = lw ? effPlanElapsedMin(nl.km * 1000, wrapped) : Math.max(0, pm - entryPlanMin()); $('etaPlan').textContent = clk(baseStart() + effPm * 60000);
     if (running) { const p = pace > 0 ? pace : planPace(km), pr = el / 60 + (nl.km - km) * p, d = effPm - pr; $('etaPred').textContent = clk(baseStart() + pr * 60000); const de = $('etaDiff'); de.textContent = (d >= 0 ? '早 ' : '晚 ') + fmtDelta(d * 60); setCls(de, d >= -0.01 ? 'pos' : (IS_CUSTOM || d > -5) ? 'mid' : 'neg'); }
     else { $('etaPred').textContent = '—'; $('etaDiff').textContent = ''; }
   } else { $('etaPlan').textContent = '—'; $('etaPred').textContent = '—'; $('etaDiff').textContent = ''; }
-  $('nearFin').className = running && (mode === 'gps' || mode === 'demo') && sM >= TOTAL * 0.95 ? 'show' : '';
+  $('nearFin').className = running && (mode === 'gps' || mode === 'demo') && dispS >= TOTAL * 0.95 ? 'show' : '';
   $('finRow').hidden = !(running && (mode === 'gps' || mode === 'demo'));
   if (mode === 'demo' && sM >= TOTAL - 1 && finishCheck(sM, 0)) return;
   const ar = $('arrive'); if (Date.now() < arriveUntil) { ar.textContent = '✔ ' + arriveText; ar.className = 'show'; } else ar.className = '';
@@ -2671,16 +2736,17 @@ function render() {
   const na = AID.find(a => a.km * 1000 > sM - 60), aidNear = na && (na.km * 1000 - sM) < 300, ar2 = $('aidrow');
   if (na) {
     const dm = na.km * 1000 - sM;
+    const aidEff = lw ? effPlanElapsedMin(na.km * 1000, wrapped || na.km * 1000 < entryS - 20) : Math.max(0, planMin(na.km) - entryPlanMin());
     ar2.className = 'aidrow' + (aidNear ? ' near' : '');
     ar2.innerHTML = `<span class="drop">💧</span><span class="an">水站 ${na.n}・${esc(na.name)}</span><span class="ad">${dm <= 30 ? '到了' : fmtDist(dm)}</span>` +
-      `<div class="sub">${aidTags(na)} ${na.est ? '約 ' : ''}${na.km_text ? esc(na.km_text) + '・' : ''}${na.km}K・計畫 ${planClock(planMin(na.km))} 到${na.food ? '・' + esc(na.food) : ''}` + (aidNear ? '・<b style="color:var(--fg)">靠邊減速，喝 2–3 口</b>' : '') + '</div>';
+      `<div class="sub">${aidTags(na)} ${na.est ? '約 ' : ''}${na.km_text ? esc(na.km_text) + '・' : ''}${na.km}K・計畫 ${clk(baseStart() + aidEff * 60000)} 到${na.food ? '・' + esc(na.food) : ''}` + (aidNear ? '・<b style="color:var(--fg)">靠邊減速，喝 2–3 口</b>' : '') + '</div>';
   } else if (IS_CUSTOM) { ar2.className = 'aidrow'; ar2.innerHTML = ''; }
   else { ar2.className = 'aidrow'; ar2.innerHTML = '<span class="drop">💧</span><span class="an">水站都過了，終點見</span>'; }
   $('gel').innerHTML = IS_CUSTOM ? '' : (ng ? '◆ 能量膠 <b>' + ng.t + '</b>　' + (gelNear ? '<b>到了：' + ng.at + ' 號水站走路吃</b>' : '還有 ' + fmtDist(ng.k * 1000 - sM) + '（' + ng.at + ' 號水站，' + ng.k + 'K）') : '膠都吃完了。');
 
   /* ④ 時間 */
   $('pace').innerHTML = pace == null ? '—' : pace === 0 ? '停' : fmtMS(pace * 60) + '<small style="font-size:14px;color:var(--sub)">/km</small>';
-  $('plan').textContent = fmtHM(Math.max(0, planAt - entryPlanMin())) + '（' + planClock(planAt) + '）';
+  $('plan').textContent = fmtHM(effPlanAt) + '（' + clk(baseStart() + effPlanAt * 60000) + '）';
   const cutEl = $('cut'), predEl = $('pred');
   let cutDanger = false;
   if (!running) {
@@ -2691,17 +2757,19 @@ function render() {
   } else {
     const emin = el / 60;
     if (IS_CUSTOM) {
-      const entryKm = entryS > 200 ? entryS / 1000 : 0, minShowKm = Math.min(1, TOTAL_KM * 0.15);
-      if (km - entryKm >= minShowKm) {
-        const effPlanAt = Math.max(0.01, planAt - entryPlanMin()), effTotal = Math.max(0.01, PLAN_TOTAL - entryPlanMin());
-        const pf = effTotal * (emin / effPlanAt), tgtEff = (S.target2 || S.target) - entryPlanMin();
+      const minShowKm = Math.min(1, TOTAL_KM * 0.15);
+      const progKm = lw ? dispKm : (km - (entryS > 200 ? entryS / 1000 : 0));
+      if (progKm >= minShowKm) {
+        const effTotal = lw ? PLAN_TOTAL : Math.max(0.01, PLAN_TOTAL - entryPlanMin());
+        const pf = effTotal * (emin / Math.max(0.01, effPlanAt));
+        const tgtEff = lw ? (S.target2 || S.target) : ((S.target2 || S.target) - entryPlanMin());
         predEl.textContent = fmtHM(pf) + '（' + clk(baseStart() + pf * 60000) + '）';
         setCls(predEl, pf <= tgtEff + 0.01 ? 'pos' : 'mid');
       } else {
         predEl.textContent = (minShowKm < 1 ? minShowKm.toFixed(1).replace(/\.0$/, '') : '1') + 'K 後顯示';
         setCls(predEl, '');
       }
-      cutEl.textContent = '練習路線無關門限制・距終點 ' + fmtDist(TOTAL - sM);
+      cutEl.textContent = '練習路線無關門限制・距終點 ' + fmtDist(Math.max(0, TOTAL - dispS));
     } else {
       if (km >= 2) { const pf = PLAN_TOTAL * (emin / planAt), gunF = pf + (baseStart() - GUN) / 60000; predEl.textContent = fmtHM(pf) + '（' + planClock(pf) + '）'; setCls(predEl, gunF <= LIMIT - 15 ? 'pos' : gunF <= LIMIT ? 'mid' : 'neg'); }
       else { predEl.textContent = '2K 後顯示'; setCls(predEl, ''); }
@@ -2716,7 +2784,7 @@ function render() {
     }
   }
 
-  /* 警示（同一事件只震一次） */
+  /* 警示（同一事件只震一次；先計算再傳給頂部統一導航橫幅） */
   const al = $('alert'); let key = '', cls = '', txt = '';
   if (mode === 'gps' && IS_CUSTOM && offWarnActive && dev != null) { key = 'coff'; cls = 'off'; txt = '⚠ 偏離路線 ' + Math.round(dev) + ' 公尺（回到 30 m 內解除）'; }
   else if (!IS_CUSTOM && mode === 'gps' && dev != null && dev > 80 && lastFix && now - lastFix < 20000) { key = 'off' + Math.floor(sM / 500); cls = 'off'; txt = '你離路線 ' + Math.round(dev) + ' m，確認有沒有跑錯路。'; }
@@ -2731,6 +2799,7 @@ function render() {
     else if (cls === 'cut') say('關門吃緊，請加快');
   }
   lastAlertKey = key;
+  renderCustomNav(sM, now, running, el, pace, { cls, txt });
   $('gpsNote').textContent = gpsMsg || (mode === 'idle' ? (NATIVE ? '按「開始定位」。鎖屏後仍持續定位、語音與通知列更新。' : '按「GPS 定位」開始。練習或沒 GPS：按「手動」或「示範」。') : mode === 'demo' ? '示範：照計畫從頭跑一遍，1 秒＝1 分鐘（語音會照樣報）。' : '');
   $('wlNote').textContent = NATIVE ? '定位由背景服務負責，鎖屏也會持續；提醒用震動與語音。' : ('wakeLock' in navigator) ? (wl ? '螢幕恆亮：開啟' : (mode === 'gps' || mode === 'demo' ? '螢幕恆亮：未取得，請把螢幕逾時設長一點' : '')) : '網頁版鎖屏後瀏覽器會停：比賽請用 APK。';
 }
@@ -2746,9 +2815,9 @@ $('bGps').onclick = () => {
   else {
     if (IS_CUSTOM && startMs == null) {
       const now = Date.now();
-      startMs = now; curS = 0; entryS = -1; S.splits = {}; FIN = null;
+      startMs = now; curS = 0; entryS = -1; wrapped = false; S.splits = {}; FIN = null;
       if (NATIVE) Android.setStart(RID, now);
-      else if (!SELFTEST) { rset('start', String(now)); rset('splits', null); rset('finished', null); rset('pos', null); rset('posT', null); rset('entryS', null); }
+      else if (!SELFTEST) { rset('start', String(now)); rset('splits', null); rset('finished', null); rset('pos', null); rset('posT', null); rset('entryS', null); rset('wrapped', null); }
       renderSplits();
     }
     setMode('gps');
@@ -2766,7 +2835,8 @@ $('cvFull').addEventListener('click', e => {
   if (mode === 'idle') mode = 'manual'; schedule();
 });
 $('dMore').addEventListener('toggle', () => { lastDrawS = -1e9; schedule(); });
-$('bStart').onclick = () => { startMs = Date.now(); entryS = -1; splitInit = false; if (NATIVE) Android.setStart(RID, startMs); else if (!SELFTEST) { rset('start', String(startMs)); rset('splits', null); rset('finished', null); rset('pos', null); rset('posT', null); rset('entryS', null); } S.splits = {}; FIN = null; voiceReset(); renderSplits(); schedule(); };
+if ($('raceDetailsDrawer')) $('raceDetailsDrawer').addEventListener('toggle', () => { if ($('raceDetailsDrawer').open) { lastDrawS = -1e9; lastSecDraw = 0; schedule(); } });
+$('bStart').onclick = () => { startMs = Date.now(); entryS = -1; wrapped = false; splitInit = false; if (NATIVE) Android.setStart(RID, startMs); else if (!SELFTEST) { rset('start', String(startMs)); rset('splits', null); rset('finished', null); rset('pos', null); rset('posT', null); rset('entryS', null); rset('wrapped', null); } S.splits = {}; FIN = null; voiceReset(); renderSplits(); schedule(); };
 $('bGo').onclick = () => setStartTo(Date.now()); $('bGo2').onclick = () => setStartTo(Date.now());
 $('bFix').onclick = () => { $('fixPanel').hidden = !$('fixPanel').hidden; };
 $('bGun2').onclick = () => setStartTo(null);
@@ -2845,6 +2915,7 @@ function fillRaceBpm() {
 function syncRaceMetro() {
   fillRaceBpm();
   $('rmInfo').textContent = Metro.bpm + ' BPM・' + MSND_TXT[Metro.snd];
+  if ($('rmBarBpm')) $('rmBarBpm').textContent = Metro.bpm + ' BPM';
   $('bRmToggle').textContent = Metro.on ? '關閉' : '開啟';
   $('bRmToggle').classList.toggle('on', Metro.on);
   if (!Metro.on) $('rmPulse').className = 'mpulse';
@@ -2903,8 +2974,6 @@ for (const id of ['bNavTts', 'bCmapTts']) {
   if ($(id)) $(id).onclick = () => { S.tts = !S.tts; pset('tts', S.tts ? '1' : '0'); toggles(); };
 }
 for (const id of ['bKeep', 'bNavKeep', 'bCmapKeep']) if ($(id)) $(id).onclick = toggleKeepOn;
-if ($('raceTurnBar')) $('raceTurnBar').onclick = () => { mapLayer = 'live'; showPage('pgMap'); };
-if ($('raceStationBar')) $('raceStationBar').onclick = () => { mapLayer = 'live'; showPage('pgMap'); };
 if ($('navNextPoi')) $('navNextPoi').onclick = () => showPage('pgMap');
 if ($('bMoreChangelog')) {
   const vi = getAppVersionInfo();
@@ -2913,20 +2982,39 @@ if ($('bMoreChangelog')) {
   $('bMoreChangelog').onclick = goChangelog;
 }
 toggles();
-/* 即時裝置羅盤：原生走 Android SensorManager → window.onCompass(deg)，網頁走 deviceorientationabsolute 備援 */
+/* 即時裝置羅盤：原生走 Android SensorManager → window.onCompass(deg)，網頁走傾斜補償 Z-X'-Y'' 矩陣 */
 window.onCompass = deg => { if (window.CUSTOM && CUSTOM.setCompassHeading) CUSTOM.setCompassHeading(deg); };
 if (!NATIVE && !SELFTEST && typeof window.addEventListener === 'function') {
   const onOrient = e => {
     let h = null;
-    if (typeof e.webkitCompassHeading === 'number' && Number.isFinite(e.webkitCompassHeading)) h = e.webkitCompassHeading;
-    else if (e.absolute && typeof e.alpha === 'number' && Number.isFinite(e.alpha)) h = (360 - e.alpha) % 360;
+    if (typeof e.webkitCompassHeading === 'number' && Number.isFinite(e.webkitCompassHeading)) {
+      h = e.webkitCompassHeading;
+    } else if (e.absolute && typeof e.alpha === 'number' && Number.isFinite(e.alpha)) {
+      if (typeof e.beta === 'number' && Number.isFinite(e.beta) && typeof e.gamma === 'number' && Number.isFinite(e.gamma)) {
+        const d2r = Math.PI / 180;
+        const a = e.alpha * d2r, b = e.beta * d2r, g = e.gamma * d2r;
+        const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+        // Z-X'-Y'' 旋轉矩陣第一欄（裝置 +X 水平分量）與直立無萬向鎖航向計算
+        const r00 = ca * cg - sa * sb * sg;
+        const r10 = sa * cg + ca * sb * sg;
+        const r01 = -sa * cb;
+        const r11 = ca * cb;
+        if (Math.hypot(r00, r10) >= 0.25) {
+          h = (Math.atan2(-r10, r00) * 180 / Math.PI + 360) % 360;
+        } else {
+          h = (Math.atan2(r01, r11) * 180 / Math.PI + 360) % 360;
+        }
+      } else {
+        h = (360 - e.alpha) % 360;
+      }
+    }
     if (h != null && window.CUSTOM && CUSTOM.setCompassHeading) CUSTOM.setCompassHeading(h);
   };
   window.addEventListener('deviceorientationabsolute', onOrient, true);
   window.addEventListener('deviceorientation', onOrient, true);
 }
 $('bTestVib').onclick = () => { if (NATIVE) Android.testVibrate(); else { try { navigator.vibrate([200, 100, 200]); } catch (e) { } } };
-$('bTestTts').onclick = () => { if (NATIVE) Android.testSpeak(); else if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance('語音測試，前方30公尺右轉，18公里比計畫快2分10秒'); u.lang = 'zh-TW'; if (zhVoice) u.voice = zhVoice; speechSynthesis.speak(u); } };
+$('bTestTts').onclick = () => { if (NATIVE) Android.testSpeak(); else if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance('語音測試，前方50公尺右轉，18公里比計畫快2分10秒'); u.lang = 'zh-TW'; if (zhVoice) u.voice = zhVoice; speechSynthesis.speak(u); } };
 if (NATIVE || ('wakeLock' in navigator)) $('rowKeep').hidden = false;
 if (S.keepOn) wake();
 if (NATIVE) { $('bGps').textContent = '開始定位'; Metro.onSync = syncRaceMetro; Metro.pullNative(); if (Android.activeRace() === RID) { mode = 'gps'; gpsMsg = ''; if (S.raceBpm > 0 && !Metro.on) { Metro.start(S.raceBpm); syncRaceMetro(); } } }
@@ -2942,6 +3030,28 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 
 /* ---------- 分頁 ---------- */
 const PAGES = { tPrep: 'pgPrep', tRace: 'pgRace', tPlan: 'pgPlan', tMap: 'pgMap' };
+function syncCompassActive() {
+  const on = !$('pgRace').hidden || (!$('pgMap').hidden && isLiveMapActive());
+  if (NATIVE && window.Android && Android.setCompassActive) {
+    try { Android.setCompassActive(!!on); } catch (e) { }
+  }
+}
+function refreshBatOptWarn() {
+  const el = $('batOptWarn');
+  if (!el) return;
+  if (NATIVE && window.Android && Android.isBatteryIgnored) {
+    let ignored = true;
+    try { ignored = !!Android.isBatteryIgnored(); } catch (e) { }
+    if (!ignored) {
+      el.hidden = false;
+      el.innerHTML = '<span>⚠ 鎖屏後節拍器與 GPS 可能被系統暫停，請關閉電池最佳化。</span><button type="button" class="small" id="bReqBatOpt">前往設定</button>';
+      if ($('bReqBatOpt')) $('bReqBatOpt').onclick = () => { try { Android.requestIgnoreBattery(); } catch (e) { } };
+      return;
+    }
+  }
+  el.hidden = true;
+  el.innerHTML = '';
+}
 function applyMapLayer() {
   const hasStatic = !IS_CUSTOM;
   if ($('mapLayerBar')) $('mapLayerBar').hidden = !hasStatic;
@@ -2967,12 +3077,15 @@ function applyMapLayer() {
     if ($('cmapTopLeft')) $('cmapTopLeft').hidden = true;
     $('mapNote').textContent = '官方離線路線與坡度圖：兩指縮放、單指拖曳、連點兩下復原。';
   }
+  syncCompassActive();
 }
 if ($('bMapLive')) $('bMapLive').onclick = () => { mapLayer = 'live'; applyMapLayer(); schedule(); };
 if ($('bMapStatic')) $('bMapStatic').onclick = () => { mapLayer = 'static'; applyMapLayer(); schedule(); };
 function showPage(id) {
   for (const p of ['pgPrep', 'pgRace', 'pgPlan', 'pgMap', 'pgMore', 'pgFinish']) $(p).hidden = p !== id;
   if (id === 'pgMap') applyMapLayer();
+  if (id === 'pgPrep') refreshBatOptWarn();
+  syncCompassActive();
   for (const t in PAGES) $(t).classList.toggle('on', PAGES[t] === id);
   if (id === 'pgMore') $('tRace').classList.add('on');
   lastDrawS = -1e9; window.scrollTo(0, 0); schedule();
@@ -3469,9 +3582,9 @@ function prepGo() {
   if (FIN && FIN.demo) FIN = null;
   if (IS_CUSTOM) {
     const now = Date.now();
-    startMs = now; curS = 0; entryS = -1; S.splits = {}; FIN = null;
+    startMs = now; curS = 0; entryS = -1; wrapped = false; S.splits = {}; FIN = null;
     if (NATIVE) Android.setStart(RID, now);
-    else if (!SELFTEST) { rset('start', String(now)); rset('splits', null); rset('finished', null); rset('pos', null); rset('posT', null); rset('entryS', null); }
+    else if (!SELFTEST) { rset('start', String(now)); rset('splits', null); rset('finished', null); rset('pos', null); rset('posT', null); rset('entryS', null); rset('wrapped', null); }
     renderSplits();
   }
   setMode('gps'); if (mode === 'gps') showPage('pgRace');
@@ -3487,7 +3600,7 @@ function showBusy(other) {
 }
 
 /* ---------- 完賽判定（MVP 畫面 3、4） ----------
- *   自動：已跑 ≥ 98% 距離，而且人在終點 100 m 內（賽事包 finish 可調）
+ *   自動：已跑 ≥ 98% 距離，而且人在終點 100 m 內（賽事包 finish 可調）；環形中途切入練習需繞完一圈回到切入點
  *   手動：「我完賽了」按鈕（要按兩下確認）
  *   完賽後：停止定位、語音、偏離提醒 → 顯示成績頁；判定錯了可以取消、繼續定位
  */
@@ -3495,7 +3608,17 @@ let unfinAt = 0;
 function finishCheck(sM, dFin) {
   if (FIN || (mode !== 'gps' && mode !== 'demo')) return false;
   const el = elapsedSec(); if (el == null || el < 0) return false;
-  if (sM < R.finish.min_frac * TOTAL || dFin > R.finish.radius_m) return false;
+  if (dFin > R.finish.radius_m) return false;
+  if (isLoopWrap()) {
+    const rS = runSOf(sM, wrapped);
+    if (!wrapped || rS < R.finish.min_frac * TOTAL) return false;
+    doFinish('auto', el, rS, dFin); return true;
+  }
+  if (IS_CUSTOM && entryS > 200) {
+    if ((sM - entryS) < Math.min(300, 0.15 * TOTAL) || sM < R.finish.min_frac * TOTAL) return false;
+    doFinish('auto', el, sM, dFin); return true;
+  }
+  if (sM < R.finish.min_frac * TOTAL) return false;
   doFinish('auto', el, sM, dFin); return true;
 }
 function doFinish(how, el, sM, dFin) {
@@ -3521,19 +3644,22 @@ function unfinish() {
 }
 function renderFinish() {
   if (!FIN) return;
+  const lwDone = isLoopWrap() || (IS_CUSTOM && IS_LOOP && entryS > 200 && FIN.s >= TOTAL * 0.9);
   $('finTitle').textContent = FIN.demo ? '完賽！（示範）' : '完賽！';
-  $('finSub').textContent = (IS_CUSTOM && entryS > 200)
-    ? (R.name + '（從 ' + (entryS / 1000).toFixed(1) + 'K 切入 → 終點）')
-    : (R.name + '・' + R.finish_name);
+  $('finSub').textContent = lwDone
+    ? (R.name + '（從 ' + (entryS / 1000).toFixed(1) + 'K 切入繞滿一圈）')
+    : (IS_CUSTOM && entryS > 200)
+      ? (R.name + '（從 ' + (entryS / 1000).toFixed(1) + 'K 切入 → 終點）')
+      : (R.name + '・' + R.finish_name);
   const t = FIN.t;
   $('finNet').textContent = t != null ? fmtHMS(t) : '—';
   const gunAt = (clockMs, tSec) => !FIN.demo && raceWindow(clockMs) ? (clockMs - GUN) / 60000 : tSec / 60 + S.delay;
-  const effPlan = Math.max(0.1, PLAN_TOTAL - entryPlanMin());
-  const effKm = Math.max(0.05, TOTAL_KM - (IS_CUSTOM && entryS > 200 ? entryS / 1000 : 0));
+  const effPlan = lwDone ? PLAN_TOTAL : Math.max(0.1, PLAN_TOTAL - entryPlanMin());
+  const effKm = lwDone ? TOTAL_KM : Math.max(0.05, TOTAL_KM - (IS_CUSTOM && entryS > 200 ? entryS / 1000 : 0));
   if (t != null) {
     const d = effPlan * 60 - t; $('finVs').textContent = (d >= 0 ? '快 ' : '慢 ') + fmtDelta(d); setCls($('finVs'), d >= 0 ? 'pos' : IS_CUSTOM ? 'mid' : 'neg');
     if (hasRange()) {
-      const z = zoneAt(TOTAL_KM, t / 60 + entryPlanMin());
+      const z = zoneAt(TOTAL_KM, t / 60 + (lwDone ? 0 : entryPlanMin()));
       $('finZone').textContent = z.z === 'ahead' ? '達成理想' : z.z === 'in' ? '在目標區間內' : '慢於保底 ' + fmtDelta(z.sec);
       setCls($('finZone'), z.z === 'behind' ? 'mid' : 'pos');
       $('finZone').hidden = false;
@@ -3541,7 +3667,7 @@ function renderFinish() {
     $('finPace').textContent = fmtMS(t / effKm); $('finGun').textContent = fmtHMS(gunAt(FIN.c, t) * 60);
   } else { $('finZone').textContent = ''; $('finZone').hidden = true; for (const id of ['finVs', 'finPace', 'finGun']) $(id).textContent = '—'; }
   const pct = Math.min(100, Math.round(FIN.s / TOTAL * 100));
-  $('finHow').textContent = (FIN.how === 'auto' ? clk(FIN.c) + ' 進入終點 ' + FIN.d + ' m 內、已跑 ' + pct + '% 距離 → 自動完賽。' : clk(FIN.c) + ' 你按了「我完賽了」（當時在 ' + (FIN.s / 1000).toFixed(1) + 'K）。') +
+  $('finHow').textContent = (FIN.how === 'auto' ? clk(FIN.c) + (lwDone ? ' 回到切入點 ' : ' 進入終點 ') + FIN.d + ' m 內、已跑 ' + pct + '% 距離 → 自動完賽。' : clk(FIN.c) + ' 你按了「我完賽了」（當時在 ' + (FIN.s / 1000).toFixed(1) + 'K）。') +
     (FIN.demo ? '這是示範模式，成績不會存起來。' : '定位、語音、偏離提醒都已停止，在旁邊休息也不會再跳「不在賽道上」。');
   $('finCuts').closest('.card').hidden = IS_CUSTOM || CUT.length === 0;
   $('finCuts').innerHTML = CUT.map((c, i) => {
@@ -3555,7 +3681,7 @@ function renderFinish() {
 }
 /* 需要按兩下的按鈕（避免口袋誤觸） */
 function twoTap(btn, ask, fn) { const orig = btn.textContent; btn.onclick = () => { if (btn.textContent === ask) { btn.textContent = orig; fn(); } else { btn.textContent = ask; setTimeout(() => { if (btn.textContent === ask) btn.textContent = orig; }, 3000); } }; }
-twoTap($('bFinish'), '再按一次：確定完賽', () => doFinish('manual', elapsedSec(), currentS(), null));
+twoTap($('bFinish'), '再按一次：確定完賽', () => doFinish('manual', elapsedSec(), runSOf(currentS(), wrapped), null));
 twoTap($('bStopRun'), '再按一次：停止定位', () => { setMode('idle'); showPage('pgPrep'); });
 $('bUnfinish').onclick = unfinish;
 $('bFinHome').onclick = () => goRace(null);

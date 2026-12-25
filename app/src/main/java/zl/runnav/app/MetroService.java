@@ -105,8 +105,14 @@ public class MetroService extends Service {
         }
 
         Notification n = buildNotif();
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        else startForeground(NOTIF_ID, n);
+        try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            else startForeground(NOTIF_ID, n);
+        } catch (Exception e) {
+            stopState();
+            stopSelf();
+            return START_NOT_STICKY;
+        }
 
         if (!wasRunning) {
             acquireWake();
@@ -121,8 +127,9 @@ public class MetroService extends Service {
             if (wl == null) {
                 PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
                 wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "runnav:metro");
+                wl.setReferenceCounted(false);
             }
-            if (!wl.isHeld()) wl.acquire(6 * 3600_000L);
+            wl.acquire(15 * 60_000L);
         } catch (Exception ignored) { }
     }
 
@@ -149,11 +156,11 @@ public class MetroService extends Service {
 
     private void startLoop(final int myGen) {
         audioThread = new Thread(() -> runLoop(myGen), "runnav-metro");
-        audioThread.setPriority(Thread.MAX_PRIORITY);
         audioThread.start();
     }
 
     private void runLoop(final int myGen) {
+        try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) { }
         final int SR = 16000;
         AudioTrack at = null;
         String cachedSnd = "";
@@ -162,10 +169,16 @@ public class MetroService extends Service {
         short[] beatBuf = new short[SR]; // 足以容納最低 120 BPM (8000 samples) 的整拍緩衝
         double sampleErr = 0.0;
         long nextVibMono = SystemClock.elapsedRealtime();
+        long lastWakeRenew = SystemClock.elapsedRealtime();
+        int writeErrs = 0, zeroWrites = 0;
 
         try {
             while (running && mGen == myGen && mBpm > 0) {
                 long nowMono = SystemClock.elapsedRealtime();
+                if (nowMono - lastWakeRenew >= 5 * 60_000L) {
+                    acquireWake();
+                    lastWakeRenew = nowMono;
+                }
                 long sa = mStopMono;
                 if (sa > 0 && nowMono >= sa) {
                     if (vib != null) {
@@ -199,16 +212,25 @@ public class MetroService extends Service {
                     continue;
                 }
 
-                // 聲音模式：延遲初始化 AudioTrack；若切換音效才重算短短 20 ms 點擊波形
+                // 聲音模式：延遲初始化 AudioTrack（較大緩衝避免息屏／GC 爆音與頻繁喚醒）
                 if (at == null) {
-                    int minBuf = AudioTrack.getMinBufferSize(SR, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
-                    at = new AudioTrack.Builder()
-                        .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                        .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(SR).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                        .setBufferSizeInBytes(Math.max(minBuf, 4096))
-                        .setTransferMode(AudioTrack.MODE_STREAM)
-                        .build();
-                    at.play();
+                    try {
+                        int minBuf = AudioTrack.getMinBufferSize(SR, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                        if (minBuf <= 0) minBuf = 4096;
+                        at = new AudioTrack.Builder()
+                            .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                            .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(SR).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                            .setBufferSizeInBytes(Math.max(minBuf, 24000))
+                            .setTransferMode(AudioTrack.MODE_STREAM)
+                            .build();
+                        at.play();
+                    } catch (Exception e) {
+                        if (at != null) { try { at.release(); } catch (Exception ignored) { } at = null; }
+                        writeErrs++;
+                        if (writeErrs >= 8) break;
+                        try { Thread.sleep(250); } catch (InterruptedException ignored) { break; }
+                        continue;
+                    }
                 }
 
                 if (!s.equals(cachedSnd)) {
@@ -234,15 +256,37 @@ public class MetroService extends Service {
                 System.arraycopy(clk, 0, beatBuf, 0, copyLen);
                 java.util.Arrays.fill(beatBuf, copyLen, total, (short) 0);
 
-                // 分段寫入整拍（最多 4096 samples = ~256 ms），兼顧省電少喚醒與 BPM 即時調整
+                // 分段寫入整拍（最多 4096 samples = ~256 ms），嚴格處理 write <= 0 避免 100% CPU 死循環
                 int pos = 0;
+                boolean needBreak = false;
                 while (pos < total && running && mGen == myGen && mBpm > 0 && !"off".equals(mSnd)) {
                     int n = Math.min(4096, total - pos);
                     int w = at.write(beatBuf, pos, n);
-                    if (w < 0) break;
-                    pos += Math.max(1, w);
+                    if (w < 0) {
+                        try { at.stop(); at.release(); } catch (Exception ignored) { }
+                        at = null;
+                        writeErrs++;
+                        try { Thread.sleep(250); } catch (InterruptedException ignored) { needBreak = true; }
+                        break;
+                    }
+                    if (w == 0) {
+                        zeroWrites++;
+                        try { Thread.sleep(25); } catch (InterruptedException ignored) { needBreak = true; break; }
+                        if (zeroWrites >= 20) {
+                            try { at.stop(); at.release(); } catch (Exception ignored) { }
+                            at = null;
+                            zeroWrites = 0;
+                            writeErrs++;
+                            break;
+                        }
+                        continue;
+                    }
+                    writeErrs = 0;
+                    zeroWrites = 0;
+                    pos += w;
                 }
-                mBeatCount = beatIdx + 1;
+                if (needBreak || writeErrs >= 8) break;
+                if (at != null) mBeatCount = beatIdx + 1;
             }
         } catch (Exception ignored) {
         } finally {
@@ -328,7 +372,7 @@ public class MetroService extends Service {
         Intent i = new Intent(c, MetroService.class).setAction(ACT_START)
             .putExtra("bpm", bpm).putExtra("acc", acc).putExtra("snd", snd == null ? "wood" : snd)
             .putExtra("vib", vibOn).putExtra("rem", Math.max(0, remainSec));
-        c.startForegroundService(i);
+        try { c.startForegroundService(i); } catch (Exception ignored) { }
     }
 
     static void stop(Context c) {

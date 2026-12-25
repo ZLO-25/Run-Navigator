@@ -36,6 +36,12 @@ public class MainActivity extends Activity {
     private final float[] rotMat = new float[9], remapMat = new float[9], orient = new float[3];
     private float compassDeg = -1f, lastSentCompass = -1f;
     private long lastCompassMs = 0L;
+    private boolean resumed = false;
+    private volatile boolean compassActive = false;
+    private float magDeclinationDeg = 0f;
+    private boolean declComputed = false;
+    private android.speech.tts.TextToSpeech testTts;
+    private volatile boolean testTtsReady = false;
     private final SensorEventListener compassCb = new SensorEventListener() {
         @Override public void onSensorChanged(SensorEvent e) {
             if (e.values == null || e.values.length < 3) return;
@@ -49,16 +55,32 @@ public class MainActivity extends Activity {
             else if (rot == Surface.ROTATION_180) { ax = SensorManager.AXIS_MINUS_X; ay = SensorManager.AXIS_MINUS_Y; }
             else if (rot == Surface.ROTATION_270) { ax = SensorManager.AXIS_MINUS_Y; ay = SensorManager.AXIS_X; }
             SensorManager.remapCoordinateSystem(rotMat, ax, ay, remapMat);
-            SensorManager.getOrientation(remapMat, orient);
-            float deg = (float) ((Math.toDegrees(orient[0]) + 360.0) % 360.0);
+            // 以裝置 +X 軸水平投影 (-remapMat[3], remapMat[0]) 旋轉 90° 得手機「上方朝前」水平向量，避免直立拿手機發生萬向節鎖死
+            double hx = Math.hypot(remapMat[0], remapMat[3]);
+            float deg;
+            if (hx >= 0.25) {
+                deg = (float) ((Math.toDegrees(Math.atan2(-remapMat[3], remapMat[0])) + 360.0) % 360.0);
+            } else {
+                SensorManager.getOrientation(remapMat, orient);
+                deg = (float) ((Math.toDegrees(orient[0]) + 360.0) % 360.0);
+            }
+            if (!declComputed && !Double.isNaN(GpsService.lastKnownLat) && !Double.isNaN(GpsService.lastKnownLon)) {
+                try {
+                    magDeclinationDeg = new android.hardware.GeomagneticField(
+                        (float) GpsService.lastKnownLat, (float) GpsService.lastKnownLon, 100f, System.currentTimeMillis()
+                    ).getDeclination();
+                    declComputed = true;
+                } catch (Exception ignored) { }
+            }
+            deg = (deg + magDeclinationDeg + 360f) % 360f;
             if (compassDeg < 0f) compassDeg = deg;
             else {
                 float diff = ((deg - compassDeg + 540f) % 360f) - 180f;
-                compassDeg = (compassDeg + diff * 0.25f + 360f) % 360f;
+                compassDeg = (compassDeg + diff * 0.35f + 360f) % 360f;
             }
             long now = System.currentTimeMillis();
             float delta = lastSentCompass < 0f ? 999f : Math.abs(((compassDeg - lastSentCompass + 540f) % 360f) - 180f);
-            if (now - lastCompassMs >= 100L && delta >= 1.2f) {
+            if (now - lastCompassMs >= 70L && delta >= 1.0f) {
                 lastCompassMs = now;
                 lastSentCompass = compassDeg;
                 final float out = Math.round(compassDeg * 10f) / 10f;
@@ -67,6 +89,15 @@ public class MainActivity extends Activity {
         }
         @Override public void onAccuracyChanged(Sensor s, int acc) { }
     };
+
+    private void updateCompassRegistration() {
+        if (sm == null || rotSensor == null) return;
+        try { sm.unregisterListener(compassCb); } catch (Exception ignored) { }
+        if (resumed && compassActive) {
+            lastCompassMs = 0L;
+            try { sm.registerListener(compassCb, rotSensor, SensorManager.SENSOR_DELAY_UI); } catch (Exception ignored) { }
+        }
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -96,20 +127,25 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        GpsService.listener = json -> runOnUiThread(() -> web.evaluateJavascript("window.onNativeState&&window.onNativeState(" + json + ")", null));
-        MetroService.listener = json -> runOnUiThread(() -> web.evaluateJavascript("window.onMetroState&&window.onMetroState(" + json + ")", null));
+        resumed = true;
+        GpsService.listener = json -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.onNativeState&&window.onNativeState(" + json + ")", null); });
+        MetroService.listener = json -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.onMetroState&&window.onMetroState(" + json + ")", null); });
         web.evaluateJavascript("window.onMetroState&&window.onMetroState(" + MetroService.stateJson() + ")", null);
-        if (sm != null && rotSensor != null) {
-            try { sm.registerListener(compassCb, rotSensor, SensorManager.SENSOR_DELAY_UI); } catch (Exception ignored) { }
-        }
+        GpsService.pushStateNow();
+        updateCompassRegistration();
         applyKeepOn();
     }
     @Override protected void onPause() {
         super.onPause();
+        resumed = false;
         GpsService.listener = null; MetroService.listener = null;
         if (sm != null) { try { sm.unregisterListener(compassCb); } catch (Exception ignored) { } }
     }
-    @Override protected void onDestroy() { super.onDestroy(); }
+    @Override protected void onDestroy() {
+        testTtsReady = false;
+        if (testTts != null) { try { testTts.shutdown(); } catch (Exception ignored) { } testTts = null; }
+        super.onDestroy();
+    }
 
     void applyKeepOn() {
         if (sp.getBoolean("keepOn", false)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -143,9 +179,16 @@ public class MainActivity extends Activity {
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
             if (!pm.isIgnoringBatteryOptimizations(getPackageName()) && !sp.getBoolean("askedBat", false)) {
                 sp.edit().putBoolean("askedBat", true).apply();
-                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+                openBatteryOptSettings();
             }
         } catch (Exception ignored) { }
+    }
+    void openBatteryOptSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception ignored) { }
+        }
     }
 
     /** JS 可呼叫的介面。個人偏好存 pref（全 App 共用），賽事參數與紀錄存 race_<id>（每場各一格）。 */
@@ -162,6 +205,17 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void stop() { MetroService.stop(MainActivity.this); GpsService.stop(MainActivity.this); }
         @JavascriptInterface public boolean isRunning() { return GpsService.running; }
+        @JavascriptInterface public void setCompassActive(boolean on) {
+            compassActive = on;
+            runOnUiThread(MainActivity.this::updateCompassRegistration);
+        }
+        @JavascriptInterface public boolean isBatteryIgnored() {
+            try {
+                PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+            } catch (Exception e) { return true; }
+        }
+        @JavascriptInterface public void requestIgnoreBattery() { runOnUiThread(MainActivity.this::openBatteryOptSettings); }
         /** 回傳目前安裝 APK 的真實版本號、Build 編號與套件類型（正式版／測試版） */
         @JavascriptInterface public String appVersion() {
             try {
@@ -181,18 +235,20 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String getPrefs(String id) {
             try {
                 SharedPreferences r = race(id);
+                int defBpm = sp.getInt("mbpm", 180);
                 JSONObject o = new JSONObject().put("vib", sp.getBoolean("vib", true)).put("tts", sp.getBoolean("tts", true))
                     .put("kmv", sp.getBoolean("kmv", true)).put("stopv", sp.getBoolean("stopv", true)).put("turnv", sp.getBoolean("turnv", true))
                     .put("keepOn", sp.getBoolean("keepOn", false)).put("name", sp.getString("name", "")).put("theme", sp.getString("theme", "")).put("win", sp.getString("win", ""))
-                    .put("mbpm", sp.getInt("mbpm", 180)).put("macc", sp.getInt("macc", 2)).put("msnd", sp.getString("msnd", "wood"))
+                    .put("mbpm", defBpm).put("macc", sp.getInt("macc", 2)).put("msnd", sp.getString("msnd", "wood"))
                     .put("mvib", sp.getBoolean("mvib", false)).put("mdur", sp.getInt("mdur", 0))
                     .put("cseed", sp.getString("cseed", ""))
-                    .put("raceBpm", r.getInt("raceBpm", 0)).put("regCat", r.getString("regCat", ""))
+                    .put("raceBpm", r.contains("raceBpm") ? r.getInt("raceBpm", 0) : defBpm).put("regCat", r.getString("regCat", ""))
                     .put("start", r.getLong("start", 0)).put("splits", new JSONObject(r.getString("splits", "{}")));
                 if (r.contains("target")) o.put("target", r.getInt("target", 0));
                 if (r.contains("target2")) o.put("target2", r.getInt("target2", 0));
                 if (r.contains("delay")) o.put("delay", r.getInt("delay", 0));
                 if (r.contains("entryS")) o.put("entryS", r.getFloat("entryS", -1));
+                if (r.contains("wrapped")) o.put("wrapped", r.getBoolean("wrapped", false));
                 String f = r.getString("finished", ""); if (!f.isEmpty()) o.put("finished", new JSONObject(f));
                 String cy = r.getString("cycle", ""); if (!cy.isEmpty()) o.put("cycle", new JSONObject(cy));
                 String pb = sp.getString("pbs", ""); if (!pb.isEmpty()) try { o.put("pbs", new JSONArray(pb)); } catch (Exception ignored) { }
@@ -214,11 +270,11 @@ public class MainActivity extends Activity {
             if (bpm <= 0) { MetroService.stop(MainActivity.this); return; }
             MetroService.startOrUpdate(MainActivity.this, bpm, acc, snd, vibOn, remainSec);
             runOnUiThread(() -> {
-                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !sp.getBoolean("askedNotifM", false)) {
+                if (!pendingStart && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !sp.getBoolean("askedNotifM", false)) {
                     sp.edit().putBoolean("askedNotifM", true).apply();
                     requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
                 }
-                askIgnoreBattery();
+                if (!pendingStart) askIgnoreBattery();
             });
         }
         @JavascriptInterface public String getMetroState() { return MetroService.stateJson(); }
@@ -233,7 +289,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void adjustStart(String id, long ms) { if (ms <= 0) race(id).edit().remove("start").apply(); else race(id).edit().putLong("start", ms).apply(); }
         @JavascriptInterface public void clearSplits(String id) { race(id).edit().remove("splits").apply(); }
         @JavascriptInterface public void setStart(String id, long ms) {
-            SharedPreferences.Editor ed = race(id).edit().remove("splits").remove("finished").remove("pos").remove("posT").remove("entryS");
+            SharedPreferences.Editor ed = race(id).edit().remove("splits").remove("finished").remove("pos").remove("posT").remove("entryS").remove("wrapped");
             if (ms <= 0) ed.remove("start"); else ed.putLong("start", ms);
             ed.commit();
         }
@@ -278,8 +334,28 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void unfinish(String id) { race(id).edit().remove("finished").apply(); }
         @JavascriptInterface public void testVibrate() { try { android.os.Vibrator v = Build.VERSION.SDK_INT >= 31 ? ((android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator() : (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE); v.vibrate(android.os.VibrationEffect.createWaveform(new long[]{0, 200, 100, 200}, -1)); } catch (Exception ignored) { } }
         @JavascriptInterface public void testSpeak() {
-            runOnUiThread(() -> { final android.speech.tts.TextToSpeech[] t = new android.speech.tts.TextToSpeech[1];
-                t[0] = new android.speech.tts.TextToSpeech(MainActivity.this, st -> { if (st == android.speech.tts.TextToSpeech.SUCCESS) { t[0].setLanguage(java.util.Locale.TAIWAN); t[0].speak("語音測試。18公里，比計畫快2分10秒。下一個關門餘裕35分鐘", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "t"); } }); });
+            runOnUiThread(() -> {
+                final String sample = "語音測試。前方50公尺右轉。18公里，比計畫快2分10秒。";
+                if (testTts != null && testTtsReady) {
+                    try { testTts.speak(sample, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "t"); return; }
+                    catch (Exception ignored) { }
+                }
+                testTtsReady = false;
+                if (testTts != null) { try { testTts.shutdown(); } catch (Exception ignored) { } testTts = null; }
+                final android.speech.tts.TextToSpeech[] holder = new android.speech.tts.TextToSpeech[1];
+                holder[0] = new android.speech.tts.TextToSpeech(MainActivity.this, st -> {
+                    if (holder[0] != testTts) {
+                        try { holder[0].shutdown(); } catch (Exception ignored) { }
+                        return;
+                    }
+                    if (st == android.speech.tts.TextToSpeech.SUCCESS) {
+                        testTtsReady = true;
+                        testTts.setLanguage(java.util.Locale.TAIWAN);
+                        testTts.speak(sample, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "t");
+                    }
+                });
+                testTts = holder[0];
+            });
         }
         @JavascriptInterface public void copy(String text) { runOnUiThread(() -> { android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE); cm.setPrimaryClip(android.content.ClipData.newPlainText("splits", text)); }); }
         @JavascriptInterface public void openSettings() { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { } }

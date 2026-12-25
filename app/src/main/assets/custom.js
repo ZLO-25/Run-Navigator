@@ -346,7 +346,7 @@
     };
   }
 
-  function getNextStation(R, sM) {
+  function getNextStation(R, sM, opts) {
     if (!R) return { nextPoi: null, nextAid: null, nextRestroom: null, total: 0 };
     const totalKm = (Number(R.distance_m) || (R.route && Number(R.route.total_m)) || 0) / 1000;
     const curM = Math.max(0, Number(sM) || 0);
@@ -434,10 +434,23 @@
     }
 
     cands.sort((a, b) => a.km - b.km);
-    const wrap = item => item ? Object.assign({}, item, { distM: Math.round(item.km * 1000 - curM) }) : null;
-    const nextAid = wrap(cands.find(c => c.isAid && c.km * 1000 > curM - 40) || null);
-    const nextPoi = wrap(cands.find(c => (c.isPoi || c.isAid || c.cut || (!hasPoiOrAid && c.km > 0)) && c.km * 1000 > curM - 30) || null);
-    const nextRestroom = wrap(cands.find(c => c.isWc && c.km * 1000 > curM - 30) || null);
+    const lw = !!(opts && opts.loopWrap && opts.entryS > 200);
+    const wr = !!(opts && opts.wrapped);
+    const eM = lw ? Number(opts.entryS) : 0;
+    const totM = totalKm * 1000;
+    const wrap = (item, extraM) => item ? Object.assign({}, item, { distM: Math.round((extraM || 0) + item.km * 1000 - curM) }) : null;
+    const pick = pred => {
+      const f = cands.find(c => pred(c) && c.km * 1000 > curM - 30 && (!lw || !wr || c.km * 1000 <= eM + 30));
+      if (f) return wrap(f, 0);
+      if (lw && !wr && totM > 0) {
+        const w = cands.find(c => pred(c) && c.km * 1000 <= eM + 30);
+        if (w) return Object.assign({}, w, { distM: Math.round((totM - curM) + w.km * 1000) });
+      }
+      return null;
+    };
+    const nextAid = pick(c => c.isAid);
+    const nextPoi = pick(c => c.isPoi || c.isAid || c.cut || (!hasPoiOrAid && c.km > 0));
+    const nextRestroom = pick(c => c.isWc);
     return { nextPoi, nextAid, nextRestroom, total: cands.length };
   }
 
@@ -1351,9 +1364,9 @@
     g.requestAnimationFrame(drawEditor);
   }
 
-  // ---------- 純計算轉彎導航偵測（PX=東+, PY=北+；支援連續轉彎「接著…」預告與銳角分類） ----------
+  // ---------- 純計算轉彎導航偵測（PX=東+, PY=北+；≥48° 真實轉彎 vs 30–48° 微彎區分＋環形接縫支援） ----------
   function fmtTurnDist(m) {
-    return m >= 1000 ? (m / 1000).toFixed(1) + 'K' : Math.max(15, Math.round(m / 5) * 5) + 'm';
+    return m >= 1000 ? (m / 1000).toFixed(1) + 'K' : Math.max(10, Math.round(m / 5) * 5) + 'm';
   }
 
   function turnSvg(kind) {
@@ -1378,7 +1391,16 @@
     return '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 23V6"/><path d="M8.5 11.5L14 6l5.5 5.5"/></svg>';
   }
 
-  function findNextTurnRaw(PX, PY, TOTAL, sCur, minDeg) {
+  function makeTurnObj(peakDeg, turnS, endS, distM) {
+    const absDeg = Math.abs(peakDeg);
+    const turnKind = absDeg >= 135 ? 'uturn' : peakDeg > 0 ? 'left' : 'right';
+    const turnIcon = turnKind === 'uturn' ? '↶' : turnKind === 'left' ? '↰' : '↱';
+    const dirWord = turnKind === 'uturn' ? '迴轉' : (absDeg >= 105 ? (peakDeg > 0 ? '大左轉' : '大右轉') : (peakDeg > 0 ? '左轉' : '右轉'));
+    const shortWord = turnKind === 'uturn' ? '折返' : turnKind === 'left' ? '左轉' : '右轉';
+    return { turnKind, icon: turnIcon, dirWord, shortWord, distM, deg: peakDeg, turnS, endS };
+  }
+
+  function makeTurnGeom(PX, PY, TOTAL) {
     const N = PX.length;
     const STEP = TOTAL / (N - 1);
     const arm = Math.max(22, Math.min(40, STEP * 1.1));
@@ -1400,64 +1422,133 @@
       if (Math.hypot(v1x, v1y) < 2 || Math.hypot(v2x, v2y) < 2) return 0;
       return Math.atan2(v1x * v2y - v1y * v2x, v1x * v2x + v1y * v2y) * 180 / Math.PI;
     };
-    const startIdx = Math.max(1, Math.ceil((sCur + 4) / STEP));
-    for (let i = startIdx; i <= N - 2; i++) {
-      const d0 = vertexDeg(i);
-      if (Math.abs(d0) < minDeg) continue;
-      let iPeak = i, peakDeg = d0, iEnd = i;
-      for (let j = i + 1; j <= N - 2 && (j - i) * STEP <= 55; j++) {
-        const dj = vertexDeg(j);
-        if (Math.abs(dj) >= 22 && dj * d0 > 0) {
-          iEnd = j;
-          if (Math.abs(dj) > Math.abs(peakDeg)) { iPeak = j; peakDeg = dj; }
-        } else {
-          break;
+    const findRange = (sFrom, sTo, minDeg, maxDeg, distOffset) => {
+      const startIdx = Math.max(1, Math.ceil((sFrom + 4) / STEP));
+      const endIdx = Math.min(N - 2, Math.floor((sTo - 15) / STEP));
+      for (let i = startIdx; i <= endIdx; i++) {
+        const d0 = vertexDeg(i);
+        if (Math.abs(d0) < 28) continue;
+        let iPeak = i, peakDeg = d0, iEnd = i;
+        for (let j = i + 1; j <= N - 2 && (j - i) * STEP <= 55; j++) {
+          const dj = vertexDeg(j);
+          if (Math.abs(dj) >= 22 && dj * d0 > 0) {
+            iEnd = j;
+            if (Math.abs(dj) > Math.abs(peakDeg)) { iPeak = j; peakDeg = dj; }
+          } else break;
         }
+        const absPeak = Math.abs(peakDeg);
+        if (absPeak < minDeg || (maxDeg != null && absPeak >= maxDeg)) { i = iEnd; continue; }
+        const turnS = iPeak * STEP;
+        if (turnS > sTo - 15) { i = iEnd; continue; }
+        const endS = iEnd * STEP;
+        const distM = (distOffset || 0) + Math.max(0, turnS - sFrom);
+        return makeTurnObj(peakDeg, turnS, endS, distM);
       }
-      const turnS = iPeak * STEP;
-      const endS = iEnd * STEP;
-      const distM = Math.max(0, turnS - sCur);
-      if (TOTAL - sCur <= 35 && TOTAL - sCur < distM) return null;
-      const absDeg = Math.abs(peakDeg);
-      const turnKind = absDeg >= 135 ? 'uturn' : peakDeg > 0 ? 'left' : 'right';
-      const turnIcon = turnKind === 'uturn' ? '↶' : turnKind === 'left' ? '↰' : '↱';
-      const dirWord = turnKind === 'uturn' ? '迴轉' : (absDeg >= 105 ? (peakDeg > 0 ? '大左轉' : '大右轉') : (peakDeg > 0 ? '左轉' : '右轉'));
-      const shortWord = turnKind === 'uturn' ? '折返' : turnKind === 'left' ? '左轉' : '右轉';
-      return { turnKind, icon: turnIcon, dirWord, shortWord, distM, deg: peakDeg, turnS, endS };
-    }
-    return null;
+      return null;
+    };
+    const seamTurn = (sFrom) => {
+      if (TOTAL - sFrom < 4) return null;
+      const p0 = ptAt(TOTAL - arm), pc = ptAt(0), p1 = ptAt(arm);
+      const v1x = pc[0] - p0[0], v1y = pc[1] - p0[1];
+      const v2x = p1[0] - pc[0], v2y = p1[1] - pc[1];
+      if (Math.hypot(v1x, v1y) < 2 || Math.hypot(v2x, v2y) < 2) return null;
+      const seamDeg = Math.atan2(v1x * v2y - v1y * v2x, v1x * v2x + v1y * v2y) * 180 / Math.PI;
+      if (Math.abs(seamDeg) < 48) return null;
+      return makeTurnObj(seamDeg, 0, arm * 0.5, TOTAL - sFrom);
+    };
+    return { STEP, arm, findRange, seamTurn };
   }
 
-  function nextTurn(PX, PY, TOTAL, sM) {
+  function nextTurn(PX, PY, TOTAL, sM, opts) {
     if (!PX || !PY || PX.length < 2 || !(TOTAL > 0)) {
-      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: 0, deg: 0, turnS: 0, text: '即將抵達終點', subText: '最後 0m', thenTurn: null };
+      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: 0, deg: 0, turnS: 0, text: '即將抵達終點', subText: '最後 0m', thenTurn: null, gentleCurve: null };
     }
+    const lw = !!(opts && opts.loopWrap && opts.entryS > 200);
+    const wr = !!(opts && opts.wrapped);
+    const eS = lw ? Number(opts.entryS) : 0;
     const sCur = Math.max(0, Math.min(TOTAL, Number(sM) || 0));
-    const t0 = findNextTurnRaw(PX, PY, TOTAL, sCur, 28);
+    const G = makeTurnGeom(PX, PY, TOTAL);
+
+    const findTurnFrom = (fromS, isWrapped) => {
+      if (!lw) {
+        const t = G.findRange(fromS, TOTAL, 48, null, 0);
+        if (t && TOTAL - fromS <= 35 && TOTAL - fromS < t.distM) return null;
+        return t;
+      }
+      if (!isWrapped) {
+        const t = G.findRange(fromS, TOTAL, 48, null, 0);
+        if (t) return t;
+        const st = G.seamTurn(fromS);
+        if (st) return st;
+        return G.findRange(0, eS, 48, null, TOTAL - fromS);
+      }
+      const t = G.findRange(fromS, eS, 48, null, 0);
+      if (t && eS - fromS <= 35 && eS - fromS < t.distM) return null;
+      return t;
+    };
+
+    const gRaw = (!lw || wr)
+      ? G.findRange(sCur, lw ? eS : TOTAL, 30, 48, 0)
+      : (G.findRange(sCur, TOTAL, 30, 48, 0) || G.findRange(0, eS, 30, 48, TOTAL - sCur));
+    const gentleCurve = (gRaw && gRaw.distM <= 65)
+      ? { dir: gRaw.deg > 0 ? '微左彎' : '微右彎', distM: Math.round(gRaw.distM), deg: gRaw.deg }
+      : null;
+
+    const t0 = findTurnFrom(sCur, wr);
     if (t0) {
-      const t1 = findNextTurnRaw(PX, PY, TOTAL, Math.max(t0.endS + 20, t0.turnS + 32), 30);
-      const gap = t1 ? (t1.turnS - t0.turnS) : 9999;
+      const nextStart = Math.max(t0.endS + 20, t0.turnS + 32);
+      const t1Wrapped = wr || (lw && t0.turnS < sCur - 10);
+      const t1 = (!lw || !t1Wrapped || nextStart < eS - 15) ? findTurnFrom(nextStart, t1Wrapped) : null;
+      const gap = t1 ? ((t1.turnS >= t0.turnS ? t1.turnS : t1.turnS + TOTAL) - t0.turnS) : 9999;
       const validThen = t1 && gap <= 160 && (gap >= 45 || t1.turnKind !== t0.turnKind);
       const thenTurn = validThen
         ? { turnKind: t1.turnKind, icon: t1.icon, dirWord: t1.shortWord, distM: Math.round(gap) }
         : null;
       const thenTxt = thenTurn ? ('接著 ' + fmtTurnDist(thenTurn.distM) + ' 後' + thenTurn.dirWord) : '';
-      if (t0.distM <= 15) {
-        return { kind: t0.turnKind, turnKind: t0.turnKind, icon: t0.icon, dirWord: t0.shortWord, voiceWord: t0.dirWord, distM: t0.distM, deg: t0.deg, turnS: t0.turnS, text: '前方' + t0.shortWord, subText: thenTxt || ('約 ' + Math.max(0, Math.round(t0.distM)) + 'm · 準備' + t0.shortWord), thenTurn };
+      if (t0.distM <= 16) {
+        return {
+          kind: t0.turnKind, turnKind: t0.turnKind, icon: t0.icon, dirWord: t0.shortWord, voiceWord: t0.dirWord,
+          distM: t0.distM, deg: t0.deg, turnS: t0.turnS, endS: t0.endS,
+          text: (t0.distM <= 5 ? '立即' : '10m 後') + t0.shortWord,
+          subText: thenTxt || ('準備' + t0.shortWord),
+          thenTurn, gentleCurve
+        };
       }
       if (t0.distM <= 300) {
-        return { kind: t0.turnKind, turnKind: t0.turnKind, icon: t0.icon, dirWord: t0.shortWord, voiceWord: t0.dirWord, distM: t0.distM, deg: t0.deg, turnS: t0.turnS, text: fmtTurnDist(t0.distM) + ' 後' + t0.shortWord, subText: thenTxt || ('轉彎前 30m 語音提醒'), thenTurn };
+        return {
+          kind: t0.turnKind, turnKind: t0.turnKind, icon: t0.icon, dirWord: t0.shortWord, voiceWord: t0.dirWord,
+          distM: t0.distM, deg: t0.deg, turnS: t0.turnS, endS: t0.endS,
+          text: fmtTurnDist(t0.distM) + ' 後' + t0.shortWord,
+          subText: thenTxt || (t0.distM <= 58 ? '10m 前再次提醒轉彎' : '50m 預告・10m 轉彎'),
+          thenTurn, gentleCurve
+        };
       }
-      return { kind: 'straight', turnKind: t0.turnKind, icon: '⬆', dirWord: t0.shortWord, voiceWord: t0.dirWord, distM: t0.distM, deg: t0.deg, turnS: t0.turnS, text: '順路直行 ' + fmtTurnDist(t0.distM), subText: '前方 ' + fmtTurnDist(t0.distM) + ' 後' + t0.shortWord, thenTurn };
+      const straightSub = gentleCurve
+        ? ('順路' + gentleCurve.dir + '（非轉彎）· ' + fmtTurnDist(t0.distM) + ' 後' + t0.shortWord)
+        : ('前方 ' + fmtTurnDist(t0.distM) + ' 後' + t0.shortWord);
+      return {
+        kind: 'straight', turnKind: t0.turnKind, icon: '⬆', dirWord: t0.shortWord, voiceWord: t0.dirWord,
+        distM: t0.distM, deg: t0.deg, turnS: t0.turnS, endS: t0.endS,
+        text: '順路直行 ' + fmtTurnDist(t0.distM),
+        subText: straightSub,
+        thenTurn, gentleCurve
+      };
     }
-    const remM = Math.max(0, TOTAL - sCur);
+
+    const remM = lw ? (wr ? Math.max(0, eS - sCur) : Math.max(0, (TOTAL - sCur) + eS)) : Math.max(0, TOTAL - sCur);
+    const finS = lw ? eS : TOTAL;
     if (remM <= 15) {
-      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: remM, deg: 0, turnS: TOTAL, text: '即將抵達終點', subText: '最後 ' + Math.max(0, Math.round(remM)) + 'm', thenTurn: null };
+      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: remM, deg: 0, turnS: finS, text: '即將抵達終點', subText: '最後 ' + Math.max(0, Math.round(remM)) + 'm', thenTurn: null, gentleCurve };
     }
     if (remM <= 300) {
-      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: remM, deg: 0, turnS: TOTAL, text: fmtTurnDist(remM) + ' 後抵達終點', subText: '終點就在前方', thenTurn: null };
+      return { kind: 'finish', turnKind: 'finish', icon: '🏁', dirWord: '抵達終點', distM: remM, deg: 0, turnS: finS, text: fmtTurnDist(remM) + ' 後抵達終點', subText: '終點就在前方', thenTurn: null, gentleCurve };
     }
-    return { kind: 'straight', turnKind: 'finish', icon: '⬆', dirWord: '抵達終點', distM: remM, deg: 0, turnS: TOTAL, text: '順路直行 ' + fmtTurnDist(remM), subText: '直達終點', thenTurn: null };
+    return {
+      kind: 'straight', turnKind: 'finish', icon: '⬆', dirWord: '抵達終點', distM: remM, deg: 0, turnS: finS,
+      text: '順路直行 ' + fmtTurnDist(remM),
+      subText: gentleCurve ? ('順路' + gentleCurve.dir + '（非轉彎）· 直達終點') : '直達終點',
+      thenTurn: null, gentleCurve
+    };
   }
 
   // ---------- 多畫布即時街道導航地圖（所有賽事與自訂路線共用，Google Maps 風格手勢＋羅盤） ----------
@@ -1630,6 +1721,14 @@
       pills: st.lastMapDebug.pills.slice(),
       pins: st.lastMapDebug.pins.slice()
     };
+  }
+
+  function getLastArrowAngle(cv) {
+    const el = typeof cv === 'string'
+      ? (g.document ? g.document.getElementById(cv) : null)
+      : (cv || lastDrawnCanvas || [...rmCanvases].find(c => c.clientWidth > 0) || [...rmCanvases][0]);
+    const st = el ? rmMap.get(el) : null;
+    return st && typeof st.lastArrowAng === 'number' ? st.lastArrowAng : null;
   }
 
   function detachFollowCenter(st, cv) {
@@ -1866,7 +1965,10 @@
     st.lastOpts = opts;
     lastDrawnCanvas = cv;
 
-    const { statusEl, PX, PY, TOTAL, sM, rawLat, rawLon, acc, bearing, LON0, LAT0, CX, dev, offWarnActive, mode, LM, AID } = opts;
+    const { statusEl, PX, PY, TOTAL, sM, rawLat, rawLon, acc, bearing, bearingAge, speed, LON0, LAT0, CX, dev, offWarnActive, mode, LM, AID, entryS, loopWrap, wrapped } = opts;
+    const isLw = !!(loopWrap && entryS > 200);
+    const isWr = !!wrapped;
+    const eS = isLw ? Math.max(0, Math.min(TOTAL, Number(entryS) || 0)) : 0;
     const POIS = Array.isArray(opts.POIS) ? opts.POIS : [];
     const N = PX.length;
     if (N < 2) return;
@@ -1894,11 +1996,13 @@
     const curLat = LAT[iEnd] + (LAT[iEnd + 1] - LAT[iEnd]) * tEnd;
     const curLon = LON[iEnd] + (LON[iEnd + 1] - LON[iEnd]) * tEnd;
 
-    // 指向角：GPS 移動航向優先 → 靜止／起跑前優先使用手機即時羅盤 → 退回前方路線切線
+    // 指向角：即時手機羅盤朝向優先（Google Maps 邏輯，站定/慢跑也能準確朝前）→ 新鮮高速 GPS 航向 → 路線切線
     const compassFresh = liveCompassDeg != null && (Date.now() - liveCompassTs < 8000);
-    const useGpsBearing = mode === 'gps' && bearing != null && bearing >= 0;
-    const useCompass = !useGpsBearing && (mode === 'gps' || mode === 'idle') && compassFresh;
-    const targetHeading = useGpsBearing
+    const gpsBearingFresh = mode === 'gps' && bearing != null && bearing >= 0 &&
+      (bearingAge == null || bearingAge < 0 || bearingAge <= 5) &&
+      (speed == null || speed < 0 || speed >= 1.8);
+    const useCompass = compassFresh && (!gpsBearingFresh || mode === 'idle');
+    const targetHeading = gpsBearingFresh
       ? bearing
       : useCompass
         ? liveCompassDeg
@@ -1920,7 +2024,7 @@
       st.lastInteractAt = 0;
     }
 
-    const turn = nextTurn(PX, PY, TOTAL, sClamped);
+    const turn = nextTurn(PX, PY, TOTAL, sClamped, { loopWrap: isLw, entryS: eS, wrapped: isWr });
 
     // Google Maps 轉彎動態自動縮放：靠近轉彎（≤80m）微放大看清路口，直路放寬視野
     if (st.follow && !st.userZoomed && navViewMode === 'heading' && !st.manualRotActive) {
@@ -2057,14 +2161,33 @@
     c.stroke();
     c.globalAlpha = 1;
 
-    // 4. 已完成路段（0..sClamped）
-    if (sClamped > 0) {
+    // 4. 已完成路段（環形中途切入則從 entryS 起畫，並支援跨起終點接縫）
+    const ptScrAt = s => {
+      const sc = Math.max(0, Math.min(TOTAL, s));
+      const f = sc / STEP, ii = Math.min(N - 2, Math.floor(f)), tt = f - ii;
+      return latLonToScreen(LAT[ii] + (LAT[ii + 1] - LAT[ii]) * tt, LON[ii] + (LON[ii + 1] - LON[ii]) * tt);
+    };
+    const traceSeg = (s0, s1) => {
+      if (s1 <= s0 + 0.5) return;
+      const p0 = ptScrAt(s0), p1 = ptScrAt(s1);
+      c.beginPath();
+      c.moveTo(p0[0], p0[1]);
+      for (let i = Math.floor(s0 / STEP) + 1; i < N; i++) {
+        const si = i * STEP;
+        if (si > s0 && si < s1) c.lineTo(scrPts[i][0], scrPts[i][1]);
+      }
+      c.lineTo(p1[0], p1[1]);
+      c.stroke();
+    };
+    const runShown = isLw ? (isWr ? (TOTAL - eS + sClamped) : Math.max(0, sClamped - eS)) : sClamped;
+    if (runShown > 0) {
       const drawDone = () => {
-        c.beginPath();
-        c.moveTo(scrPts[0][0], scrPts[0][1]);
-        for (let i = 1; i <= iEnd; i++) c.lineTo(scrPts[i][0], scrPts[i][1]);
-        c.lineTo(snapSx, snapSy);
-        c.stroke();
+        if (isLw) {
+          if (isWr) { traceSeg(eS, TOTAL); traceSeg(0, sClamped); }
+          else traceSeg(eS, sClamped);
+        } else {
+          traceSeg(0, sClamped);
+        }
       };
       c.strokeStyle = 'rgba(6, 14, 20, 0.75)'; c.lineWidth = 8.5;
       drawDone();
@@ -2073,19 +2196,32 @@
       c.globalAlpha = 1;
     }
 
-    // 5. 前方 300m 高亮引導段（Google Maps 亮青導航線＋行進箭頭）
-    const sHiEnd = Math.min(TOTAL, sClamped + 300);
-    if (sHiEnd > sClamped + 1) {
-      const hiPts = [[snapSx, snapSy]];
-      for (let i = iEnd + 1; i < N; i++) {
+    // 5. 前方 300m 高亮引導段（Google Maps 亮青導航線＋行進箭頭；環形未回起點時無縫跨過起終點接縫）
+    const hiPts = [];
+    const pushSegPts = (s0, s1) => {
+      if (s1 <= s0 + 0.5) return;
+      if (!hiPts.length) hiPts.push(ptScrAt(s0));
+      for (let i = Math.floor(s0 / STEP) + 1; i < N; i++) {
         const si = i * STEP;
-        if (si > sClamped && si < sHiEnd) hiPts.push(scrPts[i]);
+        if (si > s0 && si < s1) hiPts.push(scrPts[i]);
       }
-      const fHi = sHiEnd / STEP, iHi = Math.min(N - 2, Math.floor(fHi)), tHi = fHi - iHi;
-      const hiLat = LAT[iHi] + (LAT[iHi + 1] - LAT[iHi]) * tHi;
-      const hiLon = LON[iHi] + (LON[iHi + 1] - LON[iHi]) * tHi;
-      hiPts.push(latLonToScreen(hiLat, hiLon));
-
+      hiPts.push(ptScrAt(s1));
+    };
+    if (isLw) {
+      if (!isWr) {
+        if (sClamped + 300 <= TOTAL) pushSegPts(sClamped, sClamped + 300);
+        else {
+          pushSegPts(sClamped, TOTAL);
+          pushSegPts(0, Math.min(eS, sClamped + 300 - TOTAL));
+        }
+      } else {
+        pushSegPts(sClamped, Math.min(eS, sClamped + 300));
+      }
+    } else {
+      const sHiEnd = Math.min(TOTAL, sClamped + 300);
+      if (sHiEnd > sClamped + 1) pushSegPts(sClamped, sHiEnd);
+    }
+    if (hiPts.length >= 2) {
       const drawHi = () => {
         c.beginPath();
         for (let i = 0; i < hiPts.length; i++) { if (i === 0) c.moveTo(hiPts[i][0], hiPts[i][1]); else c.lineTo(hiPts[i][0], hiPts[i][1]); }
@@ -2340,6 +2476,15 @@
         pendingPills.push({ ax: pinX, ay: pinY, text: shortTxt, fg: th.fg, bg: th.bg, border: th.bd, alpha: 0.95 });
       }
     }
+    if (isLw) {
+      const ePt = ptScrAt(eS);
+      let ex = ePt[0], ey = ePt[1];
+      if (drawnPois.some(d => Math.hypot(ex - d.x, ey - d.y) < 16)) {
+        ex += 14;
+        ey += 10;
+      }
+      drawBadge(ex, ey, '#ffc24a', '起');
+    }
 
     // 6c. 官方／練習水站 AID（22 個無 POIS 賽事主力；若與已畫 POIS 重合則不重複畫）
     const drawnAid = [];
@@ -2410,11 +2555,48 @@
       drawPill(q.ax, q.ay, q.text, q.fg, q.bg, q.border, q.alpha);
     }
 
-    // 7. GPS 精度圈、偏離虛線、即時指向光錐與 Google Maps 導航箭頭
-    const coneHeadingDeg = (compassFresh && (mode === 'idle' || (mode === 'gps' && (bearing == null || bearing < 0))))
-      ? liveCompassDeg
-      : (st.headingDeg || 0);
-    const screenHeadingAng = (coneHeadingDeg * Math.PI / 180) + rotRad - Math.PI / 2;
+    // 7. GPS 精度圈、偏離虛線、即時指向光錐與 Google Maps 風格「朝手機前方」導航箭頭
+    const followHeadingUp = navViewMode === 'heading' && st.follow && !st.manualRotActive;
+    const arrowHeadingDeg = compassFresh ? liveCompassDeg : (st.headingDeg || 0);
+    const arrowScreenAng = followHeadingUp
+      ? (-Math.PI / 2)
+      : ((arrowHeadingDeg * Math.PI / 180) + rotRad - Math.PI / 2);
+    const coneScreenAng = followHeadingUp
+      ? (compassFresh ? ((liveCompassDeg * Math.PI / 180) + rotRad - Math.PI / 2) : -Math.PI / 2)
+      : arrowScreenAng;
+    st.lastArrowAng = arrowScreenAng;
+
+    const drawNavPointer = (px, py, isOff) => {
+      const col = isOff ? CT.bad : '#1a73e8';
+      const coneCol = isOff ? 'rgba(255, 107, 94, 0.48)' : 'rgba(56, 189, 248, 0.48)';
+      const coneGrad = c.createRadialGradient(px, py, 5, px, py, 44);
+      coneGrad.addColorStop(0, coneCol);
+      coneGrad.addColorStop(1, isOff ? 'rgba(255, 107, 94, 0)' : 'rgba(56, 189, 248, 0)');
+      c.fillStyle = coneGrad;
+      c.beginPath();
+      c.moveTo(px, py);
+      c.arc(px, py, 44, coneScreenAng - 0.44, coneScreenAng + 0.44);
+      c.closePath();
+      c.fill();
+
+      c.save();
+      c.fillStyle = 'rgba(0, 0, 0, 0.30)';
+      c.beginPath(); c.arc(px, py + 1.5, 12.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.arc(px, py, 12, 0, Math.PI * 2); c.fill();
+      c.translate(px, py);
+      c.rotate(arrowScreenAng);
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(8, 0);
+      c.lineTo(-5, -5.6);
+      c.lineTo(-2.1, 0);
+      c.lineTo(-5, 5.6);
+      c.closePath();
+      c.fill();
+      c.restore();
+    };
+
     if (mode === 'gps' && rawLat != null && rawLon != null) {
       const [gsx, gsy] = latLonToScreen(rawLat, rawLon);
       const pxPerM = Math.pow(2, effZoom) / (156543.03392 * Math.cos(rawLat * Math.PI / 180));
@@ -2434,42 +2616,9 @@
         c.strokeStyle = isBadDev ? CT.bad : CT.warn; c.lineWidth = 2;
         c.beginPath(); c.arc(snapSx, snapSy, 5, 0, Math.PI * 2); c.stroke();
       }
-      const coneGrad = c.createRadialGradient(gsx, gsy, 4, gsx, gsy, 42);
-      coneGrad.addColorStop(0, isBadDev ? 'rgba(255, 107, 94, 0.50)' : 'rgba(56, 189, 248, 0.50)');
-      coneGrad.addColorStop(1, isBadDev ? 'rgba(255, 107, 94, 0)' : 'rgba(56, 189, 248, 0)');
-      c.fillStyle = coneGrad;
-      c.beginPath();
-      c.moveTo(gsx, gsy);
-      c.arc(gsx, gsy, 42, screenHeadingAng - 0.45, screenHeadingAng + 0.45);
-      c.closePath();
-      c.fill();
-
-      c.fillStyle = isBadDev ? CT.bad : '#1a73e8';
-      c.strokeStyle = '#ffffff'; c.lineWidth = 3;
-      c.beginPath(); c.arc(gsx, gsy, 9.5, 0, Math.PI * 2); c.fill(); c.stroke();
-
-      c.save(); c.translate(gsx, gsy); c.rotate(screenHeadingAng);
-      c.fillStyle = '#ffffff';
-      c.beginPath(); c.moveTo(6.8, 0); c.lineTo(-2.2, -3.8); c.lineTo(-0.5, 0); c.lineTo(-2.2, 3.8); c.closePath(); c.fill();
-      c.restore();
+      drawNavPointer(gsx, gsy, isBadDev);
     } else {
-      const coneGrad = c.createRadialGradient(snapSx, snapSy, 4, snapSx, snapSy, 38);
-      coneGrad.addColorStop(0, 'rgba(61, 220, 151, 0.44)');
-      coneGrad.addColorStop(1, 'rgba(61, 220, 151, 0)');
-      c.fillStyle = coneGrad;
-      c.beginPath();
-      c.moveTo(snapSx, snapSy);
-      c.arc(snapSx, snapSy, 38, screenHeadingAng - 0.42, screenHeadingAng + 0.42);
-      c.closePath();
-      c.fill();
-
-      c.fillStyle = '#1a73e8'; c.strokeStyle = '#ffffff'; c.lineWidth = 3;
-      c.beginPath(); c.arc(snapSx, snapSy, 9, 0, Math.PI * 2); c.fill(); c.stroke();
-
-      c.save(); c.translate(snapSx, snapSy); c.rotate(screenHeadingAng);
-      c.fillStyle = '#ffffff';
-      c.beginPath(); c.moveTo(6.2, 0); c.lineTo(-2, -3.4); c.lineTo(-0.4, 0); c.lineTo(-2, 3.4); c.closePath(); c.fill();
-      c.restore();
+      drawNavPointer(snapSx, snapSy, false);
     }
 
     // 8. 極簡比例尺（左下）與可點擊指北針（左下上方，點擊回正北／切換跑向朝上）
@@ -2508,7 +2657,8 @@
 
     // 狀態條（#pgMap #cmapStatus）
     if (statusEl) {
-      const curK = (sClamped / 1000).toFixed(2), remK = Math.max(0, (TOTAL - sClamped) / 1000).toFixed(2);
+      const dispS = isLw ? runShown : sClamped;
+      const curK = (dispS / 1000).toFixed(2), remK = Math.max(0, (TOTAL - dispS) / 1000).toFixed(2);
       let part = '';
       if (mode === 'gps') {
         if (offWarnActive || (dev != null && dev > 50)) {
@@ -2559,6 +2709,7 @@
     getNavState,
     getLastMapLabels,
     getLastMapDebug,
+    getLastArrowAngle,
     initRaceMap,
     drawRaceMap
   };
