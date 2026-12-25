@@ -7,8 +7,8 @@ android {
         applicationId 'zl.runnav.app'   // 跟舊的京都、日月潭 App 不同，三支可以並存
         minSdk 29          // Android 10+；Pixel 7 / 8 Pro 都遠高於此
         targetSdk 34
-        versionCode 23
-        versionName '0.23'   // 東海故事盃補給／重要站點雙向標註＋正式賽事展開賽道實地練習（prac_<rid>）
+        versionCode 24
+        versionName '0.24'   // 實地測試修復：底層穩定性、鎖屏省電續跑、羅盤朝向、50m/10m 轉彎與微彎區分、節拍器預設開啟、極簡導航排版與環形中途切入繞圈
     }
     signingConfigs {
         release {

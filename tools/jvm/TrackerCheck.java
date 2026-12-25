@@ -20,9 +20,49 @@ public class TrackerCheck {
         int fails = 0;
         // 每場跑 6 種情境：慢／照計畫／快 × GPS 誤差 8 m／15 m（雜訊用固定種子，每次結果一樣）
         double[][] cases = {{1, 8, 42}, {1.25, 8, 7}, {0.8, 8, 11}, {1, 15, 3}, {1.25, 15, 5}, {0.8, 15, 9}};
-        for (String f : args) { String js = Files.readString(Path.of(f)); fails += checkZones(js); fails += checkCustom(js); for (double[] c : cases) fails += check(js, c[0], c[1], (long) c[2]); }
+        for (String f : args) { String js = Files.readString(Path.of(f)); fails += checkZones(js); fails += checkCustom(js); fails += checkTurns(js); for (double[] c : cases) fails += check(js, c[0], c[1], (long) c[2]); }
         if (fails > 0) { System.out.println("❌ Java 對位檢查失敗 " + fails + " 項"); System.exit(1); }
         System.out.println("✅ Java 對位檢查全部通過");
+    }
+
+    static int checkTurns(String js) {
+        Course C = Course.parse(js);
+        if (!C.ok || C.R == null) return 0;
+        Route R = C.R;
+        int fails = 0;
+        if ("tunghai-4k-2027".equals(C.id)) {
+            int count = 0;
+            double s = 0;
+            while (s < R.TOTAL - 15) {
+                Route.Turn t = R.nextTurn(s);
+                if (t == null) break;
+                if (Math.abs(t.deg) < 48.0) {
+                    System.out.println("[" + C.id + "] ❌ nextTurn 不應回傳 <48° 微彎: " + t.deg + "° @" + t.turnS);
+                    fails++;
+                }
+                count++;
+                s = Math.max(t.endS + 20, t.turnS + 32);
+            }
+            if (count != 8) {
+                System.out.println("[" + C.id + "] ❌ 預期 8 個 >=48° 真實轉彎，實為 " + count);
+                fails++;
+            }
+            Route.Turn after540 = R.nextTurn(540);
+            if (after540 == null || after540.turnS < 800) {
+                System.out.println("[" + C.id + "] ❌ 600m -33.3° 微彎應被排除，但 nextTurn(540) 回傳: " + (after540 == null ? "null" : (after540.turnS + "m " + after540.deg + "°")));
+                fails++;
+            }
+            if (fails == 0) System.out.println("[" + C.id + " 轉彎偵測] 8 個 >=48° 真實轉彎、排除 600m 微彎 ✅");
+        } else if ("prac_tunghai-4k-2027".equals(C.id)) {
+            Route.Turn seam = R.nextTurn(4150, true, 1950, false);
+            if (seam == null || Math.abs(seam.deg) < 48.0 || seam.distM <= 0) {
+                System.out.println("[" + C.id + "] ❌ 環形練習跨接縫轉彎偵測失敗: " + (seam == null ? "null" : (seam.turnS + "m " + seam.deg + "° d=" + seam.distM)));
+                fails++;
+            } else {
+                System.out.println("[" + C.id + " 跨接縫轉彎] nextTurn(4150) → " + seam.dirWord + " @" + Math.round(seam.turnS) + "m d=" + Math.round(seam.distM) + "m ✅");
+            }
+        }
+        return fails;
     }
 
     static int checkCustom(String js) {
@@ -38,27 +78,75 @@ public class TrackerCheck {
             System.out.println("[" + id + "] ❌ 練習模式應保留水站播報資料");
             return 1;
         }
-        // 中途切入測試：起跑後 0.1 分在路線中點第一次定位，應直接對到中點 ±50 m，並可一路跑到終點完賽（重疊折返線如 Kyoto 除外）
+        // 中途切入測試：閉環路線模擬從中段（如東海 1.95K 路思義教堂）起跑，必須無縫跨過 TOTAL→0 繞滿一圈回到 entryS 才完賽
         Route R = C.R;
         long t0 = 1_000_000_000_000L;
         if (!"prac_kyoto-2027".equals(id)) {
-            Tracker T = new Tracker(C, 0);
-            double sMid = 0.5 * R.TOTAL;
-            double[] pMid = lonlat(R, sMid);
-            int r0 = T.fix(t0, pMid[0], pMid[1], 8, 0.1);
-            if (r0 != Tracker.OK || Math.abs(T.curS - sMid) >= 50) {
-                System.out.println("[" + id + "] ❌ 中途切入失敗: r=" + r0 + " curS=" + T.curS + " sMid=" + sMid);
-                fails++;
+            if (R.isLoop()) {
+                Tracker T = new Tracker(C, 0);
+                double sStart = Math.round(0.464 * R.TOTAL);
+                double[] pStart = lonlat(R, sStart);
+                int r0 = T.fix(t0, pStart[0], pStart[1], 8, 0.1);
+                if (r0 != Tracker.OK || !T.loopWrap || Math.abs(T.entryS - sStart) >= 50) {
+                    System.out.println("[" + id + "] ❌ 環形中途切入初始化失敗: r=" + r0 + " loopWrap=" + T.loopWrap + " entryS=" + T.entryS + " sStart=" + sStart);
+                    fails++;
+                }
+                double prevRunS = T.runS;
+                boolean earlyFin = false, didWrap = false, finBack = false;
+                long ts = t0;
+                // 第一段：sStart -> TOTAL（不可提前完賽）
+                for (double s = sStart + 20; s <= R.TOTAL + 1; s += 20) {
+                    ts += 5000;
+                    double[] p = lonlat(R, Math.min(R.TOTAL, s));
+                    int r = T.fix(ts, p[0], p[1], 8, (ts - t0) / 60000.0);
+                    if (r == Tracker.OK) {
+                        if (T.runS < prevRunS - 1) { System.out.println("[" + id + "] ❌ 跨接縫前 runS 倒退: " + prevRunS + " -> " + T.runS); fails++; break; }
+                        prevRunS = T.runS;
+                        if (T.atFinish()) { earlyFin = true; break; }
+                    }
+                }
+                if (earlyFin) { System.out.println("[" + id + "] ❌ 環形中途切入於 TOTAL 提前誤判完賽"); fails++; }
+                // 第二段：0 -> sStart（應觸發 wrapped=true，runS 單調遞增，回到 entryS 才完賽）
+                for (double s = 20; s <= sStart + 40; s += 20) {
+                    ts += 5000;
+                    double[] p = lonlat(R, Math.min(R.TOTAL, s));
+                    int r = T.fix(ts, p[0], p[1], 8, (ts - t0) / 60000.0);
+                    if (r == Tracker.OK) {
+                        if (T.wrapped) didWrap = true;
+                        if (T.runS < prevRunS - 1) { System.out.println("[" + id + "] ❌ 跨接縫後 runS 倒退: " + prevRunS + " -> " + T.runS); fails++; break; }
+                        prevRunS = T.runS;
+                        if (T.atFinish()) {
+                            if (!T.wrapped || T.runS < C.finFrac * R.TOTAL) {
+                                System.out.println("[" + id + "] ❌ 環形完賽條件不足: wrapped=" + T.wrapped + " runS=" + T.runS);
+                                fails++;
+                            } else {
+                                finBack = true;
+                            }
+                            break;
+                        }
+                    }
+                }
+                if (!didWrap) { System.out.println("[" + id + "] ❌ 環形練習未觸發 wrapped=true"); fails++; }
+                if (!finBack) { System.out.println("[" + id + "] ❌ 環形練習繞回切入點未觸發完賽 (curS=" + T.curS + " runS=" + T.runS + " wrapped=" + T.wrapped + ")"); fails++; }
+            } else {
+                Tracker T = new Tracker(C, 0);
+                double sMid = 0.5 * R.TOTAL;
+                double[] pMid = lonlat(R, sMid);
+                int r0 = T.fix(t0, pMid[0], pMid[1], 8, 0.1);
+                if (r0 != Tracker.OK || Math.abs(T.curS - sMid) >= 50) {
+                    System.out.println("[" + id + "] ❌ 中途切入失敗: r=" + r0 + " curS=" + T.curS + " sMid=" + sMid);
+                    fails++;
+                }
+                boolean fin = false;
+                long ts = t0;
+                for (double s = sMid + 20; s <= R.TOTAL + 1; s += 20) {
+                    ts += 5000;
+                    double[] p = lonlat(R, Math.min(R.TOTAL, s));
+                    int r = T.fix(ts, p[0], p[1], 8, (ts - t0) / 60000.0);
+                    if (r == Tracker.OK && T.atFinish()) { fin = true; break; }
+                }
+                if (!fin) { System.out.println("[" + id + "] ❌ 中途切入後跑到終點未觸發自動完賽"); fails++; }
             }
-            boolean fin = false;
-            long ts = t0;
-            for (double s = sMid + 20; s <= R.TOTAL + 1; s += 20) {
-                ts += 5000;
-                double[] p = lonlat(R, Math.min(R.TOTAL, s));
-                int r = T.fix(ts, p[0], p[1], 8, (ts - t0) / 60000.0);
-                if (r == Tracker.OK && T.atFinish()) { fin = true; break; }
-            }
-            if (!fin) { System.out.println("[" + id + "] ❌ 中途切入後跑到終點未觸發自動完賽"); fails++; }
         }
 
         // >50m 偏離偵測與回到 30m 內測試（在第一段中點處垂直偏移）
@@ -79,7 +167,7 @@ public class TrackerCheck {
             System.out.println("[" + id + "] ❌ 15m 回到路線偵測失敗: r=" + rBack + " dev=" + T2.dev);
             fails++;
         }
-        if (fails == 0) System.out.println("[" + id + " 自訂路線] 中途切入、完賽與 >50m 偏離偵測 ✅");
+        if (fails == 0) System.out.println("[" + id + " 自訂路線] " + (R.isLoop() ? "環形中途繞圈" : "中途切入") + "、完賽與 >50m 偏離偵測 ✅");
         return fails;
     }
 

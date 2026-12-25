@@ -198,6 +198,7 @@ PR #6 另有獨立的 "store"（網頁 rn_tlog、rn_tgoal）：訓練紀錄與�
 | v0.21 | 21 | 12/13 | 東海馬拉松 OSM 真實校道與 124–188m 實測坡度全面校正（30m 高密點位重採樣、`cseed = 'tunghai_v2'` 自動升級舊範本）；全地圖統一 Google Maps 風格導航（起跑靜止即時羅盤朝向 `SensorManager`→`onCompass`、雙指旋轉與點指北針回正北、官方賽事 `pgMap` 預設即時導航並可一鍵切官方圖）；轉彎前 30 公尺語音與方向震動提醒（`Route.nextTurn`＋`GpsService`＋Web 同步、`turnv` 開關與一鍵靜音）；第一性原理跑步介面重設計（高對比實色轉彎橫幅、去冗餘三指標 HUD＋即時坡度、官方賽事精簡轉彎導引列） | PR #20 |
 | v0.22 | 22 | 12/13 | 正式軟體發佈與版本日誌機制：`CHANGELOG.md`（Keep a Changelog）單一來源＋`tools/build_changelog.py` 自動編譯離線 `changelog.js` 與驗證版本一致；GitHub Releases 自動附上該版正式 Release Notes 與 APK SHA-256 校驗碼；App 內建「版本與更新紀錄」頁面（`#changelog`，首頁頂部／底部版本徽章與設定頁皆可一鍵進入，`MainActivity.appVersion()` 讀取真實 APK 版本與 Build 編號） | main |
 | v0.23 | 23 | 12/14 | 東海故事盃補給與重要站點雙向標註（3 組別 `pois[]` 與誠實 `est: true` 推估水站、`tunghai.py` 向量圖標與無重疊 `map.png`、`drawRaceMap` 2D 碰撞避讓、`getNextStation` 跑步中下一站 HUD 與準備／計畫站點導覽卡）；正式賽事展開「賽道實地練習」（`#race=prac_<rid>`、支援全部 11 場賽事 25 條路線、與正式賽及 PB 儲存隔離）；首頁自訂路線升級 `tunghai_v3` 停預載並安全清理未改動系統範本 | main |
+| v0.24 | 24 | 12/25 | 實地測試修復：底層穩定性排查（`MetroService` 改 `THREAD_PRIORITY_AUDIO` 與 `AudioTrack.write()` 錯誤重建安全退出、`Strip` 點陣圖縮逾 6 倍至 `560×140/52 RGB_565`、`GpsService` `START_NOT_STICKY`/滾動 WakeLock/動態熄屏降頻與取消 GnssStatus、`testSpeak` TTS 重用不洩漏）；準備頁電池最佳化提示與一鍵設定；無萬向鎖羅盤＋磁偏角＋分頁按需啟停＋跑向朝上箭頭朝正上方；轉彎 50m 預告／10m 立即轉彎與 `<48°` 微彎區分；節拍器預設開啟；全 25 場正式賽／練習／自訂路線統一極簡排版（頂欄指標→地圖→下一站→節拍條→預設收合詳細抽屜）；環形練習中途切入無縫跨接縫繞滿一圈完賽 | PR（feat/v024-field-test-fixes） |
 
 接下來的三件事建議用 v0.9、v0.10、v0.11（versionCode 9、10、11），把 0.8 留給 PR #6。`versionCode` 在 `main` 上必須一直變大；哪個 PR 比較晚合併，就由它在合併前改成比 `main` 大的號碼。
 
