@@ -1468,19 +1468,20 @@ const { chromium } = require('playwright');
           await p.click('#tPrep');
           await p.waitForTimeout(100);
           if (!(await p.isVisible('#prepStationsCard'))) v23Errs.push(`${rid}(${w}/${th}) #prepStationsCard 未顯示`);
-          if (!(await p.isVisible('#bPrepStationsToggle'))) v23Errs.push(`${rid}(${w}/${th}) #bPrepStationsToggle 未顯示`);
-          const prepFoldTxt = await p.textContent('#prepStationsCard');
-          if (!prepFoldTxt.includes('乳品小棧') || /NaN|undefined/.test(prepFoldTxt)) {
-            v23Errs.push(`${rid}(${w}/${th}) #prepStationsCard 收合態內容異常`);
-          }
+          const prepDefaultOpen = await p.evaluate(() => document.getElementById('prepStationsCard').open);
+          if (prepDefaultOpen) v23Errs.push(`${rid}(${w}/${th}) #prepStationsCard 預設應收合`);
           (await overflow(p)).forEach(x => v23Errs.push(`${rid}(${w}/${th}/prep-folded): ${x}`));
 
-          await p.click('#bPrepStationsToggle');
+          await p.click('#prepStationsCard > summary');
           await p.waitForTimeout(70);
+          const noteDefaultOpen = await p.evaluate(() => !!document.querySelector('#prepStationsCard details[data-aid-note]')?.open);
+          if (noteDefaultOpen) v23Errs.push(`${rid}(${w}/${th}) #prepStationsCard 內補給備註預設應收合`);
           const prepTxt = await p.textContent('#prepStationsCard');
-          if (!prepTxt.includes('路思義教堂補給站') || !prepTxt.includes('管理學院') || /NaN|undefined/.test(prepTxt)) {
+          if (!prepTxt.includes('乳品小棧') || !prepTxt.includes('路思義教堂補給站') || !prepTxt.includes('管理學院') || /NaN|undefined/.test(prepTxt)) {
             v23Errs.push(`${rid}(${w}/${th}) #prepStationsCard 展開態內容異常`);
           }
+          await p.click('#prepStationsCard details[data-aid-note] > summary');
+          await p.waitForTimeout(50);
           (await overflow(p)).forEach(x => v23Errs.push(`${rid}(${w}/${th}/prep-expanded): ${x}`));
           if (rid === 'tunghai-4k-2027' && w === 390 && th === 'dark') {
             await p.screenshot({ path: path.join(out, 'tunghai-prep-stations.png'), fullPage: true });
@@ -1489,6 +1490,9 @@ const { chromium } = require('playwright');
           await p.click('#tPlan');
           await p.waitForTimeout(100);
           if (!(await p.isVisible('#planStationsCard'))) v23Errs.push(`${rid}(${w}/${th}) #planStationsCard 未顯示`);
+          if (await p.evaluate(() => document.getElementById('planStationsCard').open)) {
+            v23Errs.push(`${rid}(${w}/${th}) #planStationsCard 預設應收合`);
+          }
           if (!(await p.isVisible('#aidTbl'))) v23Errs.push(`${rid}(${w}/${th}) #aidTbl 應顯示`);
           (await overflow(p)).forEach(x => v23Errs.push(`${rid}(${w}/${th}/plan): ${x}`));
 
@@ -1841,6 +1845,185 @@ const { chromium } = require('playwright');
 
     if (v24Errs.length) { fails++; console.log('❌ v0.24 實地測試修復總驗收：\n   - ' + v24Errs.join('\n   - ')); }
     else console.log('✅ v0.24 統一極簡排版、節拍器預設開啟、微彎排除＋50m/10m 轉彎、箭頭朝前角度與東海 1.95K 環形繞圈全過');
+  }
+
+  // v0.25 全介面備註預設收合、1 秒倒數不重置展開態、計畫頁去重與關鍵警示直顯驗收
+  {
+    const v25Errs = [];
+    // 1. 首頁與自訂路線編輯器備註預設收合與展開無溢位
+    for (const w of [300, 390]) {
+      const { p, ctx, errs } = await open('home&selftest', w);
+      await p.waitForTimeout(150);
+      const homeFold = await p.evaluate(() => {
+        const d = document.querySelector('#customList .cempty details.note-fold');
+        return d ? { exists: true, open: d.open } : { exists: false };
+      });
+      if (!homeFold.exists || homeFold.open) v25Errs.push(`home(${w}) .cempty 備註預設應存在且收合`);
+      await p.click('#customList .cempty details.note-fold > summary');
+      await p.waitForTimeout(50);
+      if (!(await p.evaluate(() => document.querySelector('#customList .cempty details.note-fold').open))) {
+        v25Errs.push(`home(${w}) .cempty 備註點擊未展開`);
+      }
+      (await overflow(p)).forEach(x => v25Errs.push(`home-expanded(${w}): ${x}`));
+      await p.click('#bAddCustom');
+      await p.waitForLoadState('load');
+      await p.waitForTimeout(180);
+      const edFold = await p.evaluate(() => {
+        const d = document.getElementById('cEdHelpFold');
+        return d ? { exists: true, open: d.open } : { exists: false };
+      });
+      if (!edFold.exists || edFold.open) v25Errs.push(`custom-editor(${w}) #cEdHelpFold 預設應存在且收合`);
+      await p.click('#cEdHelpFold > summary');
+      await p.waitForTimeout(50);
+      const edHelpTxt = await p.textContent('#cEdHelpFold');
+      if (!edHelpTxt.includes('右下指北針')) v25Errs.push(`custom-editor(${w}) #cEdHelpFold 應指向右下指北針`);
+      (await overflow(p)).forEach(x => v25Errs.push(`custom-editor-expanded(${w}): ${x}`));
+      v25Errs.push(...errs);
+      await ctx.close();
+    }
+
+    // 2. 正式賽與實地練習全分頁備註預設收合、點擊展開不溢位、1 秒倒數不重置、計畫頁無 pois 去重、關鍵紅框警示直顯
+    for (const rid of ['tunghai-4k-2027', 'prac_tunghai-4k-2027', 'kyoto-2027']) {
+      for (const w of [300, 390]) {
+        for (const th of ['dark', 'light']) {
+          const { p, ctx, errs } = await open(`race=${rid}&selftest`, w);
+          await p.waitForFunction(() => window.__selftest, null, { timeout: 60000 });
+          await p.evaluate(t => document.documentElement.setAttribute('data-theme', t), th);
+
+          // 完賽頁（selfTest 跑完正好停在 #pgFinish，直接檢查 #finHowCard）
+          if (await p.evaluate(() => document.getElementById('pgFinish').hidden)) {
+            v25Errs.push(`${rid}(${w}/${th}) selfTest 完成後應停在 #pgFinish`);
+          }
+          if (await p.evaluate(() => document.getElementById('finHowCard').open)) {
+            v25Errs.push(`${rid}(${w}/${th}) #finHowCard 預設應收合`);
+          }
+          await p.click('#finHowCard > summary');
+          await p.waitForTimeout(40);
+          (await overflow(p)).forEach(x => v25Errs.push(`${rid}(${w}/${th}/finish-open): ${x}`));
+
+          // 準備頁
+          await p.click('#tPrep');
+          await p.waitForTimeout(80);
+          const prepCheck = await p.evaluate(() => {
+            const h = document.querySelector('#prepParamsCard > b');
+            const hLines = h ? Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)) : 99;
+            const ids = ['prepParamNotes', 'cycSetupCard', 'prepStrategyFold', 'prepStationsCard', 'schedCard'];
+            const states = {};
+            for (const id of ids) {
+              const el = document.getElementById(id);
+              states[id] = el && !el.hidden ? { vis: true, open: !!el.open } : { vis: false, open: false };
+            }
+            const aidFold = document.querySelector('#prepStationsCard details[data-aid-note]');
+            states.prepAidNote = aidFold ? { vis: true, open: !!aidFold.open } : { vis: false, open: false };
+            return { hLines, states };
+          });
+          if (prepCheck.hLines > 1) v25Errs.push(`${rid}(${w}/${th}) 「這一場的參數」標題不應斷成 ${prepCheck.hLines} 行`);
+          for (const [k, st] of Object.entries(prepCheck.states)) {
+            if (st.vis && st.open) v25Errs.push(`${rid}(${w}/${th}) #pgPrep ${k} 預設應收合`);
+          }
+          if (!prepCheck.states.prepParamNotes.vis) v25Errs.push(`${rid}(${w}/${th}) #prepParamNotes 應顯示`);
+          if (!prepCheck.states.prepStationsCard.vis) v25Errs.push(`${rid}(${w}/${th}) #prepStationsCard 應顯示`);
+          if (!prepCheck.states.prepAidNote.vis) v25Errs.push(`${rid}(${w}/${th}) #prepStationsCard 補給備註摺疊列應存在`);
+
+          // 全部點開驗證無溢位，且在 390/dark 驗證經過 >1.1 秒倒數計時後展開狀態不會被覆寫關閉
+          await p.click('#prepParamNotes > summary');
+          if (prepCheck.states.cycSetupCard.vis) await p.click('#cycSetupCard > summary');
+          if (prepCheck.states.prepStrategyFold.vis) await p.click('#prepStrategyFold > summary');
+          await p.click('#prepStationsCard > summary');
+          await p.click('#prepStationsCard details[data-aid-note] > summary');
+          if (prepCheck.states.schedCard.vis) {
+            await p.click('#schedCard > summary');
+            await p.click('#schedCard details.note-fold > summary');
+          }
+          await p.waitForTimeout(rid === 'tunghai-4k-2027' && w === 390 && th === 'dark' ? 1250 : 60);
+          const stillOpen = await p.evaluate(() => ({
+            stOpen: document.getElementById('prepStationsCard').open,
+            aidOpen: !!document.querySelector('#prepStationsCard details[data-aid-note]')?.open,
+            stratOpen: !document.getElementById('prepStrategyFold') || document.getElementById('prepStrategyFold').open
+          }));
+          if (!stillOpen.stOpen || !stillOpen.aidOpen || !stillOpen.stratOpen) {
+            v25Errs.push(`${rid}(${w}/${th}) #pgPrep 展開備註後被定時器重置：${JSON.stringify(stillOpen)}`);
+          }
+          (await overflow(p)).forEach(x => v25Errs.push(`${rid}(${w}/${th}/prep-all-open): ${x}`));
+
+          // 計畫頁
+          await p.click('#tPlan');
+          await p.waitForTimeout(80);
+          const planCheck = await p.evaluate(() => {
+            const ids = ['planNoteFold', 'cutNoteFold', 'aidNoteFold', 'gelNoteFold', 'planStationsCard', 'phasesCard', 'tipsCard'];
+            const out = {};
+            for (const id of ids) {
+              const el = document.getElementById(id);
+              out[id] = el && !el.hidden ? { vis: true, open: !!el.open } : { vis: false, open: false };
+            }
+            return out;
+          });
+          for (const [k, st] of Object.entries(planCheck)) {
+            if (st.vis && st.open) v25Errs.push(`${rid}(${w}/${th}) #pgPlan ${k} 預設應收合`);
+          }
+          if (rid === 'kyoto-2027' && planCheck.planStationsCard.vis) {
+            v25Errs.push(`kyoto-2027(${w}/${th}) 無額外 pois 時 #planStationsCard 應隱藏避免與 #aidTbl 重複`);
+          }
+          if (rid !== 'kyoto-2027' && !planCheck.planStationsCard.vis) {
+            v25Errs.push(`${rid}(${w}/${th}) 有 pois 時 #planStationsCard 應顯示為收合抽屜`);
+          }
+          for (const [k, st] of Object.entries(planCheck)) {
+            if (st.vis) await p.click(`#${k} > summary`);
+          }
+          await p.waitForTimeout(50);
+          (await overflow(p)).forEach(x => v25Errs.push(`${rid}(${w}/${th}/plan-all-open): ${x}`));
+
+          // 地圖頁 & 更多設定頁
+          await p.click('#tMap');
+          await p.waitForTimeout(60);
+          if (await p.evaluate(() => document.getElementById('mapNoteFold').open)) {
+            v25Errs.push(`${rid}(${w}/${th}) #mapNoteFold 預設應收合`);
+          }
+          await p.click('#mapNoteFold > summary');
+          await p.waitForTimeout(40);
+          (await overflow(p)).forEach(x => v25Errs.push(`${rid}(${w}/${th}/map-open): ${x}`));
+
+          await p.click('#tRace');
+          await p.click('#bMore');
+          await p.waitForTimeout(80);
+          const fullDrawn = await p.evaluate(() => {
+            const cv = document.getElementById('cvFull');
+            if (!cv || !cv.width || !cv.height) return false;
+            const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+            let nz = 0;
+            for (let i = 3; i < d.length; i += 40) if (d[i] > 0) nz++;
+            return nz > 20;
+          });
+          if (!fullDrawn) v25Errs.push(`${rid}(${w}/${th}) #pgMore #cvFull 全程剖面不應空白`);
+          if (await p.evaluate(() => document.getElementById('usageTipsFold').open)) {
+            v25Errs.push(`${rid}(${w}/${th}) #usageTipsFold 預設應收合`);
+          }
+          await p.click('#usageTipsFold > summary');
+          await p.waitForTimeout(40);
+          (await overflow(p)).forEach(x => v25Errs.push(`${rid}(${w}/${th}/more-open): ${x}`));
+
+          // 驗證關鍵紅框警示（PLAN_BAD）在 kyoto-2027 選 5:45（345 分）＋20 分延遲時仍直接顯示不收合
+          if (rid === 'kyoto-2027' && w === 390 && th === 'dark') {
+            await p.click('#tPrep');
+            await p.selectOption('#target', '345');
+            await p.selectOption('#delay', '20');
+            await p.waitForTimeout(80);
+            const badVis = await p.isVisible('#prepWarn .warnbox.bad');
+            if (!badVis) v25Errs.push('kyoto-2027 目標超時時 #prepWarn .warnbox.bad 關鍵警示必須直接顯示');
+            await p.click('#tPlan');
+            await p.waitForTimeout(60);
+            if (!(await p.isVisible('#planWarn .warnbox.bad'))) {
+              v25Errs.push('kyoto-2027 目標超時時 #planWarn .warnbox.bad 關鍵警示必須直接顯示');
+            }
+          }
+
+          v25Errs.push(...errs);
+          await ctx.close();
+        }
+      }
+    }
+    if (v25Errs.length) { fails++; console.log('❌ v0.25 全介面備註預設收合與資訊層級總驗收：\n   - ' + v25Errs.join('\n   - ')); }
+    else console.log('✅ v0.25 全介面備註預設收合、點擊展開零溢位、1 秒倒數不重置、計畫頁去重與關鍵警示直顯全過');
   }
   await browser.close();
   if (fails) { console.log(`\n${fails} 項沒過，不發佈。`); process.exit(1); }

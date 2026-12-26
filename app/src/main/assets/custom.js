@@ -904,7 +904,8 @@
         `</div>` +
         `<div class="grid2"><button type="button" class="small on" id="bModeDraw">📍 點地圖畫點</button><button type="button" class="small" id="bModePan">✋ 只移地圖</button></div>` +
         `<div class="ced-act3"><button type="button" class="small" id="bEdUndo">↶ 復原</button><button type="button" class="small" id="bEdDelPt">✕ 刪選取點</button><button type="button" class="small" id="bEdClear">🗑 清空</button></div>` +
-        `<div class="ced-hint-row"><span class="note">點地圖畫點；雙指縮放或旋轉地圖；點指北針回正北</span><button type="button" class="small" id="bEdClose">↺ 閉合起終點</button></div>` +
+        `<button type="button" class="small wide" id="bEdClose">↺ 閉合起終點（環形路線）</button>` +
+        `<details class="note-fold" id="cEdHelpFold"><summary>ℹ 畫點・拖曳與雙指旋轉手勢備註</summary><div class="note-fold-body">點地圖新增路線點、點選節點後可拖曳微調；雙指可縮放或旋轉地圖，點右下指北針回正北。</div></details>` +
       `</section>` +
       `<section class="card ctl">` +
         `<div class="kv"><label for="cName">路線名稱</label><input id="cName" type="text" maxlength="30" placeholder="例如：東海馬拉松練習" value="${esc(existing ? existing.name : '')}"></div>` +
